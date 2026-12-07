@@ -16,6 +16,7 @@ mod hunt_and_kill4;
 mod kruskal4;
 mod prim4;
 mod recursive_backtracker4;
+mod rooms;
 mod sidewinder4;
 mod wilson4;
 
@@ -51,6 +52,7 @@ pub use hunt_and_kill4::HuntAndKill4;
 pub use kruskal4::Kruskal4;
 pub use prim4::Prim4;
 pub use recursive_backtracker4::RecursiveBacktracker4;
+pub use rooms::{RoomMaze, place_rooms};
 pub use sidewinder4::Sidewinder4;
 pub use wilson4::Wilson4;
 

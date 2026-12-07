@@ -41,6 +41,8 @@ Post-processing (`postprocess`, any topology, seeded):
 - `sparsify`: fills dead ends round by round until a share of the cells is solid (Rooms and Mazes style sparse corridors).
 - `add_loops`: reopens walls between open cells, at random (`LoopRule::Random`) or only when the two sides are more than `min_detour` passages apart (`LoopRule::Shortcut`, Brogue's rule).
 
+Mazes with rooms (`RoomMaze`, any topology): rooms (disjoint cell sets; `place_rooms` scatters rectangles with a one-cell gap on square grids) are masked out, any generator fills the rest, rooms open inside, and doors join rooms and maze Kruskal-style, so the map is connected with one door per room plus optional extra doors for loops.
+
 Fractal mazes (`FractalMaze`, square): a `block`×`block` maze whose cells each hold a smaller maze, `levels` times over; every coarse passage becomes one random passage between the two sub-mazes, so every level is perfect and zooming out shows the coarser ones ([Pullen](https://www.astrolog.org/labyrnth/algrithm.htm)). Any generator makes the blocks.
 
 Labyrinths (`labyrinth`): `unicursal` doubles a perfect square maze and follows both sides of every passage, giving one closed path through every cell ([Pullen](https://www.astrolog.org/labyrnth/algrithm.htm)); `classical` lays out the seven-circuit Cretan labyrinth (circuit order 3-2-1-4-7-6-5, then the centre) on a uniform polar grid (`PolarTopology::uniform`).
