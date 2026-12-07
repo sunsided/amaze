@@ -1,7 +1,7 @@
 //! Concentric rings of cells (Pullen's "theta" mazes) as a [`Topology`].
 
 use super::square::index_as_f32;
-use super::{CellId, Point2, Topology};
+use super::{CellId, MAX_SLOTS, Point2, Topology};
 use std::f32::consts::TAU;
 
 /// Number of cells in ring 1, which surrounds the centre cell.
@@ -46,6 +46,33 @@ impl PolarTopology {
             counts.push(previous * subdivision(ring, previous));
         }
 
+        Self::from_counts(counts)
+    }
+
+    /// Creates a grid of `rings` rings (counting the centre cell as ring 0) that all have
+    /// `cells_per_ring` cells, so cells widen outwards and cell `i` of every ring covers the
+    /// same angles. Classical labyrinths use this.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `cells_per_ring` is below 3 or above [`MAX_SLOTS`]: it is the side count
+    /// of the centre cell.
+    #[must_use]
+    pub fn uniform(rings: usize, cells_per_ring: usize) -> Self {
+        assert!(
+            (3..=MAX_SLOTS).contains(&cells_per_ring),
+            "rings need 3 to {MAX_SLOTS} cells"
+        );
+
+        let counts: Vec<usize> = std::iter::once(1)
+            .chain(std::iter::repeat_n(cells_per_ring, rings.saturating_sub(1)))
+            .collect();
+
+        Self::from_counts(counts)
+    }
+
+    /// Creates a grid from the cell count of each ring, centre first.
+    fn from_counts(counts: Vec<usize>) -> Self {
         let offsets = std::iter::once(0)
             .chain(counts.iter().scan(0, |total, &count| {
                 *total += count;
@@ -54,6 +81,21 @@ impl PolarTopology {
             .collect();
 
         Self { counts, offsets }
+    }
+
+    /// Returns the id of cell `index` of `ring`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the ring or index does not exist.
+    #[must_use]
+    pub fn cell_at(&self, ring: usize, index: usize) -> CellId {
+        assert!(
+            index < self.ring_len(ring),
+            "ring {ring} has no cell {index}"
+        );
+
+        self.offsets[ring] + index
     }
 
     /// Returns the number of rings, counting the centre cell as ring 0.
@@ -151,7 +193,11 @@ impl Topology for PolarTopology {
     fn cell_polygon(&self, cell: CellId) -> Vec<Point2> {
         let (ring, index) = self.position(cell);
         if ring == 0 {
-            let steps = FIRST_RING_CELLS;
+            // A lone centre cell keeps the hexagon of the default first ring.
+            let steps = match self.ring_len(1) {
+                0 => FIRST_RING_CELLS,
+                count => count,
+            };
             return (0..steps).map(|step| self.point(1, step, steps)).collect();
         }
 

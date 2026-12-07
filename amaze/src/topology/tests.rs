@@ -550,3 +550,13 @@ fn mesh_rejects_faces_with_repeated_vertices() {
     ];
     let _ = MeshTopology::new(vertices, vec![vec![0, 1, 1, 2]]);
 }
+
+#[test]
+fn uniform_polar_rings_keep_their_cell_count() {
+    let topology = PolarTopology::uniform(5, 8);
+    assert_symmetric_with_shared_sides(&topology);
+
+    let lens: Vec<usize> = (0..5).map(|ring| topology.ring_len(ring)).collect();
+    assert_eq!(lens, [1, 8, 8, 8, 8]);
+    assert_eq!(topology.neighbours(topology.cell_at(2, 3)).count(), 4);
+}
