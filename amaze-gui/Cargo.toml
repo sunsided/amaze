@@ -28,6 +28,6 @@ getrandom = { version = "0.4", features = ["wasm_js"] }
 wasm-bindgen-futures = "0.4"
 ## Same version as eframe's; adds the history API for the shareable link in the address bar
 ## Blob, Url and the anchor element download exported maps
-web-sys = { version = "0.3", features = ["Blob", "BlobPropertyBag", "Document", "HtmlAnchorElement", "History", "Url", "Window"] }
+web-sys = { version = "0.3", features = ["Blob", "BlobPropertyBag", "Document", "HtmlAnchorElement", "History", "MediaQueryList", "Url", "Window"] }
 js-sys = "0.3"
 wasm-bindgen = "0.2"

@@ -167,10 +167,7 @@ fn seed_field(app: &mut MyApp, ui: &mut egui::Ui) -> bool {
         return true;
     }
 
-    let rolled = ui
-        .button(icons::DICE_FIVE)
-        .on_hover_text("Roll a new seed (N)")
-        .clicked();
+    let rolled = icons::button(ui, icons::DICE_FIVE, "Roll a new seed (N)").clicked();
     if rolled {
         set_random_seed(app);
     }
@@ -251,8 +248,7 @@ fn map_themes(app: &mut MyApp, ui: &mut egui::Ui) {
             let ring = if selected {
                 Some(egui::Stroke::new(2.0_f32, chrome.highlighter))
             } else {
-                response
-                    .hovered()
+                (response.hovered() || response.has_focus())
                     .then(|| egui::Stroke::new(1.0_f32, chrome.ink_faint))
             };
             if let Some(ring) = ring {
@@ -428,7 +424,7 @@ fn theme_switch(ui: &mut egui::Ui) {
     } else {
         (icons::MOON, "Switch to dark mode", egui::Theme::Dark)
     };
-    if ui.button(icon).on_hover_text(hint).clicked() {
+    if icons::button(ui, icon, hint).clicked() {
         ui.ctx().set_theme(next);
     }
 }

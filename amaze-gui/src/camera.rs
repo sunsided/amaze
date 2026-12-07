@@ -140,9 +140,14 @@ impl Camera {
         }
 
         let dt = ui.input(|i| i.stable_dt).min(0.1);
+        let calm = ui.style().animation_time <= 0.0;
         self.pan(ui, response, dt);
+        if calm {
+            self.velocity = Vec2::ZERO;
+        }
+
         self.zoom(ui, response);
-        self.ease(dt);
+        self.ease(if calm { f32::INFINITY } else { dt });
     }
 
     /// Returns the scale at which the whole map fits the canvas, less padding.
@@ -221,7 +226,7 @@ impl Camera {
     }
 
     /// Moves the scale towards its target, keeping the world point under the anchor in
-    /// place.
+    /// place; an infinite `dt` jumps there at once, for reduced motion.
     fn ease(&mut self, dt: f32) {
         if (self.scale - self.target_scale).abs() <= self.target_scale * 1e-3 {
             self.scale = self.target_scale;

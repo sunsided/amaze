@@ -35,11 +35,7 @@ pub(crate) fn bar(app: &mut MyApp, ui: &mut egui::Ui) {
         commands.extend(transport(ui, timeline));
         commands.extend(scrubber(ui, timeline));
         settings(ui, timeline);
-        if ui
-            .button(icons::X)
-            .on_hover_text("Close the timeline")
-            .clicked()
-        {
+        if icons::button(ui, icons::X, "Close the timeline").clicked() {
             commands.push(Command::Close);
         }
     });
@@ -126,7 +122,7 @@ fn transport(ui: &mut egui::Ui, timeline: &Timeline) -> Vec<Command> {
 
     let mut commands = Vec::new();
     for (icon, hint, target) in buttons {
-        if ui.button(icon).on_hover_text(hint).clicked() {
+        if icons::button(ui, icon, hint).clicked() {
             commands.push(target.map_or(Command::Toggle, Command::Seek));
         }
     }

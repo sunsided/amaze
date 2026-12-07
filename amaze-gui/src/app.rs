@@ -4,7 +4,7 @@ use eframe::{App, Frame, egui};
 
 use amaze::preamble::GetCoordinateBounds2D;
 
-use crate::state::Mode;
+use crate::state::{Mode, Sheet};
 use crate::*;
 
 impl App for MyApp {
@@ -14,15 +14,7 @@ impl App for MyApp {
         crate::timeline::tick(self, f64::from(ctx.input(|i| i.stable_dt).min(0.1)));
         crate::command::show(self, &ctx);
 
-        let panel = egui::Frame::side_top_panel(ui.style()).inner_margin(12);
-        egui::Panel::left("browser")
-            .frame(panel)
-            .default_size(240.0)
-            .show_inside(ui, |ui| crate::panels::browser(self, ui));
-        egui::Panel::right("inspector")
-            .frame(panel)
-            .default_size(280.0)
-            .show_inside(ui, |ui| crate::panels::inspector(self, ui));
+        let panel = side_panels(self, ui);
         if self.timeline.is_some() {
             egui::Panel::bottom("timeline")
                 .frame(panel)
@@ -44,6 +36,79 @@ impl App for MyApp {
     }
 }
 
+/// Width below which the side panels become sheets, in points: a phone in portrait.
+const NARROW: f32 = 720.0;
+
+/// Draws the browser and the inspector: side by side the canvas on wide screens; on
+/// narrow ones a top bar opens one of them at a time as a sheet over most of the width,
+/// and picking a generator closes the browser again.
+/// Returns the panels' frame, for the timeline bar.
+fn side_panels(app: &mut MyApp, ui: &mut egui::Ui) -> egui::Frame {
+    let panel = egui::Frame::side_top_panel(ui.style()).inner_margin(12);
+    let width = ui.available_width();
+    let narrow = width < NARROW;
+    if narrow {
+        egui::Panel::top("sheets")
+            .frame(panel.inner_margin(8))
+            .show_inside(ui, |ui| sheet_bar(app, ui));
+    } else {
+        app.sheet = None;
+    }
+
+    let sheet = (width - 48.0).min(340.0);
+    let open = app.sheet;
+    let shown = |which: Sheet| !narrow || open == Some(which);
+    if shown(Sheet::Browser) {
+        let before = app.choice;
+        let left = egui::Panel::left("browser").frame(panel);
+        let left = if narrow {
+            left.exact_size(sheet)
+        } else {
+            left.default_size(240.0)
+        };
+        left.show_inside(ui, |ui| crate::panels::browser(app, ui));
+        if narrow && app.choice != before {
+            app.sheet = None;
+        }
+    }
+
+    if shown(Sheet::Inspector) {
+        let right = egui::Panel::right("inspector").frame(panel);
+        let right = if narrow {
+            right.exact_size(sheet)
+        } else {
+            right.default_size(280.0)
+        };
+        right.show_inside(ui, |ui| crate::panels::inspector(app, ui));
+    }
+
+    panel
+}
+
+/// Draws the narrow-screen bar: the browser toggle, the generator's name and the
+/// inspector toggle.
+fn sheet_bar(app: &mut MyApp, ui: &mut egui::Ui) {
+    let mut toggle = |ui: &mut egui::Ui, which: Sheet, text: String| {
+        if ui
+            .selectable_label(app.sheet == Some(which), text)
+            .clicked()
+        {
+            app.sheet = (app.sheet != Some(which)).then_some(which);
+        }
+    };
+    ui.horizontal(|ui| {
+        toggle(ui, Sheet::Browser, format!("{} Generators", icons::LIST));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            toggle(
+                ui,
+                Sheet::Inspector,
+                format!("{} Settings", icons::SLIDERS_HORIZONTAL),
+            );
+            ui.centered_and_justified(|ui| ui.strong(app.choice.name()));
+        });
+    });
+}
+
 /// Shows the current map's link in the address bar whenever it changes.
 fn publish_link(app: &mut MyApp, ctx: &egui::Context) {
     if app.regenerate_at.is_some() {
@@ -62,6 +127,13 @@ fn publish_link(app: &mut MyApp, ctx: &egui::Context) {
 fn canvas(app: &mut MyApp, ui: &mut egui::Ui) {
     let (response, painter) =
         ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::WidgetType::Other,
+            true,
+            "Map canvas: drag to pan, scroll or pinch to zoom, click to set start and goal",
+        )
+    });
     app.camera.update(ui, &response, extent(app));
     let painter = painter.with_clip_rect(response.rect);
     let thumbnail = match app.mode {

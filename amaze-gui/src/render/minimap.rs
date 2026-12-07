@@ -39,6 +39,13 @@ pub(crate) fn minimap(ui: &egui::Ui, camera: &mut Camera, thumbnail: Thumbnail) 
     let to_world = |p: Pos2| world.min + (p - rect.min) / scale;
 
     let response = ui.interact(rect, ui.id().with("minimap"), egui::Sense::click_and_drag());
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::WidgetType::Other,
+            true,
+            "Minimap: click to move the view",
+        )
+    });
     if let Some(pointer) = response.interact_pointer_pos()
         && (response.clicked() || response.dragged())
     {
