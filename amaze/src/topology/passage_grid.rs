@@ -1,6 +1,8 @@
 //! Open and closed passages between the cells of any [`Topology`].
 
 mod conversions;
+#[cfg(test)]
+mod tests;
 
 use super::{CellId, MAX_SLOTS, Topology};
 use std::collections::VecDeque;
@@ -183,9 +185,35 @@ impl<T: Topology> PassageGrid<T> {
     /// Panics when `start` is out of range.
     #[must_use]
     pub fn distances(&self, start: CellId) -> Vec<Option<usize>> {
+        self.distances_from([start])
+    }
+
+    /// Returns every cell's breadth-first distance to the nearest of `sources` through open
+    /// passages, or `None` for cells no source reaches: a Dijkstra map with unit steps.
+    ///
+    /// # Panics
+    ///
+    /// Panics when a source is out of range.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use amaze::topology::{PassageGrid, SquareTopology};
+    ///
+    /// let mut grid = PassageGrid::new(SquareTopology::new(5, 1));
+    /// (0..4).for_each(|cell| grid.open_passage(cell, cell + 1));
+    ///
+    /// let map = grid.distances_from([0, 4]);
+    /// assert_eq!(map, [Some(0), Some(1), Some(2), Some(1), Some(0)]);
+    /// ```
+    #[must_use]
+    pub fn distances_from(&self, sources: impl IntoIterator<Item = CellId>) -> Vec<Option<usize>> {
         let mut distances = vec![None; self.open.len()];
-        let mut queue = VecDeque::from([start]);
-        distances[start] = Some(0);
+        let mut queue = VecDeque::new();
+        for source in sources {
+            distances[source] = Some(0);
+            queue.push_back(source);
+        }
 
         while let Some(cell) = queue.pop_front() {
             let next = distances[cell].map(|d| d + 1);
@@ -198,6 +226,43 @@ impl<T: Topology> PassageGrid<T> {
         }
 
         distances
+    }
+
+    /// Returns the two cells farthest apart in the component of `cell` and their distance,
+    /// by two breadth-first sweeps: the cell farthest from `cell`, then the cell farthest
+    /// from that one. Exact on perfect mazes, where this is the best entrance and exit
+    /// pair; a lower bound when the passages have loops.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `cell` is out of range.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use amaze::topology::{PassageGrid, SquareTopology};
+    ///
+    /// let mut grid = PassageGrid::new(SquareTopology::new(3, 3));
+    /// for (a, b) in [(0, 1), (1, 2), (2, 5), (5, 4), (4, 3), (3, 6), (6, 7), (7, 8)] {
+    ///     grid.open_passage(a, b);
+    /// }
+    ///
+    /// assert_eq!(grid.diameter(4), (0, 8, 8));
+    /// ```
+    #[must_use]
+    pub fn diameter(&self, cell: CellId) -> (CellId, CellId, usize) {
+        let farthest = |from: CellId| {
+            let distances = self.distances(from);
+            // The lowest cell wins ties, so the result is deterministic.
+            (0..distances.len())
+                .filter_map(|c| distances[c].map(|d| (d, std::cmp::Reverse(c))))
+                .max()
+                .map_or((from, 0), |(d, std::cmp::Reverse(c))| (c, d))
+        };
+        let (first, _) = farthest(cell);
+        let (second, length) = farthest(first);
+
+        (first.min(second), first.max(second), length)
     }
 
     /// Returns whether every cell is reachable from every other cell.

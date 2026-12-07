@@ -177,6 +177,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Paths from sketches
 `chisel::SketchPath` follows a coarse ASCII sketch (`S` start, `G` goal, `.` empty), the goal of [Scurti & Verbrugge 2018](https://arxiv.org/abs/1808.04317): each sketch cell becomes a `scale` × `scale` block, and a `ChiseledPath` limited to the marked blocks (`with_region`) carves a simple random path from the `S` block to the `G` block. The result is a road mask per cell. Plain tiled WFC with path tiles solved only 15–26 % of attempts on winding sketches, because the path constraint is global; chiseling always succeeds when the sketch joins `S` to `G`.
 
+### Distance maps
+`PassageGrid::distances_from(sources)` and `DungeonGrid::floor_distances(sources)` are multi-source breadth-first [Dijkstra maps](https://www.roguebasin.com/index.php/The_Incredible_Power_of_Dijkstra_Maps): each cell's step count to the nearest source. `PassageGrid::diameter` and `DungeonGrid::floor_diameter` find the farthest pair by two sweeps: the cell farthest from any start, then the cell farthest from that one. This is exact on perfect mazes and a lower bound with loops, and gives the best entrance and exit.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

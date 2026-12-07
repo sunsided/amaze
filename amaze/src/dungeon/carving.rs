@@ -1,4 +1,7 @@
-//! Tile carving shared by the room-and-corridor dungeons.
+//! Tile carving shared by the room-and-corridor dungeons, and floor distances.
+
+#[cfg(test)]
+mod tests;
 
 use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
@@ -19,21 +22,97 @@ impl DungeonGrid {
         let mut order = Vec::new();
         while let Some(coord) = queue.pop_front() {
             order.push(coord);
-            let neighbours = [
-                (coord.x.wrapping_sub(1), coord.y),
-                (coord.x + 1, coord.y),
-                (coord.x, coord.y.wrapping_sub(1)),
-                (coord.x, coord.y + 1),
-            ];
-            for (x, y) in neighbours {
-                let next = GridCoord2D::new(x, y);
-                if self.get(next) == Some(TileType::Floor) && seen.insert(next) {
+            for next in self.floor_neighbours(coord) {
+                if seen.insert(next) {
                     queue.push_back(next);
                 }
             }
         }
 
         order
+    }
+
+    /// Returns every tile's step count to the nearest of `sources` over floor, row by row,
+    /// or `None` for walls and floor no source reaches: a Dijkstra map with unit steps.
+    /// Sources that are not floor are ignored.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use amaze::dungeon::DrunkardsWalk;
+    ///
+    /// let dungeon = DrunkardsWalk::new(4).generate(30, 20);
+    /// let exit = dungeon.exit().unwrap();
+    /// let map = dungeon.floor_distances([exit]);
+    /// assert_eq!(map[exit.y * 30 + exit.x], Some(0));
+    /// assert_eq!(map.iter().flatten().count(), dungeon.floor_count());
+    /// ```
+    #[must_use]
+    pub fn floor_distances(
+        &self,
+        sources: impl IntoIterator<Item = GridCoord2D>,
+    ) -> Vec<Option<usize>> {
+        let width = self.width();
+        let mut distances = vec![None; width * self.height()];
+        let mut queue = VecDeque::new();
+        for source in sources
+            .into_iter()
+            .filter(|&s| self.get(s) == Some(TileType::Floor))
+        {
+            distances[source.y * width + source.x] = Some(0);
+            queue.push_back(source);
+        }
+
+        while let Some(coord) = queue.pop_front() {
+            let next_distance = distances[coord.y * width + coord.x].map(|d| d + 1);
+            for next in self.floor_neighbours(coord) {
+                let index = next.y * width + next.x;
+                if distances[index].is_none() {
+                    distances[index] = next_distance;
+                    queue.push_back(next);
+                }
+            }
+        }
+
+        distances
+    }
+
+    /// Returns the two floor tiles farthest apart in the cave or rooms around `start` and
+    /// their step count, by two breadth-first sweeps; the best entrance and exit pair. Exact
+    /// when the floor has no loops, a lower bound otherwise. `None` when `start` is not
+    /// floor.
+    #[must_use]
+    pub fn floor_diameter(&self, start: GridCoord2D) -> Option<(GridCoord2D, GridCoord2D, usize)> {
+        let farthest = |from: GridCoord2D| {
+            let distances = self.floor_distances([from]);
+            // The first tile row by row wins ties, so the result is deterministic.
+            let (index, distance) = distances
+                .iter()
+                .enumerate()
+                .filter_map(|(i, d)| d.map(|d| (i, d)))
+                .max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(&a.0)))?;
+            Some((
+                GridCoord2D::new(index % self.width(), index / self.width()),
+                distance,
+            ))
+        };
+        let (first, _) = farthest(start)?;
+        let (second, length) = farthest(first)?;
+
+        Some((first, second, length))
+    }
+
+    /// Returns the floor tiles beside `coord`, edge neighbours only.
+    fn floor_neighbours(&self, coord: GridCoord2D) -> impl Iterator<Item = GridCoord2D> + '_ {
+        [
+            (coord.x.wrapping_sub(1), coord.y),
+            (coord.x + 1, coord.y),
+            (coord.x, coord.y.wrapping_sub(1)),
+            (coord.x, coord.y + 1),
+        ]
+        .into_iter()
+        .map(|(x, y)| GridCoord2D::new(x, y))
+        .filter(|&next| self.get(next) == Some(TileType::Floor))
     }
 }
 
