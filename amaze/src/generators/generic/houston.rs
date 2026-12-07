@@ -13,9 +13,12 @@ const WALK_SHARE: usize = 3;
 ///
 /// Aldous-Broder is fast while most cells are new and slow at the end; Wilson is the
 /// opposite, because its first walks must find a tiny maze. This runs Aldous-Broder until a
-/// third of the starting component is in the maze, then lets Wilson finish. Both phases
-/// sample uniformly, so the result is still a uniform spanning tree (not exactly on grids
-/// with crossing diagonals).
+/// third of the starting component is in the maze, then lets Wilson finish.
+///
+/// The result is close to uniform but not exactly: Wilson treats the partial maze as one
+/// root, while the walk would have left it from the cell it stopped on. A chi-square test
+/// over all 192 spanning trees of a 3×3 grid rejects uniformity at 192,000 samples
+/// (χ² ≈ 970 for 191 degrees of freedom), where Wilson and Aldous-Broder pass.
 ///
 /// See Jamis Buck, *Mazes for Programmers*, ch. 4.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

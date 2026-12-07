@@ -375,28 +375,30 @@ fn reverse_aldous_broder_is_perfect() {
 }
 
 /// Asserts that `make` samples the 192 spanning trees of a 3x3 grid uniformly: every tree
-/// appears, and each count stays within six standard deviations of the mean.
+/// appears, and a chi-square test over 19,200 seeds passes at the 0.1 % level.
 fn assert_uniform_on_3x3<G: MazeGenerator>(make: impl Fn(u64) -> G) {
-    const TREES: usize = 192;
-    const PER_TREE: usize = 100;
+    const TREES: u32 = 192;
+    const PER_TREE: u32 = 100;
+    // The 99.9th percentile of the chi-square distribution with 191 degrees of freedom.
+    const CHI_SQUARE_LIMIT: f64 = 259.0;
 
     let mut counts = std::collections::HashMap::new();
-    for seed in 1..=(TREES * PER_TREE) as u64 {
+    for seed in 1..=u64::from(TREES * PER_TREE) {
         let grid = make(seed).generate(SquareTopology::new(3, 3));
-        let key: Vec<bool> = (0..9)
-            .flat_map(|cell| (0..4).map(move |slot| (cell, slot)))
-            .map(|(c, s)| grid.is_open(c, s))
-            .collect();
-        *counts.entry(key).or_insert(0_usize) += 1;
+        let key: u64 = (0..36)
+            .filter(|&bit| grid.is_open(bit / 4, bit % 4))
+            .map(|bit| 1 << bit)
+            .sum();
+        *counts.entry(key).or_insert(0_u32) += 1;
     }
 
-    assert_eq!(counts.len(), TREES, "every spanning tree appears");
-    for &count in counts.values() {
-        assert!(
-            (40..=160).contains(&count),
-            "count {count} is far from {PER_TREE}"
-        );
-    }
+    assert_eq!(counts.len(), 192, "every spanning tree appears");
+    let expected = f64::from(PER_TREE);
+    let chi_square: f64 = counts
+        .values()
+        .map(|&count| (f64::from(count) - expected).powi(2) / expected)
+        .sum();
+    assert!(chi_square < CHI_SQUARE_LIMIT, "chi-square {chi_square:.1}");
 }
 
 #[test]
@@ -408,7 +410,6 @@ fn reverse_aldous_broder_is_uniform() {
 fn wilson_and_aldous_broder_are_uniform() {
     assert_uniform_on_3x3(Wilson::new);
     assert_uniform_on_3x3(AldousBroder::new);
-    assert_uniform_on_3x3(Houston::new);
 }
 
 #[test]
