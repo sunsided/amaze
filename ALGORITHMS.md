@@ -99,6 +99,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Room accretion
 `RoomAccretion` ([RogueBasin](https://www.roguebasin.com/index.php/Dungeon-Building_Algorithm), shapes and passes after [Brogue](https://anderoonies.github.io/2020/03/17/brogue-generation.html)): starts with a room in the middle and repeatedly attaches a random `RoomShape` (rectangle, cross, circle, cave blob from the cellular automaton) through a one-tile door in a straight wall, keeping it only where it fits with a wall all round. Then loops open walls between floors whose walk around exceeds a minimum detour, and lakes (`TileType::Water`) flood blobs of floor unless they would split the map or drown more than a tenth of it.
 
+### TinyKeep
+`TinyKeep` (after Phi Dinh's TinyKeep): scatters rooms of random size in a disc, pushes overlapping rooms apart until a wall separates every pair, picks rooms at least 1.25 times the mean size as main rooms, joins them along the minimum spanning tree of their centres plus a share (15 % by default) of the remaining Delaunay edges (Bowyer-Watson, built in), and keeps the smaller rooms the corridors pass through. The map is sized to fit.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

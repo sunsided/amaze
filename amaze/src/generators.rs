@@ -10,7 +10,7 @@ mod eller4;
 mod fractal;
 mod generic;
 mod growing_tree4;
-mod helpers;
+pub(crate) mod helpers;
 mod houston4;
 mod hunt_and_kill4;
 mod kruskal4;

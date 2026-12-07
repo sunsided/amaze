@@ -18,6 +18,7 @@ pub mod rooms_and_mazes;
 #[cfg(all(feature = "representations", feature = "solvers"))]
 pub mod solvers;
 mod tile_type;
+pub mod tinykeep;
 
 pub use accretion::{RoomAccretion, RoomShape};
 pub use bsp::BspDungeon;
@@ -34,3 +35,4 @@ pub use rooms_and_mazes::RoomsAndMazes;
 #[cfg(all(feature = "representations", feature = "solvers"))]
 pub use solvers::{solve_astar, solve_bfs};
 pub use tile_type::TileType;
+pub use tinykeep::TinyKeep;
