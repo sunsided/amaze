@@ -78,3 +78,15 @@ fn same_seed_gives_same_output() {
 
     assert_eq!(model.generate(24, 16, 4), model.generate(24, 16, 4));
 }
+
+#[test]
+fn backtracking_finishes_a_large_cave() {
+    // Restarting alone failed at this size: every attempt ran into a contradiction.
+    let model = OverlappingModel::learn(samples::CAVE, 3)
+        .unwrap()
+        .with_attempts(0);
+    let learned: HashSet<Vec<char>> = model.patterns.iter().cloned().collect();
+    let rows = model.generate(100, 100, 0).unwrap();
+
+    assert!(windows(&rows, 3).is_subset(&learned));
+}

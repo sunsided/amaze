@@ -1,13 +1,26 @@
 //! The wave of an overlapping model: which patterns each position may still hold.
 
-use super::OFFSETS;
-use crate::wfc::Candidate;
+use crate::wfc::{Candidate, WfcError};
 use rand::RngExt;
 use rand::rngs::StdRng;
 use std::collections::BinaryHeap;
 
+/// A choice to come back to: where the ban log stood before it, and the position and
+/// pattern it chose.
+#[derive(Debug, Clone, Copy)]
+struct Choice {
+    /// Length of the ban log before the choice.
+    mark: usize,
+    /// The collapsed position.
+    position: usize,
+    /// The pattern it was collapsed to.
+    pattern: usize,
+}
+
 /// The possible patterns of every position, with AC-4 support counts and running entropy
 /// sums, so that a ban, a pick and a contradiction check each cost constant or log time.
+/// Every ban is logged, so that a contradiction undoes the latest choice instead of
+/// starting over.
 pub(super) struct Wave<'m> {
     /// Positions per row.
     columns: usize,
@@ -15,6 +28,8 @@ pub(super) struct Wave<'m> {
     rows: usize,
     /// Pattern weights.
     weights: &'m [f64],
+    /// `w ln w` of each pattern weight.
+    weight_logs: Vec<f64>,
     /// For each offset and pattern, the patterns that may sit there.
     propagator: &'m [Vec<Vec<usize>>; 4],
     /// Whether each position may still hold each pattern; `positions × patterns`.
@@ -26,14 +41,22 @@ pub(super) struct Wave<'m> {
     supports: Vec<u32>,
     /// Bans not yet propagated.
     pending: Vec<(usize, usize)>,
+    /// Every ban as its position and pattern, oldest first.
+    log: Vec<(usize, usize)>,
     /// Sum of the weights of the patterns still allowed at each position.
     sums: Vec<f64>,
     /// Sum of `w ln w` over the patterns still allowed at each position.
     log_sums: Vec<f64>,
     /// Seeded noise per position that breaks entropy ties.
     noise: Vec<f64>,
-    /// Undecided positions by entropy plus noise; an entry is stale once the position's
-    /// count of patterns left has changed.
+    /// Number of changes to each position, which tells current heap entries from stale ones.
+    stamps: Vec<u64>,
+    /// Positions changed since the heap last saw them.
+    touched: Vec<usize>,
+    /// Whether each position is in `touched`.
+    is_touched: Vec<bool>,
+    /// Undecided positions by entropy plus noise; an entry is stale once its position has
+    /// changed.
     heap: BinaryHeap<Candidate>,
     /// Whether some position has run out of patterns.
     contradiction: bool,
@@ -64,6 +87,7 @@ impl<'m> Wave<'m> {
             .collect();
         let supports = row.repeat(positions);
 
+        let weight_logs: Vec<f64> = weights.iter().map(|&w| w * w.ln()).collect();
         let total: f64 = weights.iter().sum();
         let total_log = weights
             .iter()
@@ -72,16 +96,21 @@ impl<'m> Wave<'m> {
             columns,
             rows,
             weights,
+            weight_logs,
             propagator,
             allowed: vec![true; positions * patterns],
             remaining: vec![patterns; positions],
             supports,
             pending: Vec::new(),
+            log: Vec::new(),
             sums: vec![total; positions],
             log_sums: vec![total_log; positions],
             noise: (0..positions)
                 .map(|_| rng.random_range(0.0..1e-6))
                 .collect(),
+            stamps: vec![0; positions],
+            touched: Vec::new(),
+            is_touched: vec![false; positions],
             heap: BinaryHeap::new(),
             contradiction: false,
         };
@@ -90,34 +119,81 @@ impl<'m> Wave<'m> {
         wave
     }
 
-    /// Collapses and propagates until every position holds one pattern; returns them, or
-    /// `None` on a contradiction.
-    pub(super) fn run(&mut self, rng: &mut StdRng) -> Option<Vec<usize>> {
+    /// Collapses and propagates until every position holds one pattern, and returns them.
+    /// A contradiction undoes the latest choice and bans its pattern there. When failures
+    /// come back before the search has got further than the last undo reached, each undoes
+    /// twice as many choices as the one before, without a ban, so that the search leaves a
+    /// region it cannot finish instead of trying every pattern of the latest positions.
+    ///
+    /// # Errors
+    ///
+    /// [`WfcError::Unsatisfiable`] when backtracking undid every choice,
+    /// [`WfcError::BudgetExhausted`] after `budget` backtracks.
+    pub(super) fn run(&mut self, budget: usize, rng: &mut StdRng) -> Result<Vec<usize>, WfcError> {
+        let mut trail: Vec<Choice> = Vec::new();
+        let (mut backtracks, mut jump, mut progress) = (0, 1, 0);
+        let mut consistent = self.propagate();
         loop {
-            let Some(position) = self.lowest_entropy() else {
-                let patterns = self.weights.len();
-                return Some(
-                    (0..self.remaining.len())
-                        .map(|p| {
-                            (0..patterns)
-                                .find(|&t| self.allowed[p * patterns + t])
-                                .unwrap_or(0)
-                        })
-                        .collect(),
-                );
-            };
+            if consistent {
+                let Some(position) = self.lowest_entropy() else {
+                    return Ok(self.chosen());
+                };
 
-            self.collapse(position, rng);
-            if !self.propagate() {
-                return None;
+                let pattern = self.pick(position, rng);
+                trail.push(Choice {
+                    mark: self.log.len(),
+                    position,
+                    pattern,
+                });
+                self.collapse(position, pattern);
+                consistent = self.propagate();
+                progress += 1;
+                continue;
             }
+
+            if trail.is_empty() {
+                return Err(WfcError::Unsatisfiable);
+            }
+
+            backtracks += 1;
+            if backtracks > budget {
+                return Err(WfcError::BudgetExhausted);
+            }
+
+            jump = if progress <= jump {
+                (jump * 2).min(trail.len())
+            } else {
+                1
+            };
+            progress = 0;
+            let undone = trail.split_off(trail.len().saturating_sub(jump));
+            let oldest = undone[0];
+            self.undo(oldest.mark);
+            // Only the latest choice is known to fail; an earlier one may be fine.
+            if undone.len() == 1 {
+                self.ban(oldest.position, oldest.pattern);
+            }
+
+            consistent = self.propagate();
         }
+    }
+
+    /// Returns the one pattern left at every position.
+    fn chosen(&self) -> Vec<usize> {
+        let patterns = self.weights.len();
+        (0..self.remaining.len())
+            .map(|p| {
+                (0..patterns)
+                    .find(|&t| self.allowed[p * patterns + t])
+                    .unwrap_or(0)
+            })
+            .collect()
     }
 
     /// Returns the undecided position of lowest weighted entropy, ties broken by noise.
     fn lowest_entropy(&mut self) -> Option<usize> {
         while let Some(candidate) = self.heap.pop() {
-            if self.remaining[candidate.cell] as u64 == candidate.key {
+            if self.stamps[candidate.cell] == candidate.key {
                 return Some(candidate.cell);
             }
         }
@@ -133,33 +209,51 @@ impl<'m> Wave<'m> {
         }
     }
 
-    /// Puts `position` in the heap with its current entropy, if it is undecided.
-    fn enqueue(&mut self, position: usize) {
-        // Stale entries pile up with every ban; rebuilding past twice the positions keeps
-        // the heap linear in the positions at amortised constant cost per ban.
-        if self.heap.len() > 2 * self.remaining.len() {
-            self.refill();
-        } else {
-            self.push(position);
+    /// Puts the positions changed since the last call in the heap with their entropies.
+    fn flush(&mut self) {
+        // Stale entries pile up with every change; rebuilding past twice the positions
+        // keeps the heap linear in the positions at amortised constant cost per change.
+        let rebuild = self.heap.len() + self.touched.len() > 2 * self.remaining.len();
+        let mut touched = std::mem::take(&mut self.touched);
+        for &position in &touched {
+            self.is_touched[position] = false;
+            if !rebuild {
+                self.push(position);
+            }
         }
+
+        if rebuild {
+            self.refill();
+        }
+
+        touched.clear();
+        self.touched = touched;
     }
 
     /// Pushes the heap entry of `position`, if it is undecided.
     fn push(&mut self, position: usize) {
-        let remaining = self.remaining[position];
-        if remaining > 1 {
+        if self.remaining[position] > 1 {
             let (total, weighted_log) = (self.sums[position], self.log_sums[position]);
             // ln(Σw) − Σ(w ln w)/Σw equals −Σ p ln p for p = w/Σw.
             self.heap.push(Candidate {
                 entropy: total.ln() - weighted_log / total + self.noise[position],
                 cell: position,
-                key: remaining as u64,
+                key: self.stamps[position],
             });
         }
     }
 
-    /// Keeps one pattern at `position`, drawn by weight, and bans the others.
-    fn collapse(&mut self, position: usize, rng: &mut StdRng) {
+    /// Marks `position` as changed.
+    fn touch(&mut self, position: usize) {
+        self.stamps[position] += 1;
+        if !self.is_touched[position] {
+            self.is_touched[position] = true;
+            self.touched.push(position);
+        }
+    }
+
+    /// Draws one of the patterns still allowed at `position` by weight.
+    fn pick(&self, position: usize, rng: &mut StdRng) -> usize {
         let patterns = self.weights.len();
         let options: Vec<usize> = (0..patterns)
             .filter(|&t| self.allowed[position * patterns + t])
@@ -170,28 +264,76 @@ impl<'m> Wave<'m> {
             roll -= self.weights[t];
             roll < 0.0
         });
-        let chosen = chosen.unwrap_or(options[options.len() - 1]);
 
-        for t in options.into_iter().filter(|&t| t != chosen) {
-            self.ban(position, t);
+        chosen.unwrap_or(options[options.len() - 1])
+    }
+
+    /// Keeps only `chosen` at `position` and bans the other patterns.
+    fn collapse(&mut self, position: usize, chosen: usize) {
+        for t in 0..self.weights.len() {
+            if t != chosen {
+                self.ban(position, t);
+            }
         }
     }
 
-    /// Forbids `pattern` at `position` and queues the ban for propagation.
+    /// Forbids `pattern` at `position`, logs the ban and queues it for propagation.
     fn ban(&mut self, position: usize, pattern: usize) {
         let patterns = self.weights.len();
         let slot = position * patterns + pattern;
         if self.allowed[slot] {
-            let weight = self.weights[pattern];
             self.allowed[slot] = false;
             self.remaining[position] -= 1;
-            self.sums[position] -= weight;
-            self.log_sums[position] -= weight * weight.ln();
+            self.sums[position] -= self.weights[pattern];
+            self.log_sums[position] -= self.weight_logs[pattern];
             self.pending.push((position, pattern));
+            self.log.push((position, pattern));
+            self.touch(position);
             if self.remaining[position] == 0 {
                 self.contradiction = true;
-            } else {
-                self.enqueue(position);
+            }
+        }
+    }
+
+    /// Allows `pattern` at `position` again and gives its neighbours back the support it
+    /// took, reversing a propagated ban.
+    fn unban(&mut self, position: usize, pattern: usize) {
+        let patterns = self.weights.len();
+        self.allowed[position * patterns + pattern] = true;
+        self.remaining[position] += 1;
+        self.sums[position] += self.weights[pattern];
+        self.log_sums[position] += self.weight_logs[pattern];
+        self.touch(position);
+        self.adjust_supports(position, pattern, |count| *count += 1);
+    }
+
+    /// Reverses every ban logged since the log was `mark` entries long.
+    fn undo(&mut self, mark: usize) {
+        // Every logged ban must have taken its support before it gives it back.
+        while let Some((position, pattern)) = self.pending.pop() {
+            self.adjust_supports(position, pattern, |count| *count -= 1);
+        }
+
+        while self.log.len() > mark {
+            let Some((position, pattern)) = self.log.pop() else {
+                break;
+            };
+
+            self.unban(position, pattern);
+        }
+
+        self.contradiction = false;
+    }
+
+    /// Applies `change` to the support count that `pattern` at `position` gives each
+    /// pattern next to it.
+    fn adjust_supports(&mut self, position: usize, pattern: usize, change: impl Fn(&mut u32)) {
+        let patterns = self.weights.len();
+        for (direction, neighbour) in self.neighbours(position).into_iter().enumerate() {
+            if let Some(neighbour) = neighbour {
+                for &other in &self.propagator[direction][pattern] {
+                    change(&mut self.supports[(neighbour * patterns + other) * 4 + direction]);
+                }
             }
         }
     }
@@ -201,19 +343,19 @@ impl<'m> Wave<'m> {
     /// out of patterns.
     fn propagate(&mut self) -> bool {
         let patterns = self.weights.len();
-        while let Some((position, pattern)) = self.pending.pop() {
-            if self.contradiction {
-                return false;
-            }
+        while !self.contradiction {
+            let Some((position, pattern)) = self.pending.pop() else {
+                break;
+            };
 
-            for (direction, &(dx, dy)) in OFFSETS.iter().enumerate() {
-                let Some(neighbour) = self.neighbour(position, dx, dy) else {
+            for (direction, neighbour) in self.neighbours(position).into_iter().enumerate() {
+                let Some(neighbour) = neighbour else {
                     continue;
                 };
 
                 for &other in &self.propagator[direction][pattern] {
                     let count = &mut self.supports[(neighbour * patterns + other) * 4 + direction];
-                    *count = count.saturating_sub(1);
+                    *count -= 1;
                     if *count == 0 {
                         self.ban(neighbour, other);
                     }
@@ -221,18 +363,23 @@ impl<'m> Wave<'m> {
             }
         }
 
-        !self.contradiction
+        if self.contradiction {
+            return false;
+        }
+
+        self.flush();
+        true
     }
 
-    /// Returns the position at offset `(dx, dy)` from `position`, if inside.
-    fn neighbour(&self, position: usize, dx: isize, dy: isize) -> Option<usize> {
-        let x = (position % self.columns)
-            .checked_add_signed(dx)
-            .filter(|&x| x < self.columns)?;
-        let y = (position / self.columns)
-            .checked_add_signed(dy)
-            .filter(|&y| y < self.rows)?;
-
-        Some(y * self.columns + x)
+    /// Returns the position at each offset of [`super::OFFSETS`] from `position`, if inside.
+    fn neighbours(&self, position: usize) -> [Option<usize>; 4] {
+        // Runs for every ban, so it is written out rather than mapped over the offsets.
+        let (x, y) = (position % self.columns, position / self.columns);
+        [
+            (x + 1 < self.columns).then(|| position + 1),
+            (y + 1 < self.rows).then(|| position + self.columns),
+            (x > 0).then(|| position - 1),
+            (y > 0).then(|| position - self.columns),
+        ]
     }
 }
