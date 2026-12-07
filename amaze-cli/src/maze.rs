@@ -114,14 +114,14 @@ fn number_arg(
 
 /// Runs the `gen` subcommand with its parsed arguments.
 pub fn run(args: &ArgMatches) {
-    let seed = *args.get_one::<u64>("seed").unwrap_or(&0);
+    let seed = catalogue::seed_or_random(*args.get_one::<u64>("seed").unwrap_or(&0));
     let width = *args.get_one::<usize>("width").unwrap_or(&8);
     let height = *args.get_one::<usize>("height").unwrap_or(&8);
     let algorithm = args.get_one::<String>("algorithm").expect("defaulted");
     let style = args.get_one::<RenderStyle>("style").expect("defaulted");
 
-    // Classic names shadow registry ids of the same name, which draw the same maze for a
-    // nonzero seed, so that seed 0 stays random and the hex variants keep their output.
+    // Classic names shadow registry ids of the same name, which draw the same maze for the
+    // same seed, so that the hex variants keep their output.
     if let Some(grid) = square_maze(algorithm, seed, width, height) {
         render_grid(&grid, *style);
         return;
@@ -133,7 +133,6 @@ pub fn run(args: &ArgMatches) {
         return;
     }
 
-    let seed = catalogue::seed_or_random(seed);
     match catalogue::generate(algorithm, seed, width, height) {
         Map::Maze(grid) => render_grid(&Wall4Grid::from(&grid), *style),
         _ => catalogue::fail(&format!("{algorithm} does not draw a square maze")),

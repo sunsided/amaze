@@ -114,7 +114,7 @@ fn usize_arg(id: &'static str, help: &'static str, order: usize, default: &'stat
 
 /// Runs the `gen-dungeon` subcommand with its parsed arguments.
 pub fn run(args: &ArgMatches) {
-    let seed: u64 = *args.get_one::<u64>("seed").unwrap_or(&0u64);
+    let seed = catalogue::seed_or_random(*args.get_one::<u64>("seed").unwrap_or(&0));
     let size = |name: &str| *args.get_one::<usize>(name).expect("defaulted");
     let dungeon_type = args.get_one::<String>("type").expect("defaulted");
 
@@ -135,7 +135,6 @@ pub fn run(args: &ArgMatches) {
 
 /// Generates a dungeon with the registered generator `id`, every parameter at its default.
 fn registered_dungeon(id: &str, seed: u64, width: usize, height: usize) -> DungeonGrid {
-    let seed = catalogue::seed_or_random(seed);
     match catalogue::generate(id, seed, width, height) {
         Map::Dungeon(dungeon) => dungeon,
         _ => catalogue::fail(&format!("{id} does not draw a tile dungeon")),

@@ -131,7 +131,7 @@ pub fn choices(classic: &[&'static str], category: Category) -> Vec<&'static str
     classic.iter().copied().chain(registered).collect()
 }
 
-/// Returns `seed`, or a random seed for 0, the way the classic generators read a seed.
+/// Returns `seed`, or a random seed for 0, so `gen` without `--seed` draws a new map each run.
 pub fn seed_or_random(seed: u64) -> u64 {
     use std::hash::BuildHasher;
 
