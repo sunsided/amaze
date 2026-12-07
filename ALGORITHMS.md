@@ -144,6 +144,9 @@ Variant of Rooms with probabilistic room suppression:
 ### TRON light cycles
 `city::LightCycles`: a first rider starts in the middle; every rider rides straight, turns 90° by chance after a minimum run, and spawns riders heading off sideways. Riders stop on reaching a trail (joining it), the map's edge, or a tile beside a trail, so trails never run alongside each other. Every rider starts on a trail, so the network is connected. Trails become roads whose class follows the branch depth (arterial, street, alley), which gives neon line weights.
 
+### Agent-based road growth
+`city::RoadGrowth` simplifies [Parish & Müller 2001](https://doi.org/10.1145/383259.383292): a priority queue holds proposed segments by delay. Local constraints drop segments that leave the map, cut them at the first crossing (moved onto the crossed road's raster so the two connect) or snap them onto a nearby road end. Accepted, unconstrained segments propose more by global goals: highways follow the densest of a few headings and branch rarely; streets branch off sideways and continue while a Perlin population density, falling off from the centre, is high enough. Streets wait in the queue, so highways grow first. The segments are rasterised as 4-connected lines, with the wider class winning where roads overlap.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

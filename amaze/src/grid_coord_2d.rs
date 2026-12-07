@@ -74,6 +74,29 @@ where
     }
 }
 
+/// Returns the tiles of a 4-connected line from `a` to `b`, both included: every step
+/// moves along one axis, so the line never leaks through a diagonal.
+pub(crate) fn line4(a: GridCoord2D, b: GridCoord2D) -> Vec<GridCoord2D> {
+    let (dx, dy) = (a.x.abs_diff(b.x), a.y.abs_diff(b.y));
+    let mut at = a;
+    let mut tiles = vec![a];
+    let (mut moved_x, mut moved_y) = (0, 0);
+    while at != b {
+        // Step along the axis that lags behind the ideal line.
+        if moved_x * dy <= moved_y * dx && at.x != b.x {
+            at.x = if b.x > at.x { at.x + 1 } else { at.x - 1 };
+            moved_x += 1;
+        } else {
+            at.y = if b.y > at.y { at.y + 1 } else { at.y - 1 };
+            moved_y += 1;
+        }
+
+        tiles.push(at);
+    }
+
+    tiles
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

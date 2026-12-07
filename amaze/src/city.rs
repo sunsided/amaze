@@ -7,10 +7,12 @@ mod tests;
 mod blocks;
 mod cycles;
 mod graph;
+mod growth;
 
 pub use blocks::BlockCity;
 pub use cycles::LightCycles;
 pub use graph::{RoadEdge, RoadGraph};
+pub use growth::RoadGrowth;
 
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use std::fmt::Write as _;

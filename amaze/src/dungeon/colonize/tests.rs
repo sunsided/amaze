@@ -1,7 +1,7 @@
 //! Tests of space colonization.
 
-use super::{Attractors, SpaceColonization, line4};
-use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
+use super::{Attractors, SpaceColonization};
+use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, line4};
 
 #[test]
 fn networks_are_connected_and_spread_out() {
