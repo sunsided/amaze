@@ -16,6 +16,7 @@
 //!     S[SquareTopology] --> T
 //!     H[HexTopology] --> T
 //!     S8[Square8Topology] --> T
+//!     D[TriangleTopology] --> T
 //!     O[OctagonSquareTopology] --> T
 //!     P <-->|From| W4[Wall4Grid]
 //!     P <-->|From| W6[Wall6Grid]
@@ -43,12 +44,14 @@ mod octagon_square;
 mod passage_grid;
 mod square;
 mod square8;
+mod triangle;
 
 pub use hex::HexTopology;
 pub use octagon_square::OctagonSquareTopology;
 pub use passage_grid::PassageGrid;
 pub use square::SquareTopology;
 pub use square8::Square8Topology;
+pub use triangle::TriangleTopology;
 
 use std::ops::Range;
 

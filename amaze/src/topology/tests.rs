@@ -223,3 +223,26 @@ fn octagon_square_counts_and_degrees() {
     assert_eq!(topology.neighbours(5).count(), 8);
     assert_eq!(topology.neighbours(12).count(), 4);
 }
+
+#[test]
+fn triangle_topology_is_symmetric_and_planar() {
+    assert_symmetric_with_shared_sides(&TriangleTopology::new(7, 4));
+}
+
+#[test]
+fn triangle_orientation_alternates() {
+    let topology = TriangleTopology::new(4, 2);
+
+    assert!(topology.points_up(0));
+    assert!(!topology.points_up(1));
+    assert!(!topology.points_up(4));
+    assert_eq!(topology.neighbours(6).count(), 3);
+}
+
+#[test]
+fn single_triangle_column_is_disconnected() {
+    let grid = PassageGrid::new(TriangleTopology::new(1, 3));
+
+    assert_eq!(grid.topology().neighbours(1).count(), 1);
+    assert_eq!(grid.topology().neighbours(2).count(), 0);
+}
