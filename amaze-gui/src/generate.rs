@@ -11,7 +11,7 @@ use amaze::generators::{
 };
 use amaze::preamble::*;
 
-use crate::*;
+use crate::{AlgorithmChoice, MyApp};
 
 pub(crate) fn generate_maze(
     algorithm: AlgorithmChoice,
