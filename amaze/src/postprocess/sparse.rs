@@ -1,14 +1,16 @@
 //! Sparseness: filling dead ends.
 
 use super::dead_ends;
-use crate::topology::{PassageGrid, Topology};
+use crate::topology::{CellId, PassageGrid, Topology};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 
 /// Fills dead ends, closing their only passage so they become solid, until at least
-/// `solid_share` (`0..=1`) of the cells are solid or no dead end is left. Returns the
-/// number of cells filled.
+/// `solid_share` (`0..=1`) of the cells are solid or no dead end can be filled. Returns the
+/// number of cells that became solid.
+///
+/// Passages the topology keeps open (the corridor over a weave tunnel) are not closed.
 ///
 /// Each round fills the current dead ends in random order, so corridors shrink evenly from
 /// their tips. A perfect maze stays a perfect maze on the cells that remain open.
@@ -33,30 +35,44 @@ pub fn sparsify<T: Topology>(grid: &mut PassageGrid<T>, solid_share: f64, seed: 
         .cells()
         .filter(|&cell| grid.degree(cell) == 0)
         .count();
-    let mut filled = 0;
+    let initially_solid = solid;
 
-    while !reached(solid, cell_count, solid_share) {
+    let mut progress = true;
+    while progress && !reached(solid, cell_count, solid_share) {
+        progress = false;
         let mut cells = dead_ends(grid);
-        if cells.is_empty() {
-            break;
-        }
-
         cells.shuffle(&mut rng);
         for cell in cells {
             if reached(solid, cell_count, solid_share) {
                 break;
             }
 
-            let Some(next) = grid.open_neighbours(cell).next() else {
-                continue;
-            };
-            grid.close_passage(cell, next);
-            filled += 1;
-            solid += 1 + usize::from(grid.degree(next) == 0);
+            if let Some(next) = fill_dead_end(grid, cell) {
+                progress = true;
+                solid += 1 + usize::from(grid.degree(next) == 0);
+            }
         }
     }
 
-    filled
+    solid - initially_solid
+}
+
+/// Closes the only passage of the dead end `cell`, if it still is one and the topology lets
+/// the passage close; returns the neighbour it led to.
+fn fill_dead_end<T: Topology>(grid: &mut PassageGrid<T>, cell: CellId) -> Option<CellId> {
+    if grid.degree(cell) != 1 {
+        return None;
+    }
+
+    let slot = (0..grid.topology().slot_count(cell)).find(|&slot| grid.is_open(cell, slot))?;
+    if !grid.can_close(cell, slot) {
+        return None;
+    }
+
+    let next = grid.topology().neighbour(cell, slot)?;
+    grid.set_slot(cell, slot, false);
+
+    Some(next)
 }
 
 /// Returns whether `solid` out of `cell_count` cells reach the share `target`.

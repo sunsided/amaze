@@ -59,11 +59,14 @@ pub fn add_loops<T: Topology>(
             break;
         }
 
-        let accepted = match rule {
-            LoopRule::Random => true,
-            LoopRule::Shortcut { min_detour } => !within(grid, cell, next, min_detour),
-        };
-        if accepted && grid.degree(cell) > 0 && grid.degree(next) > 0 && grid.can_open(cell, slot) {
+        // The cheap checks go first: the shortcut search is a breadth-first search.
+        let joinable = grid.degree(cell) > 0 && grid.degree(next) > 0 && grid.can_open(cell, slot);
+        let accepted = joinable
+            && match rule {
+                LoopRule::Random => true,
+                LoopRule::Shortcut { min_detour } => !within(grid, cell, next, min_detour),
+            };
+        if accepted {
             grid.set_slot(cell, slot, true);
             opened += 1;
         }

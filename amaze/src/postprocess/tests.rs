@@ -128,3 +128,22 @@ fn passes_are_deterministic() {
     assert_eq!(run(5), run(5));
     assert_ne!(run(5), run(6));
 }
+
+#[test]
+fn sparsify_keeps_corridors_over_weave_tunnels() {
+    for seed in 0..10 {
+        let mut maze = Wilson::new(seed).generate(WeaveTopology::new(9, 9));
+        sparsify(&mut maze, 0.95, seed);
+
+        for cell in maze.topology().cells() {
+            for tunnel in (4..8).filter(|&slot| maze.is_open(cell, slot)) {
+                let middle = maze.topology().tunnelled_cell(cell, tunnel).unwrap();
+                let across = [(tunnel + 1) % 4, (tunnel + 3) % 4];
+                assert!(
+                    across.iter().all(|&side| maze.is_open(middle, side)),
+                    "seed {seed}: corridor over {middle} closed"
+                );
+            }
+        }
+    }
+}
