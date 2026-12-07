@@ -61,4 +61,3 @@ fn chunks_are_perfect_mazes_with_two_doors() {
 
     assert_ne!(world.chunk(0, 0), world.chunk(1, 0));
 }
-
