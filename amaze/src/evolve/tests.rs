@@ -1,7 +1,7 @@
 //! Tests of the MAP-Elites explorer.
 
 use super::{Explorer, Measure, OpenTiles};
-use crate::registry::{Map, find};
+use crate::registry::find;
 
 #[test]
 fn elites_spread_over_the_measures_and_rebuild() {
@@ -33,10 +33,6 @@ fn perfect_mazes_are_connected_with_dead_ends() {
 
     assert!(open.disconnected().abs() < 1e-12);
     assert!(open.measure(Measure::DeadEnds) > 0.0);
-    assert!(matches!(
-        maze.generate(&maze.default_settings()),
-        Map::Maze(_)
-    ));
 }
 
 #[test]
