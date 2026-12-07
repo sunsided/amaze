@@ -138,6 +138,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Space colonization
 `SpaceColonization` ([Runions et al. 2007](https://algorithmicbotany.org/papers/colonization.egwnp2007.html)): a tree grows from the bottom centre towards scattered attractors (`Attractors::Uniform` or noise-weighted). Each attractor pulls its nearest node within the influence radius, each pulled node grows one tile along its mean pull, and attractors within the kill radius are consumed. Branches are rasterised as 4-connected lines with a brush that is widest at the trunk and thins with the square root of the leaves below, giving river deltas, root caves or village paths.
 
+### Block-subdivision city
+`city::BlockCity` fills a `city::CityGrid` GTA1/2-style: the map is split recursively along alternating axes, each split laying a road across its rectangle whose class and width follow the depth (arterial 3, street 2, alley 1). Leaves become blocks: one building per lot with a random height, sometimes a park or a plaza. Streets and arterials get sidewalks, and an optional river meanders across with roads as bridges. Alternating axes make every road end on its parent's road, so the network is connected.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

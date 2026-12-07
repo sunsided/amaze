@@ -4,8 +4,10 @@
 #[cfg(test)]
 mod tests;
 
+mod blocks;
 mod graph;
 
+pub use blocks::BlockCity;
 pub use graph::{RoadEdge, RoadGraph};
 
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
