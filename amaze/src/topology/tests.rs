@@ -479,6 +479,10 @@ fn tunnels_need_a_crossing_corridor_and_block_it() {
     assert!(!grid.can_close(4, SquareTopology::NORTH));
     assert!(!grid.can_close(7, SquareTopology::NORTH));
     assert!(grid.can_close(3, east_tunnel));
+    assert!(
+        !grid.can_close(0, SquareTopology::EAST),
+        "closed passages cannot close"
+    );
 }
 
 /// Returns twice the signed area of `polygon`, positive when clockwise in y-down space.

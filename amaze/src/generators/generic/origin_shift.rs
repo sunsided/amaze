@@ -215,6 +215,10 @@ impl RootedTree {
 
     /// Moves a random origin to a random neighbour, if the topology permits the new passage.
     fn shift<T: Topology>(&mut self, grid: &mut PassageGrid<T>, rng: &mut StdRng) -> Option<Shift> {
+        if self.origins.is_empty() {
+            return None;
+        }
+
         let index = rng.random_range(0..self.origins.len());
         let origin = self.origins[index];
         let slots: Vec<(usize, CellId)> = grid.topology().neighbour_slots(origin).collect();

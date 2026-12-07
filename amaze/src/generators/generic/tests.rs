@@ -359,3 +359,10 @@ fn origin_shift_moves_the_origin_by_one_passage() {
         )
     );
 }
+
+#[test]
+fn live_origin_shift_on_an_empty_grid_does_nothing() {
+    let mut maze = LiveOriginShift::new(SquareTopology::new(0, 0), 1);
+
+    assert_eq!(maze.shift(), None);
+}

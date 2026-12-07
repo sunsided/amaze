@@ -84,9 +84,13 @@ impl<T: Topology> PassageGrid<T> {
     }
 
     /// Returns whether the open passage through `slot` of `cell` may close now (see
-    /// [`Topology::permits_closing`]).
+    /// [`Topology::permits_closing`]); `false` when it is not open.
     #[must_use]
     pub fn can_close(&self, cell: CellId, slot: usize) -> bool {
+        if !self.is_open(cell, slot) {
+            return false;
+        }
+
         self.topology
             .permits_closing(cell, slot, &|other, other_slot| {
                 self.is_open(other, other_slot)
