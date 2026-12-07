@@ -5,7 +5,7 @@ use crate::grid_coord_2d::GridCoord2D;
 use crate::wall4_grid::Wall4Grid;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 pub struct Eller4 {
     rng_seed: u64,
@@ -56,7 +56,7 @@ impl Eller4 {
                 continue;
             }
 
-            let mut groups: HashMap<usize, Vec<usize>> = HashMap::new();
+            let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
             for (x, set_id) in set_ids.iter().copied().enumerate() {
                 groups.entry(set_id).or_default().push(x);
             }

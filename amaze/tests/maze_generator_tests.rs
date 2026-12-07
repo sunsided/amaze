@@ -138,6 +138,17 @@ fn eller_produces_valid_trees() {
     assert_connected_tree(&maze);
 }
 
+/// Eller with a fixed seed draws the same maze every time; its per-row set grouping
+/// must not depend on hash order.
+#[test]
+fn eller_is_deterministic() {
+    let first = <Eller4 as MazeGenerator2D>::new_from_seed(3).generate(25, 17);
+    for _ in 0..8 {
+        let again = <Eller4 as MazeGenerator2D>::new_from_seed(3).generate(25, 17);
+        assert_eq!(again, first);
+    }
+}
+
 /// Test that Wilson produces spanning trees
 #[test]
 fn wilson_produces_valid_trees() {
