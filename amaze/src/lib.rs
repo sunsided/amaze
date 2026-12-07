@@ -106,6 +106,8 @@ pub mod chokepoints;
 pub mod city;
 #[cfg(feature = "crowds")]
 pub mod crowds;
+#[macro_use]
+mod direction_set;
 pub mod direction4;
 pub mod direction6;
 pub mod dungeon;
