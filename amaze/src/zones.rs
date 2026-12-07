@@ -58,6 +58,10 @@ pub fn partition<T: Topology + Clone>(
     }
 
     let bounds = Bounds::new(cells, zones, tolerance.max(0.0));
+    if bounds.low * zones > cells || bounds.high * zones < cells {
+        return None;
+    }
+
     let mut rng = StdRng::seed_from_u64(seed);
 
     (0..ATTEMPTS).find_map(|_| {
