@@ -4,7 +4,16 @@ use eframe::egui;
 
 use crate::*;
 
+/// Pans with the middle button and zooms with the wheel while the pointer is over the
+/// canvas, so scrolling a panel does not move the map.
 pub(crate) fn handle_panning_zooming(ctx: &egui::Context, app: &mut MyApp) {
+    let over_canvas = ctx
+        .input(|i| i.pointer.hover_pos())
+        .is_some_and(|p| app.canvas.contains(p));
+    if !over_canvas && !app.dragging {
+        return;
+    }
+
     if ctx.input(|i| i.pointer.middle_down()) {
         if let Some(cursor_pos) = ctx.input(|i| i.pointer.latest_pos()) {
             if app.dragging {

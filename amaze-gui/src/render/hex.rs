@@ -100,7 +100,9 @@ pub(crate) fn render_hex_maze(ui: &mut egui::Ui, app: &mut MyApp, ctx: &egui::Co
             maze_top_left.y + (r as f32) * spacing_y + radius,
         )
     };
-    let hover_pos = ctx.input(|i| i.pointer.hover_pos());
+    let hover_pos = ctx
+        .input(|i| i.pointer.hover_pos())
+        .filter(|p| app.canvas.contains(*p));
     let hovered_coord: Option<HexCoord> = hover_pos.and_then(|m| {
         let r_approx = ((m.y - maze_top_left.y - radius) / spacing_y).round() as isize;
         let mut best: Option<(HexCoord, f32)> = None;

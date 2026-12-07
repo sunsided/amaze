@@ -192,8 +192,10 @@ fn visuals(palette: Palette, theme: Theme) -> Visuals {
     visuals.hyperlink_color = palette.frontier;
     visuals.warn_fg_color = palette.alert;
     visuals.error_fg_color = palette.alert;
-    visuals.selection.bg_fill = palette.highlighter.gamma_multiply(0.45);
-    visuals.selection.stroke = Stroke::new(2.0_f32, palette.highlighter);
+    // Selected rows get a faint ink wash; the highlighter never sits under text.
+    visuals.selection.bg_fill = palette.ink.gamma_multiply(0.14);
+    // egui draws selected text in the selection stroke colour.
+    visuals.selection.stroke = Stroke::new(1.0_f32, palette.ink);
     visuals.text_cursor.stroke = Stroke::new(2.0_f32, palette.ink);
 
     let widgets = &mut visuals.widgets;
