@@ -6,6 +6,7 @@ mod astar;
 mod bfs;
 mod dead_end;
 mod dfs;
+mod walkers;
 
 use crate::grid_coord_2d::GridCoord2D;
 use crate::path::Path;
@@ -15,6 +16,7 @@ pub use astar::AStarSolver;
 pub use bfs::BfsSolver;
 pub use dead_end::DeadEndFillingSolver;
 pub use dfs::DfsSolver;
+pub use walkers::{Hand, RandomDepthFirst, Tremaux, Walk, WallFollower};
 
 pub trait MazeSolver {
     fn solve(&self, maze: &Wall4Grid, start: GridCoord2D, end: GridCoord2D) -> Option<Path>;

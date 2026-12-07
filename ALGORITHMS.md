@@ -186,6 +186,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Chokepoints
 `chokepoints::Chokepoints::of(adjacency)` finds articulation points and bridges with an iterative Tarjan search: no recursion, so large maps are safe, and parallel links count as two. `PassageGrid::chokepoints` and `DungeonGrid::floor_chokepoints` apply it to mazes on any topology and to dungeon floors. Articulation points suit doors, locks and ambushes. Keeping lakes and decorations off them keeps a map connected. The dungeon furnisher uses the same search for its lock placement.
 
+### Maze walkers
+`solvers::WallFollower`, `solvers::Tremaux` and `solvers::RandomDepthFirst` solve mazes on any topology while only seeing the cell they stand in, and return every step for animation. The wall follower turns by the angle between cell centres and gives up when it circles an island. Trémaux marks passages and walks each at most twice; the passages marked once form the path. Random depth-first search illustrates [Gladkov & Pak 2024](https://arxiv.org/abs/2408.00978): in a planar maze whose rooms have at most three doors, with entrance and two exits at dead ends on the border, either exit comes first half the time, however near or far it is.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
