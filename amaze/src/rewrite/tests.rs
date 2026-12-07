@@ -147,6 +147,17 @@ fn bad_programs_are_rejected() {
 }
 
 #[test]
+fn deep_nesting_is_refused_instead_of_overflowing_the_stack() {
+    let deep = 200_000;
+    let text = format!(
+        "<sequence values='BW'>{}{}</sequence>",
+        "<sequence>".repeat(deep),
+        "</sequence>".repeat(deep)
+    );
+    assert!(matches!(Program::parse(&text), Err(ParseError::Syntax(_))));
+}
+
+#[test]
 fn same_seed_gives_same_grid() {
     let program = Program::parse(examples::GROWTH).unwrap();
 
