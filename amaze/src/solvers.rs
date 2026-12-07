@@ -33,6 +33,7 @@ pub trait MazeSolver {
 #[cfg(any(
     feature = "solver-astar",
     feature = "solver-bfs",
+    feature = "solver-dead-end",
     feature = "solver-dfs"
 ))]
 fn rebuild_path(
