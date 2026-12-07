@@ -211,7 +211,7 @@ Use the [planning-and-search crates](https://sunsided.github.io/planning-and-sea
 
 No publication was found for these; they are experiments:
 
-- Sandpile, Langton's ant and turmite mazes (#121).
+- Sandpile, Langton's ant and turmite mazes (#121). Tried: ant caves work (`AntCaves`). Tiles an ant leaves in any colour but the first become floor, which gives ruined caves full of pillars; plain trails fill solid blobs. Abelian sandpiles were dropped. One source topples into a striking symmetric mandala and several sources into noise, and no height threshold gave corridors.
 - Circuit-trace / PCB-routing aesthetics for TRON-style maps (#78).
 - Mazes on the hat monotile (#119): the tiling is published, mazes on it are not.
 - RRT trees as cave and road networks (#114).

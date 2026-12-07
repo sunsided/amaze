@@ -1,6 +1,6 @@
 //! Tests of the generator registry.
 
-use super::{Category, Map, ParamKind, QueryError, Value, all, find};
+use super::{Category, Generator, Map, ParamKind, QueryError, Value, all, find};
 use crate::topology::Topology;
 use std::collections::HashSet;
 
@@ -154,5 +154,157 @@ fn extreme_settings_never_panic() {
                 .collect();
             let _ = generator.generate(&settings);
         }
+    }
+}
+
+/// Recording a trace does not change the map: every generator draws the same map with and
+/// without it.
+#[test]
+fn tracing_does_not_change_the_map() {
+    for generator in all() {
+        let mut settings = generator.default_settings();
+        settings.seed = 11;
+        let (traced, _) = generator.generate_traced(&settings, usize::MAX);
+
+        assert_eq!(traced, generator.generate(&settings), "{}", generator.id);
+    }
+}
+
+/// Replaying the carving steps of an unbraided maze onto a closed grid gives the maze, so
+/// the steps' cell ids are the square grid's row-by-row numbering.
+#[test]
+fn maze_traces_replay_to_the_maze() {
+    use crate::generators::CellStep;
+    use crate::topology::PassageGrid;
+
+    for generator in all().iter().filter(|g| g.category == Category::Maze) {
+        let settings = generator.default_settings();
+        let (Map::Maze(maze), trace) = generator.generate_traced(&settings, usize::MAX) else {
+            panic!("{} draws a maze", generator.id);
+        };
+        if trace.maze_steps().is_empty() {
+            continue;
+        }
+
+        let mut replayed = PassageGrid::new(*maze.topology());
+        for step in trace.maze_steps() {
+            if let CellStep::Carve { from, to } = *step {
+                replayed.open_passage(from, to);
+            }
+        }
+
+        assert_eq!(replayed, maze, "{}", generator.id);
+    }
+}
+
+/// A trace stops at its budget and says so.
+#[test]
+fn traces_stop_at_their_budget() {
+    let wilson = find("wilson").expect("registered");
+    let (_, trace) = wilson.generate_traced(&wilson.default_settings(), 10);
+
+    assert_eq!(trace.maze_steps().len(), 10);
+    assert!(trace.is_truncated());
+
+    let (_, trace) = wilson.generate_traced(&wilson.default_settings(), usize::MAX);
+    assert!(!trace.is_truncated());
+}
+
+/// Prints how many steps each generator records at its default size and at 400 by 400.
+/// Run with `cargo test --release -p amaze --all-features step_counts -- --ignored
+/// --nocapture`.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn step_counts() {
+    for generator in all() {
+        for size in [None, Some(400)] {
+            let mut settings = generator.default_settings();
+            if let Some(size) = size {
+                settings.width = size;
+                settings.height = size;
+            }
+
+            let (_, trace) = generator.generate_traced(&settings, usize::MAX);
+            println!(
+                "{:28} {:>4}x{:<4} {:>9} maze {:>9} dungeon",
+                generator.id,
+                settings.width,
+                settings.height,
+                trace.maze_steps().len(),
+                trace.dungeon_steps().len()
+            );
+        }
+    }
+}
+
+/// Marks the start of the generated generator table in `ALGORITHMS.md`.
+const TABLE_START: &str = "<!-- registry:start -->";
+
+/// Marks the end of the generated generator table in `ALGORITHMS.md`.
+const TABLE_END: &str = "<!-- registry:end -->";
+
+/// Returns the line `ALGORITHMS.md` lists `generator` with.
+fn table_row(generator: &Generator) -> String {
+    let kind = match generator.category {
+        Category::Maze => "Maze",
+        Category::Dungeon => "Dungeon or cave",
+        Category::City => "City",
+    };
+
+    format!(
+        "| {} | `{}` | {kind} | {} |",
+        generator.name, generator.id, generator.description
+    )
+}
+
+/// Returns the whole generated table, header included.
+fn table() -> String {
+    let rows: Vec<String> = all().iter().map(table_row).collect();
+
+    format!(
+        "{TABLE_START}\n| Generator | Id | Kind | What it does |\n| --- | --- | --- | --- |\n{}\n{TABLE_END}",
+        rows.join("\n")
+    )
+}
+
+/// `ALGORITHMS.md` lists every registered generator, as the registry describes it.
+///
+/// With every feature on, the table must match the registry exactly, so a stale or
+/// extra row fails; CI runs this check with `--all-features`. With fewer features,
+/// every generator built in must still have its row. `UPDATE_ALGORITHMS=1 cargo test -p amaze
+/// --all-features algorithms_md` rewrites the table. Packaged crates have no
+/// `ALGORITHMS.md` and skip the check.
+#[test]
+fn algorithms_md_lists_every_generator() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../ALGORITHMS.md");
+    let Ok(doc) = std::fs::read_to_string(path) else {
+        return;
+    };
+
+    let complete = cfg!(all(feature = "evolve", feature = "circuit"));
+    let (Some(start), Some(end)) = (doc.find(TABLE_START), doc.find(TABLE_END)) else {
+        panic!("ALGORITHMS.md has no {TABLE_START} … {TABLE_END} section");
+    };
+    let section = &doc[start..end + TABLE_END.len()];
+    if complete && std::env::var_os("UPDATE_ALGORITHMS").is_some() {
+        std::fs::write(path, doc.replace(section, &table())).unwrap();
+        return;
+    }
+
+    for generator in all() {
+        let row = table_row(generator);
+        assert!(
+            section.contains(&row),
+            "ALGORITHMS.md misses or misdescribes {}; run UPDATE_ALGORITHMS=1 cargo test -p amaze --all-features algorithms_md",
+            generator.id
+        );
+    }
+
+    if complete {
+        assert_eq!(
+            section,
+            table(),
+            "ALGORITHMS.md lists generators the registry lacks"
+        );
     }
 }

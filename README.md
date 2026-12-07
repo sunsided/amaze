@@ -6,30 +6,31 @@ A playground for maze and procedural dungeon generation.
 Try it in the browser at **[sunsided.github.io/amaze](https://sunsided.github.io/amaze/)**,
 or run it locally with `cargo run -p amaze-gui` (native) or `task web:serve` (web).
 
-### Maze Mode
-
-| Hex Mazes | Rectangular Mazes |
+| Overlays on a maze | Four generators compared |
 | --- | --- |
-| ![Hexagonal maze generation in the GUI](docs/gui-hex.png) | ![Rectangular maze generation in the GUI](docs/gui.png) |
+| ![A maze with its distance heatmap and longest path](docs/gui/overlays.png) | ![Four maze generators side by side in TRON neon](docs/gui/compare.png) |
 
-### Dungeon Mode
-
-![Rooms-type Dungeon generation in the GUI](docs/gui-dungeon.png)
+| Map themes | Command palette | On a phone |
+| --- | --- | --- |
+| ![The map theme switcher](docs/gui/map-themes.png) | ![The command palette finding a theme](docs/gui/command-palette.png) | ![The app on a narrow screen](docs/gui/narrow.png) |
 
 ## Features
 
-- **Maze Generation**: Generate perfect mazes with algorithms such as recursive backtracker, Wilson, and randomized Prim. See the [algorithm guide](ALGORITHMS.md#maze-generators) for supported topologies.
-- **Dungeon Generation**: The `gen-dungeon` command accepts `caverns`, `rooms`, `winding`, and `chambers`. See the [dungeon generator guide](ALGORITHMS.md#dungeon-generators) for library generators and how they differ.
-- **Pathfinding**: BFS, DFS, A*, and dead-end filling solvers
-- **GUI**: Interactive visualization with pan/zoom, pathfinding overlay, and mode switching
-- **CLI**: Command-line generation with ASCII and image output
-- **Animation**: Progressive rendering support for both mazes and dungeons
+- **Generator registry**: ready-to-run maze, dungeon, cave and city generators, each with a name, a one-line description and a parameter schema, driving the GUI, the CLI and the table in [ALGORITHMS.md](ALGORITHMS.md#generators-at-a-glance)
+- **Mazes on any topology**: recursive backtracker, growing tree, Kruskal, Prim, true Prim, hunt-and-kill, Wilson, Aldous-Broder and its reverse and fast-forward variants, Houston, recursive and blobby division, origin shift, Eller, sidewinder and binary tree, on square, 8-connected, hex, triangle, polar, Cairo, octagon-square, cube, hyperbolic, Penrose, Townscaper-style, wrapped, masked, layered and weave grids
+- **Dungeons and caves**: rooms and mazes, BSP, grid cells, room accretion, TinyKeep, tunnelers, cyclic lock-and-key dungeons, template-path levels, the cathedral, cellular caves, drunkard's walks, diffusion-limited aggregation, Voronoi hives, noise caves, reaction-diffusion and more, plus the classic caverns, rooms, winding walkers and chambers
+- **Cities**: block subdivision with arterials, streets and alleys, TRON light cycles, agent-grown and tensor-field road networks, walled towns, circuit boards and land-use growth
+- **Pathfinding**: BFS, DFS, A*, dead-end filling, wall follower and Trémaux solvers
+- **GUI**: a browser of every generator, a live inspector, a timeline that replays how any map was built, distance, path, dead-end and chokepoint overlays, five map themes, compare mode, a command palette with undo and redo, shareable links and PNG, SVG, JSON and Moving AI export; native and in the browser, down to phone width
+- **CLI**: command-line generation with ASCII and image output
 - **Search**: A*, bidirectional Dijkstra and an LRTA* real-time agent that learns an unknown maze, on any topology, via [`heuristic-search`](https://sunsided.github.io/planning-and-search/crates/heuristic-search/) (`heuristic-search` feature; see `cargo run -p amaze --example real_time_agent --features heuristic-search`)
 - **RRT networks**: branching caves and road networks grown as rapidly-exploring random trees via [`sampling-planning`](https://sunsided.github.io/planning-and-search/crates/sampling-planning/) (`rrt` feature, `amaze::rrt::RrtNetwork`)
 - **Routed corridors**: rooms joined by corridors routed all at once with [`connector-routing`](https://sunsided.github.io/planning-and-search/crates/connector-routing/), so they keep apart (`routing` feature, needs Rust 1.86, `amaze::dungeon::RoutedRooms`); the same router draws `CircuitBoard` traces
 - **Puzzles**: number-path puzzles (Numbrix) whose hidden path is a unicursal labyrinth, with clues pruned while [`constraint-search`](https://sunsided.github.io/planning-and-search/crates/constraint-search/) proves the solution unique (`puzzles` feature; `cargo run -p amaze --example number_path --features puzzles --release`)
 - **Crowds and traffic**: collision-free paths for many agents on dungeon floors or city roads with [`mapf-search`](https://sunsided.github.io/planning-and-search/crates/mapf-search/) (PIBT, WHCA* or CBS), interpolated for animation; `Crowd::delay` scores how hard a map is for multi-agent pathfinding (`crowds` feature; `cargo run -p amaze --example crowd --features crowds --release`)
-- **Quality diversity**: MAP-Elites from [`evolutionary-planning`](https://sunsided.github.io/planning-and-search/crates/evolutionary-planning/) searches any registered generator's parameters and seed for maps spread along two measures (open share, dead ends, junctions, and with `crowds` how much 16 PIBT agents delay each other), keeping the best-connected map per cell (`evolve` feature; `cargo run -p amaze --example explore --features evolve --release`)
+- **Land-use growth**: `LandUseGrowth` grows a village into a zoned town of homes, shops, industry and parks with road and developer agents
+- **Infinite worlds**: `InfiniteMaze` generates any chunk of an endless maze on its own, from the seed and the chunk coordinates, and chunks always join up
+- **Quality diversity**: MAP-Elites from [`evolutionary-planning`](https://sunsided.github.io/planning-and-search/crates/evolutionary-planning/) searches any registered generator's parameters and seed for maps spread along two measures (open share, dead ends, junctions, and with `crowds` how much 16 PIBT agents delay each other), keeping the best-connected map per cell (`evolve` feature; `cargo run -p amaze --example explore --features evolve --release`). `MissionExplorer` does the same for lock-and-key dungeons, spread along rooms, locks and linearity, and `LevelRepair` joins disconnected maps with the fewest tile edits; `SampleEvolver` evolves the input sample of overlapping WFC towards a floor share; `RoadExplorer` spreads lattice road networks from trees to grids by redundancy
 - **Zones**: connected zones of nearly equal size cut from random spanning trees, for biomes, difficulty bands or lock-and-key areas on any topology (`amaze::zones::partition`; `cargo run -p amaze --example zones --release`)
 - **Benchmarks**: Moving AI `.map` and `.scen` export and import (`moving-ai` feature), so any generated map can serve as a pathfinding or MAPF benchmark
 
@@ -44,11 +45,16 @@ task example:gui
 ```
 
 The GUI supports:
-- **Mode switching** between maze and dungeon generation
-- **Interactive controls** for algorithm/type selection, seed, dimensions
-- **Click-to-select** start/end points for pathfinding
-- **Pan/zoom** with middle mouse and scroll wheel
-- **Live pathfinding** visualization
+- **Browsing** every registered generator by kind, with search
+- **Live parameters**: size, seed and each generator's own parameters regenerate the map as you edit them
+- **Click-to-select** start and goal cells, with the route between them
+- **Pan and zoom** by dragging, scrolling or pinching, with a minimap
+- **Animation**: a timeline replays how the map was built, with play, pause, step, scrub and speed
+- **Overlays**: distance heatmap, longest path, dead ends, chokepoints and a metrics HUD
+- **Map themes**: Blueprint, Ink, TRON neon, top-down streets and Classic
+- **Compare mode**: two to four generators side by side under one camera (C)
+- **Command palette** (Ctrl+K), keyboard shortcuts (?) and undo and redo of generator, seed and parameter changes
+- **Sharing and export**: the address bar holds a link to the current map; export it as PNG, SVG, JSON or a Moving AI map
 
 ### CLI - Mazes
 

@@ -148,7 +148,7 @@ impl CircuitBoard {
             }
 
             let (w, h) = (rng.random_range(6..=12), rng.random_range(5..=9));
-            if width < w + 8 || height < h + 8 {
+            if width <= w + 8 || height <= h + 8 {
                 continue;
             }
 

@@ -5,6 +5,7 @@
 //! tiles with optional metadata (exit markers, edge masks for rendering).
 
 pub mod accretion;
+mod ants;
 pub mod autotile;
 mod bsp;
 mod carving;
@@ -22,6 +23,7 @@ pub mod generators;
 pub mod grid_dungeon;
 mod noise_caves;
 mod prefab;
+mod reaction_diffusion;
 pub mod room_corridor;
 pub mod rooms_and_mazes;
 #[cfg(feature = "routing")]
@@ -35,10 +37,13 @@ pub mod tunnelers;
 mod voronoi;
 
 pub use accretion::{RoomAccretion, RoomShape};
+pub use ants::AntCaves;
 pub use bsp::BspDungeon;
 pub use cathedral::{Cathedral, FixUp};
 pub use caves::{CaveDungeon, CaveRepair};
 pub use colonize::{Attractors, SpaceColonization};
+#[cfg(feature = "evolve")]
+pub(crate) use cyclic::Mission;
 pub use cyclic::{CyclicDungeon, CyclicLayout, LockedDoor};
 pub use dla::{Aggregation, DiffusionLimitedAggregation};
 pub use drunkard::{DrunkardsWalk, Spawn, Symmetry};
@@ -53,6 +58,7 @@ pub use generators::{
 pub use grid_dungeon::GridDungeon;
 pub use noise_caves::{NoiseCaves, NoiseKind};
 pub use prefab::{Prefab, PrefabError, decorate};
+pub use reaction_diffusion::ReactionDiffusion;
 pub use room_corridor::{RoomCorridorGenerator, RoomTag};
 pub use rooms_and_mazes::RoomsAndMazes;
 #[cfg(feature = "routing")]

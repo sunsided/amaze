@@ -1,8 +1,8 @@
 //! The hunt-and-kill algorithm on any topology.
 
 use super::forest::next_unvisited;
-use super::neighbours::random_neighbour_where;
-use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
+use super::neighbours::weighted_neighbour_where;
+use super::{CellStep, CellVisitor, MazeGenerator, SlotWeights, rng_from, seeded_constructors};
 use crate::topology::{CellId, PassageGrid, Topology};
 use rand::RngExt;
 use rand::rngs::StdRng;
@@ -14,9 +14,11 @@ use rand::rngs::StdRng;
 pub struct HuntAndKill {
     /// Seed of the random number generator.
     seed: u64,
+    /// How strongly each passage direction is preferred.
+    weights: SlotWeights,
 }
 
-seeded_constructors!(HuntAndKill);
+seeded_constructors!(HuntAndKill, weighted);
 
 /// Mutable state of one hunt-and-kill run.
 struct Hunt {
@@ -26,6 +28,8 @@ struct Hunt {
     visited: Vec<bool>,
     /// Scratch space for neighbour selection.
     buffer: Vec<CellId>,
+    /// How strongly each passage direction is preferred.
+    weights: SlotWeights,
     /// Every cell below this id is visited; the hunt starts scanning here.
     scan_from: CellId,
 }
@@ -43,6 +47,7 @@ impl MazeGenerator for HuntAndKill {
             rng,
             visited: vec![false; cell_count],
             buffer: Vec::new(),
+            weights: self.weights,
             scan_from: 0,
         };
         hunt.visited[start] = true;
@@ -76,11 +81,12 @@ impl Hunt {
         visitor: &mut V,
     ) -> Option<CellId> {
         let visited = &self.visited;
-        let next = random_neighbour_where(
+        let next = weighted_neighbour_where(
             grid.topology(),
             cell,
             &mut self.rng,
             &mut self.buffer,
+            self.weights,
             |slot, n| !visited[n] && grid.can_open(cell, slot),
         )?;
 
@@ -105,11 +111,12 @@ impl Hunt {
             }
 
             let visited = &self.visited;
-            let anchor = random_neighbour_where(
+            let anchor = weighted_neighbour_where(
                 grid.topology(),
                 cell,
                 &mut self.rng,
                 &mut self.buffer,
+                self.weights,
                 |slot, n| visited[n] && grid.can_open(cell, slot),
             );
 

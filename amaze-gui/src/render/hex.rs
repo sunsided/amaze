@@ -1,9 +1,11 @@
 //! Rendering hexagonal mazes, with start, end and solution.
 
 use amaze::preamble::*;
-use eframe::{egui, epaint::Color32};
+use eframe::egui::{self, Color32, Mesh, Painter, Response};
 
-use crate::*;
+use super::MazeMesh;
+use crate::MyApp;
+use crate::camera::Camera;
 
 pub(crate) fn bfs_hex_solve(
     maze: &Wall6Grid,
@@ -42,260 +44,237 @@ pub(crate) fn bfs_hex_solve(
     None
 }
 
+/// Horizontal distance between neighbouring hex centres, in cell diameters.
+const SPACING_X: f32 = 0.866_025_4;
+
+/// Vertical distance between hex rows, in cell diameters.
+const SPACING_Y: f32 = 0.75;
+
+/// The six walls of a pointy-top hex with the corners they join, clockwise from the
+/// lower-right corner at 30°: corner `i` sits at angle `30° + 60° i`.
+const EDGES: [(Direction6, usize, usize); 6] = [
+    (Direction6::EAST, 5, 0),
+    (Direction6::SE, 0, 1),
+    (Direction6::SW, 1, 2),
+    (Direction6::WEST, 2, 3),
+    (Direction6::NW, 3, 4),
+    (Direction6::NE, 4, 5),
+];
+
+/// Returns the size of a `width × height` hex maze in world units: one unit is a cell's
+/// corner-to-corner diameter, and rows shift half a cell right each.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "grid sizes are far below f32 precision"
+)]
+pub(crate) fn hex_extent(width: usize, height: usize) -> egui::Vec2 {
+    let rows = height.saturating_sub(1) as f32;
+
+    egui::vec2(
+        width as f32 * SPACING_X + rows * SPACING_X / 2.0,
+        rows * SPACING_Y + 1.0,
+    )
+}
+
+/// Returns the world position of the centre of hex `(q, r)`.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "grid sizes are far below f32 precision"
+)]
+fn centre(q: isize, r: isize) -> egui::Pos2 {
+    egui::pos2(
+        (q as f32 + r as f32 / 2.0 + 0.5) * SPACING_X,
+        r as f32 * SPACING_Y + 0.5,
+    )
+}
+
+/// Returns the world position of the centre of the hex in column `q`, row `r`.
+pub(crate) fn centre_of(q: usize, r: usize) -> egui::Pos2 {
+    let index = |n: usize| isize::try_from(n).expect("hex mazes are small");
+    centre(index(q), index(r))
+}
+
+/// Returns the hex under the world point `world`: the one with the nearest centre, which
+/// for a hex tiling is the one containing it.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_wrap,
+    reason = "rounded positions of a small grid"
+)]
+pub(crate) fn hex_at(world: egui::Pos2, width: usize, height: usize) -> Option<HexCoord> {
+    let row = ((world.y - 0.5) / SPACING_Y).round() as isize;
+    let mut best: Option<(HexCoord, f32)> = None;
+    for r in row - 1..=row + 1 {
+        let column = (world.x / SPACING_X - 0.5 - r as f32 / 2.0).round() as isize;
+        for q in column - 1..=column + 1 {
+            let inside = (0..width as isize).contains(&q) && (0..height as isize).contains(&r);
+            let distance = (world - centre(q, r)).length_sq();
+            if inside && distance <= 0.25 && best.is_none_or(|(_, d)| distance < d) {
+                best = Some((HexCoord::new(q, r), distance));
+            }
+        }
+    }
+
+    best.map(|(hex, _)| hex)
+}
+
+/// Returns the rows and, per row, the columns of hexes the camera shows.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_wrap,
+    reason = "rounded positions of a small grid"
+)]
+fn visible_hexes(
+    camera: &Camera,
+    width: usize,
+    height: usize,
+) -> Vec<(isize, std::ops::Range<isize>)> {
+    let world = camera.visible_world();
+    let (w, h) = (width as isize, height as isize);
+    let rows = (((world.min.y - 1.0) / SPACING_Y).floor() as isize).max(0)
+        ..(((world.max.y) / SPACING_Y).ceil() as isize + 1).min(h);
+
+    rows.map(|r| {
+        let shift = r as f32 / 2.0 + 0.5;
+        let first = ((world.min.x / SPACING_X - shift).floor() as isize - 1).max(0);
+        let last = ((world.max.x / SPACING_X - shift).ceil() as isize + 2).min(w);
+        (r, first..last.max(first))
+    })
+    .collect()
+}
+
+/// Draws the hex maze as one mesh of the visible cells, picks start and goal on click and
+/// shows the route between them.
 #[cfg(feature = "generators-hex")]
-pub(crate) fn render_hex_maze(ui: &mut egui::Ui, app: &mut MyApp, ctx: &egui::Context) {
-    let hex_maze = app.hex_maze.lock().unwrap();
-    let Some(maze) = hex_maze.as_ref() else {
+pub(crate) fn render_hex_maze(painter: &Painter, response: &Response, app: &mut MyApp) {
+    let guard = app.hex_maze.lock().unwrap();
+    let Some(maze) = guard.as_ref() else {
         return;
     };
 
-    let base_cell_size = 30.0;
-    let cell_size = base_cell_size * app.zoom;
-
-    // `cell_size` is the vertex-to-vertex diameter of a pointy-top hex,
-    // so the circumradius (center-to-vertex) is half of it.
-    let radius = cell_size * 0.5;
-    // Pointy-top hex tiling:
-    //   horizontal spacing between neighbor centers = sqrt(3) * radius (= hex width)
-    //   vertical spacing between row centers        = 1.5 * radius
-    let spacing_x = radius * f32::sqrt(3.0);
-    let spacing_y = radius * 1.5;
-
-    // Pointy-top axial layout forms a parallelogram: the rightmost cell in
-    // the last row is shifted `(height-1) * 0.5` hex-widths further right
-    // than the rightmost cell in the first row.
-    let skew = ((maze.height() as f32) - 1.0).max(0.0) * spacing_x * 0.5;
-    let total_width = (maze.width() as f32) * spacing_x + skew;
-    let total_height = (maze.height() as f32 - 1.0) * spacing_y + 2.0 * radius;
-
-    let available_size = ui.available_size();
-    let (_response, painter) = ui.allocate_painter(available_size, egui::Sense::hover());
-    let available_rect = _response.rect;
-
-    if app.auto_fit_pending {
-        let padding = 24.0;
-        // `total_width`/`total_height` are computed from `cell_size`, which
-        // already includes the current `app.zoom`. So `fit_w`/`fit_h` are the
-        // multiplicative factors to apply to the current zoom to make the maze
-        // fit the viewport.
-        let fit_w = (available_size.x - padding).max(32.0) / total_width;
-        let fit_h = (available_size.y - padding).max(32.0) / total_height;
-        app.zoom = (app.zoom * fit_w.min(fit_h)).clamp(0.1, 5.0);
-        app.auto_fit_pending = false;
-    }
-
-    let center = available_rect.center();
-    let maze_top_left = egui::pos2(
-        center.x - total_width / 2.0 + app.pan.x,
-        center.y - total_height / 2.0 + app.pan.y,
-    );
-
-    // Hex hit-testing: given a mouse position, find the cell whose center is
-    // nearest. Since hex tiles form a Voronoi of their centers, nearest-center
-    // is exactly point-in-hex.
-    let cell_center = |q: isize, r: isize| -> egui::Pos2 {
-        let row_shift = (r as f32) * spacing_x * 0.5;
-        egui::pos2(
-            maze_top_left.x + (q as f32) * spacing_x + row_shift + spacing_x * 0.5,
-            maze_top_left.y + (r as f32) * spacing_y + radius,
-        )
-    };
-    let hover_pos = ctx.input(|i| i.pointer.hover_pos());
-    let hovered_coord: Option<HexCoord> = hover_pos.and_then(|m| {
-        let r_approx = ((m.y - maze_top_left.y - radius) / spacing_y).round() as isize;
-        let mut best: Option<(HexCoord, f32)> = None;
-        for dr in -1..=1 {
-            let r = r_approx + dr;
-            if r < 0 || r as usize >= maze.height() {
-                continue;
-            }
-            let q_approx =
-                ((m.x - maze_top_left.x - spacing_x * 0.5 - (r as f32) * spacing_x * 0.5)
-                    / spacing_x)
-                    .round() as isize;
-            for dq in -1..=1 {
-                let q = q_approx + dq;
-                if q < 0 || q as usize >= maze.width() {
-                    continue;
-                }
-                let c = cell_center(q, r);
-                let d2 = (m.x - c.x).powi(2) + (m.y - c.y).powi(2);
-                // Discard candidates outside the circumscribed circle; nearest-
-                // center within that radius is always the containing hex.
-                if d2 > radius * radius {
-                    continue;
-                }
-                if best.is_none_or(|(_, bd)| d2 < bd) {
-                    best = Some((HexCoord::new(q, r), d2));
-                }
-            }
-        }
-        best.map(|(c, _)| c)
-    });
-
-    if ctx.input(|i| i.pointer.any_click())
-        && let Some(clicked) = hovered_coord
+    let (width, height) = (maze.width(), maze.height());
+    let hovered = response
+        .hover_pos()
+        .and_then(|p| hex_at(app.camera.to_world(p), width, height));
+    if response.clicked()
+        && let Some(clicked) = hovered
     {
-        if app.hex_start_cell.is_none() || app.hex_end_cell.is_some() {
-            app.hex_start_cell = Some(clicked);
-            app.hex_end_cell = None;
+        super::pick(&mut app.hex_start_cell, &mut app.hex_end_cell, clicked);
+    }
+
+    let index = |hex: HexCoord| usize::try_from(hex.r * width as isize + hex.q).unwrap_or(0);
+    let route = match (app.hex_start_cell, app.hex_end_cell) {
+        (Some(start), Some(end)) => Some(app.route.get(
+            (app.map_version, index(start), index(end)),
+            width * height,
+            || {
+                bfs_hex_solve(maze, start, end)
+                    .map(|cells| cells.into_iter().map(index).collect())
+                    .unwrap_or_default()
+            },
+        )),
+        _ => None,
+    };
+
+    let palette = app.map_theme.palette();
+    let fill = |hex: HexCoord| {
+        if Some(hex) == app.hex_start_cell {
+            palette.start
+        } else if Some(hex) == app.hex_end_cell {
+            palette.goal
+        } else if route.is_some_and(|r| r.contains(index(hex))) {
+            palette.route
+        } else if hovered == Some(hex) {
+            palette.hover
         } else {
-            app.hex_end_cell = Some(clicked);
+            palette.cells[usize::try_from((hex.q - hex.r).rem_euclid(3)).unwrap_or(0)]
+        }
+    };
+
+    let corners = corners();
+    let thickness = (app.camera.scale() * 0.07).clamp(1.0, 3.0);
+    let visible = visible_hexes(&app.camera, width, height);
+    let mut mesh = MazeMesh::default();
+    for (r, columns) in &visible {
+        for q in columns.clone() {
+            let hex = HexCoord::new(q, *r);
+            add_hex(
+                &mut mesh.cells,
+                &app.camera,
+                centre(q, *r),
+                &corners,
+                fill(hex),
+            );
         }
     }
 
-    let solution: Option<std::collections::HashSet<HexCoord>> =
-        if let (Some(s), Some(e)) = (app.hex_start_cell, app.hex_end_cell) {
-            bfs_hex_solve(maze, s, e)
-        } else {
-            None
-        };
-
-    let stroke = egui::Stroke::new(2.0_f32, Color32::BLACK);
-
-    // Alternating cell fills. Hex grids can't be 2-colored with all neighbors
-    // distinct, so we use a 3-coloring based on axial coords: `(q - r) mod 3`.
-    // For each axial neighbor direction the delta of `q - r` is ±1 or ±2,
-    // which is never 0 mod 3, so no two adjacent hexes share a shade — the
-    // true analog of the rectangular `(x + y) % 2` checkerboard.
-    //
-    // We draw all hex fills as a single raw `Mesh`. Perimeter vertex
-    // *positions* are snapped to a fine sub-pixel grid so neighboring cells
-    // computing "the same" world-space corner from different centers end up
-    // with bit-identical positions, which keeps the rasterizer from leaving
-    // sub-pixel seams between them. We intentionally do *not* share the
-    // vertices themselves across cells, because neighbors carry different
-    // colors. Using a raw mesh also bypasses egui's AA feathering (which
-    // only applies to path-based shapes), eliminating the other source of
-    // inter-cell seams. Walls are still drawn as AA line segments on top.
-    let fill_shades = [
-        Color32::from_rgb(240, 240, 240),
-        Color32::from_rgb(228, 228, 228),
-        Color32::from_rgb(216, 216, 216),
-    ];
-
-    let angles: [f32; 6] = [
-        std::f32::consts::FRAC_PI_6,
-        std::f32::consts::FRAC_PI_6 * 3.0,
-        std::f32::consts::FRAC_PI_6 * 5.0,
-        std::f32::consts::FRAC_PI_6 * 7.0,
-        std::f32::consts::FRAC_PI_6 * 9.0,
-        std::f32::consts::FRAC_PI_6 * 11.0,
-    ];
-
-    let snap_scale = 8.0;
-    let snap = |pos: egui::Pos2| -> egui::Pos2 {
-        egui::pos2(
-            (pos.x * snap_scale).round() / snap_scale,
-            (pos.y * snap_scale).round() / snap_scale,
-        )
-    };
-
-    let mut fill_mesh = egui::epaint::Mesh::default();
-
-    // First pass: build the combined fill mesh and remember each cell's
-    // perimeter vertex positions for the wall-drawing pass. We keep the
-    // original (unsnapped) f32 positions for walls so they still sit exactly
-    // on their geometric cell boundaries.
-    let mut cell_vertices: Vec<[egui::Pos2; 6]> = Vec::with_capacity(maze.width() * maze.height());
-
-    for r in 0..maze.height() {
-        for q in 0..maze.width() {
-            // Pointy-top axial layout: each row is cumulatively shifted
-            // half a hex further right, so axial neighbor deltas
-            // (SE = (0, +1), SW = (-1, +1), …) match the rendered geometry.
-            let row_shift = (r as f32) * spacing_x * 0.5;
-            let cx = maze_top_left.x + (q as f32) * spacing_x + row_shift + spacing_x * 0.5;
-            let cy = maze_top_left.y + (r as f32) * spacing_y + radius;
-
-            let vertices: [egui::Pos2; 6] = angles.map(|angle| {
-                egui::pos2(
-                    cx + cell_size * 0.5 * angle.cos(),
-                    cy + cell_size * 0.5 * angle.sin(),
-                )
-            });
-
-            let shade_idx = (q as isize - r as isize).rem_euclid(3) as usize;
-            let coord_here = HexCoord::new(q as isize, r as isize);
-            let in_solution = solution.as_ref().is_some_and(|p| p.contains(&coord_here));
-            let fill_color = if Some(coord_here) == app.hex_start_cell {
-                Color32::from_rgb(255, 200, 200)
-            } else if Some(coord_here) == app.hex_end_cell {
-                Color32::from_rgb(200, 200, 255)
-            } else if in_solution {
-                Color32::from_rgb(180, 230, 180)
-            } else if hovered_coord == Some(coord_here) {
-                Color32::from_rgb(255, 255, 200)
-            } else {
-                fill_shades[shade_idx]
+    for (r, columns) in &visible {
+        for q in columns.clone() {
+            let hex = HexCoord::new(q, *r);
+            let Some(walls) = maze.get(hex) else {
+                continue;
             };
 
-            let base = fill_mesh.vertices.len() as u32;
-            // Center vertex.
-            fill_mesh.vertices.push(egui::epaint::Vertex {
-                pos: egui::pos2(cx, cy),
-                uv: egui::epaint::WHITE_UV,
-                color: fill_color,
-            });
-            // 6 perimeter vertices at snapped positions so neighboring
-            // cells' shared edges line up pixel-exactly.
-            for v in &vertices {
-                fill_mesh.vertices.push(egui::epaint::Vertex {
-                    pos: snap(*v),
-                    uv: egui::epaint::WHITE_UV,
-                    color: fill_color,
-                });
-            }
-
-            let center_idx = base;
-            for i in 0..6u32 {
-                fill_mesh.indices.push(center_idx);
-                fill_mesh.indices.push(base + 1 + i);
-                fill_mesh.indices.push(base + 1 + ((i + 1) % 6));
-            }
-
-            cell_vertices.push(vertices);
-        }
-    }
-
-    painter.add(egui::Shape::Mesh(fill_mesh.into()));
-
-    // Second pass: walls on top.
-    let wall_dirs = [
-        Direction6::EAST,
-        Direction6::SE,
-        Direction6::SW,
-        Direction6::WEST,
-        Direction6::NW,
-        Direction6::NE,
-    ];
-    // Vertex indices are ordered clockwise starting at 30° (lower-right) in
-    // egui's y-down screen space:
-    //   0 = lower-right, 1 = bottom,      2 = lower-left,
-    //   3 = upper-left,  4 = top,         5 = upper-right.
-    // Each entry is the vertex pair forming the edge of the matching wall in
-    // `wall_dirs`.
-    let edges = [
-        (5usize, 0usize), // EAST  – right vertical edge
-        (0, 1),           // SE    – lower-right slanted edge
-        (1, 2),           // SW    – lower-left slanted edge
-        (2, 3),           // WEST  – left vertical edge
-        (3, 4),           // NW    – upper-left slanted edge
-        (4, 5),           // NE    – upper-right slanted edge
-    ];
-
-    for r in 0..maze.height() {
-        for q in 0..maze.width() {
-            let coord = HexCoord::new(q as isize, r as isize);
-            let wall = maze.get(coord).expect("coord in bounds");
-            let vertices = &cell_vertices[r * maze.width() + q];
-
-            for (i, &dir) in wall_dirs.iter().enumerate() {
-                if wall.contains(dir) {
-                    let (a, b) = edges[i];
-                    painter.line_segment([vertices[a], vertices[b]], stroke);
+            let at = |i: usize| app.camera.to_screen(centre(q, *r) + corners[i]);
+            for (side, a, b) in EDGES {
+                if walls.contains(side) {
+                    mesh.wall(at(a), at(b), thickness, palette);
                 }
             }
         }
+    }
+
+    mesh.paint(painter);
+}
+
+/// Returns the corners of a pointy-top hex one unit across, relative to its centre.
+fn corners() -> [egui::Vec2; 6] {
+    std::array::from_fn(|i| {
+        #[expect(clippy::cast_precision_loss, reason = "i is below six")]
+        let angle = std::f32::consts::FRAC_PI_6 * (1.0 + 2.0 * i as f32);
+        egui::vec2(angle.cos(), angle.sin()) * 0.5
+    })
+}
+
+/// Calls `visit` with the column, row and index of every hex the camera shows in a
+/// `width × height` maze.
+pub(crate) fn for_visible(
+    camera: &Camera,
+    width: usize,
+    height: usize,
+    mut visit: impl FnMut(isize, isize, usize),
+) {
+    for (r, columns) in visible_hexes(camera, width, height) {
+        for q in columns {
+            if let (Ok(column), Ok(row)) = (usize::try_from(q), usize::try_from(r)) {
+                visit(q, r, row * width + column);
+            }
+        }
+    }
+}
+
+/// Adds the hex in column `q`, row `r`, filled with `colour`, to `mesh`.
+pub(crate) fn add_cell(mesh: &mut Mesh, camera: &Camera, q: isize, r: isize, colour: Color32) {
+    add_hex(mesh, camera, centre(q, r), &corners(), colour);
+}
+
+/// Adds the hex around the world point `centre` to `mesh` as a fan of six triangles.
+fn add_hex(
+    mesh: &mut Mesh,
+    camera: &Camera,
+    centre: egui::Pos2,
+    corners: &[egui::Vec2; 6],
+    colour: Color32,
+) {
+    let base = u32::try_from(mesh.vertices.len()).expect("meshes stay below 4 billion vertices");
+    mesh.colored_vertex(camera.to_screen(centre), colour);
+    for corner in corners {
+        mesh.colored_vertex(camera.to_screen(centre + *corner), colour);
+    }
+
+    for i in 0..6 {
+        mesh.add_triangle(base, base + 1 + i, base + 1 + (i + 1) % 6);
     }
 }

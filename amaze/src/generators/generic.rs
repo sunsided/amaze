@@ -29,6 +29,7 @@ mod prim;
 mod recursive_backtracker;
 mod recursive_division;
 mod reverse_aldous_broder;
+mod slot_weights;
 mod true_prim;
 mod weighted_kruskal;
 mod weights;
@@ -46,6 +47,7 @@ pub use prim::Prim;
 pub use recursive_backtracker::RecursiveBacktracker;
 pub use recursive_division::RecursiveDivision;
 pub use reverse_aldous_broder::ReverseAldousBroder;
+pub use slot_weights::SlotWeights;
 pub use true_prim::TruePrim;
 pub use weighted_kruskal::WeightedKruskal;
 pub use weights::EdgeWeights;
@@ -165,6 +167,44 @@ fn rng_from(seed: u64) -> StdRng {
 
 /// Defines the shared constructors of a seeded generator struct with a `seed` field.
 macro_rules! seeded_constructors {
+    ($name:ident, weighted) => {
+        impl $name {
+            /// Creates a generator that always produces the same maze for the same seed,
+            /// with uniform [`SlotWeights`].
+            #[must_use]
+            pub const fn new(seed: u64) -> Self {
+                Self {
+                    seed,
+                    weights: SlotWeights::UNIFORM,
+                }
+            }
+
+            /// Creates a generator with a random seed.
+            #[must_use]
+            pub fn new_random() -> Self {
+                Self::new(rand::random())
+            }
+
+            /// Returns the seed.
+            #[must_use]
+            pub const fn seed(&self) -> u64 {
+                self.seed
+            }
+
+            /// Sets how strongly each passage direction is preferred.
+            #[must_use]
+            pub const fn with_slot_weights(mut self, weights: SlotWeights) -> Self {
+                self.weights = weights;
+                self
+            }
+        }
+
+        impl Default for $name {
+            fn default() -> Self {
+                Self::new_random()
+            }
+        }
+    };
     ($name:ident) => {
         impl $name {
             /// Creates a generator that always produces the same maze for the same seed.

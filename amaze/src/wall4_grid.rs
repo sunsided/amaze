@@ -6,7 +6,7 @@ use crate::stats::MazeStats;
 use std::collections::VecDeque;
 use std::ops::{Index, IndexMut};
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Wall4Grid {
     width: usize,

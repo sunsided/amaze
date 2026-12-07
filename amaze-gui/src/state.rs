@@ -1,62 +1,95 @@
-//! The application state: mode, algorithm choice and everything shown on the canvas.
+//! The application state: the chosen generator, its settings, and everything shown on
+//! the canvas.
 
-use amaze::dungeon::{DungeonGrid, DungeonType, DungeonWalkGenerator};
-use amaze::generators::GenerationStep;
-#[cfg(feature = "generators-hex")]
-use amaze::generators::HexGenerationStep;
+use amaze::city::CityGrid;
+use amaze::dungeon::{DungeonGrid, DungeonType};
 use amaze::preamble::*;
+use amaze::registry::{self, Category, Generator, Param, Settings};
 use eframe::egui;
 use std::sync::Mutex;
 
-use crate::generate::generate_maze;
+use crate::camera::Camera;
+use crate::command::Palette;
+use crate::compare::Compare;
+use crate::history::History;
+use crate::map_theme::MapTheme;
+use crate::render::{AnalysisCache, MapTexture, Overlays, RouteCache};
+use crate::timeline::Timeline;
 
+/// Which kind of map the canvas shows, set by the last generation.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub(crate) enum Mode {
+    /// A square or hexagonal maze of cells and walls.
     Maze,
+    /// A tile dungeon or cave.
     Dungeon,
+    /// A city of roads and buildings.
+    City,
 }
 
+/// The fixed-function maze algorithms of the classic generator API, for the mazes the
+/// registry does not offer.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub(crate) enum AlgorithmChoice {
-    RecursiveBacktracker,
+    /// Growing tree, mixing newest and random cell selection.
     GrowingTree,
-    Kruskal,
+    /// Eller's row-by-row algorithm.
     Eller,
-    Wilson,
-    HuntAndKill,
+    /// Sidewinder.
     Sidewinder,
+    /// Binary tree.
     BinaryTree,
-    Prim,
+    /// Recursive backtracker on a hexagonal grid.
     #[cfg(feature = "generators-hex")]
     RecursiveBacktracker6,
+    /// Growing tree on a hexagonal grid.
     #[cfg(feature = "generators-hex")]
     GrowingTree6,
+    /// Aldous-Broder on a hexagonal grid.
     #[cfg(feature = "generators-hex")]
     AldousBroder6,
 }
 
 impl AlgorithmChoice {
-    pub(crate) fn as_str(self) -> &'static str {
+    /// Returns the name shown in the browser.
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
-            Self::RecursiveBacktracker => "Recursive Backtracker",
-            Self::GrowingTree => "Growing Tree",
-            Self::Kruskal => "Kruskal",
+            Self::GrowingTree => "Growing tree",
             Self::Eller => "Eller",
-            Self::Wilson => "Wilson",
-            Self::HuntAndKill => "Hunt and Kill",
             Self::Sidewinder => "Sidewinder",
-            Self::BinaryTree => "Binary Tree",
-            Self::Prim => "Prim",
+            Self::BinaryTree => "Binary tree",
             #[cfg(feature = "generators-hex")]
-            Self::RecursiveBacktracker6 => "Hex Recursive Backtracker",
+            Self::RecursiveBacktracker6 => "Hex recursive backtracker",
             #[cfg(feature = "generators-hex")]
-            Self::GrowingTree6 => "Hex Growing Tree",
+            Self::GrowingTree6 => "Hex growing tree",
             #[cfg(feature = "generators-hex")]
             Self::AldousBroder6 => "Hex Aldous-Broder",
         }
     }
 
-    /// Returns whether the algorithm carves a hexagonal maze.
+    /// Returns one sentence on how the algorithm works and how its mazes look.
+    const fn description(self) -> &'static str {
+        match self {
+            Self::GrowingTree => {
+                "Grows the maze from a list of cells, mostly the newest one: long corridors with some branching."
+            }
+            Self::Eller => {
+                "Builds the maze one row at a time, joining sets of cells: runs in constant memory per row."
+            }
+            Self::Sidewinder => {
+                "Carves eastward runs and joins each run north once: a clear bias towards the top row."
+            }
+            Self::BinaryTree => {
+                "Opens north or east in every cell: the simplest maze, with two open borders and a diagonal grain."
+            }
+            #[cfg(feature = "generators-hex")]
+            Self::RecursiveBacktracker6 | Self::GrowingTree6 | Self::AldousBroder6 => {
+                "The same algorithm on hexagonal cells, with six walls each."
+            }
+        }
+    }
+
+    /// Returns whether the maze is on a hexagonal grid.
     #[cfg(feature = "generators-hex")]
     pub(crate) const fn is_hex(self) -> bool {
         matches!(
@@ -66,98 +99,292 @@ impl AlgorithmChoice {
     }
 }
 
+/// A generator the browser offers: one from the registry, or a classic one the registry
+/// does not have.
+#[derive(Debug, Copy, Clone)]
+pub(crate) enum Choice {
+    /// A registered generator, with its parameter schema.
+    Registry(&'static Generator),
+    /// A classic maze algorithm without parameters.
+    Maze(AlgorithmChoice),
+    /// A classic random-walk or chamber dungeon without parameters.
+    Dungeon(DungeonType),
+}
+
+impl PartialEq for Choice {
+    fn eq(&self, other: &Self) -> bool {
+        self.name() == other.name()
+    }
+}
+
+impl Choice {
+    /// Returns every generator in browser order: the registry's, then the classic ones.
+    pub(crate) fn all() -> Vec<Self> {
+        let classic_mazes = [
+            AlgorithmChoice::GrowingTree,
+            AlgorithmChoice::Eller,
+            AlgorithmChoice::Sidewinder,
+            AlgorithmChoice::BinaryTree,
+            #[cfg(feature = "generators-hex")]
+            AlgorithmChoice::RecursiveBacktracker6,
+            #[cfg(feature = "generators-hex")]
+            AlgorithmChoice::GrowingTree6,
+            #[cfg(feature = "generators-hex")]
+            AlgorithmChoice::AldousBroder6,
+        ];
+        let classic_dungeons = [
+            DungeonType::Rooms,
+            DungeonType::Winding,
+            DungeonType::Caverns,
+            DungeonType::Chambers,
+        ];
+
+        registry::all()
+            .iter()
+            .map(Self::Registry)
+            .chain(classic_mazes.into_iter().map(Self::Maze))
+            .chain(classic_dungeons.into_iter().map(Self::Dungeon))
+            .collect()
+    }
+
+    /// Returns the name shown to people.
+    pub(crate) const fn name(&self) -> &'static str {
+        match self {
+            Self::Registry(generator) => generator.name,
+            Self::Maze(algorithm) => algorithm.as_str(),
+            Self::Dungeon(DungeonType::Rooms) => "Walker rooms",
+            Self::Dungeon(DungeonType::Winding) => "Winding walker",
+            Self::Dungeon(DungeonType::Caverns) => "Walker caverns",
+            Self::Dungeon(DungeonType::Chambers) => "Chambers",
+        }
+    }
+
+    /// Returns the id used in links: the registry id, or the name in kebab case for the
+    /// classic generators.
+    pub(crate) fn id(&self) -> String {
+        match self {
+            Self::Registry(generator) => generator.id.to_owned(),
+            _ => self
+                .name()
+                .to_lowercase()
+                .replace(|c: char| !c.is_ascii_alphanumeric(), "-"),
+        }
+    }
+
+    /// Returns one sentence on what the generator does.
+    pub(crate) const fn description(&self) -> &'static str {
+        match self {
+            Self::Registry(generator) => generator.description,
+            Self::Maze(algorithm) => algorithm.description(),
+            Self::Dungeon(DungeonType::Chambers) => {
+                "Rectangular rooms joined by corridors along a room graph."
+            }
+            Self::Dungeon(_) => {
+                "A digger walks the map and carves floor until enough tiles are open."
+            }
+        }
+    }
+
+    /// Returns the browser group.
+    pub(crate) const fn category(&self) -> Category {
+        match self {
+            Self::Registry(generator) => generator.category,
+            Self::Maze(_) => Category::Maze,
+            Self::Dungeon(_) => Category::Dungeon,
+        }
+    }
+
+    /// Returns the parameters besides seed and size.
+    pub(crate) const fn params(&self) -> &'static [Param] {
+        match self {
+            Self::Registry(generator) => generator.params,
+            _ => &[],
+        }
+    }
+
+    /// Returns the settings a fresh selection starts with, keeping `seed`.
+    pub(crate) fn default_settings(&self, seed: u64) -> Settings {
+        let mut settings = match self {
+            Self::Registry(generator) => generator.default_settings(),
+            Self::Maze(_) => Settings {
+                seed,
+                width: 30,
+                height: 20,
+                values: Vec::new(),
+            },
+            Self::Dungeon(_) => Settings {
+                seed,
+                width: 80,
+                height: 60,
+                values: Vec::new(),
+            },
+        };
+        settings.seed = seed;
+
+        settings
+    }
+
+    /// Returns whether this generator draws hexagonal mazes.
+    #[cfg(feature = "generators-hex")]
+    pub(crate) const fn is_hex(&self) -> bool {
+        matches!(self, Self::Maze(algorithm) if algorithm.is_hex())
+    }
+}
+
+/// Delay between the last parameter change and the regeneration, in seconds.
+pub(crate) const DEBOUNCE: f64 = 0.15;
+
+/// A side panel shown as a sheet over the canvas on a narrow screen.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub(crate) enum Sheet {
+    /// The generator browser.
+    Browser,
+    /// The inspector.
+    Inspector,
+}
+
+/// Everything the app shows and edits.
 pub(crate) struct MyApp {
-    pub(crate) mode: Mode,
+    /// The selected generator.
+    pub(crate) choice: Choice,
+    /// Its seed, size and parameter values.
+    pub(crate) settings: Settings,
+    /// The seed as typed, which may not parse yet.
     pub(crate) seed_input: String,
-    pub(crate) seed: u64,
-    pub(crate) width: usize,
-    pub(crate) height: usize,
-    pub(crate) maze_width: usize,
-    pub(crate) maze_height: usize,
-    pub(crate) dungeon_width: usize,
-    pub(crate) dungeon_height: usize,
-    pub(crate) algorithm: AlgorithmChoice,
+    /// The browser's search text.
+    pub(crate) search: String,
+    /// When to regenerate after a change, in egui seconds; `None` when up to date.
+    pub(crate) regenerate_at: Option<f64>,
+    /// The kind of map on the canvas.
+    pub(crate) mode: Mode,
+    /// The square maze on the canvas, as walls.
     pub(crate) maze: Mutex<Wall4Grid>,
+    /// The hexagonal maze on the canvas, if a hex generator ran last.
     #[cfg(feature = "generators-hex")]
     pub(crate) hex_maze: Mutex<Option<Wall6Grid>>,
+    /// The dungeon on the canvas.
     pub(crate) dungeon: Mutex<DungeonGrid>,
-    pub(crate) dungeon_type: DungeonType,
-    pub(crate) floor_count: usize,
-    pub(crate) winding_probability: u8,
-    pub(crate) long_walk_min: usize,
-    pub(crate) long_walk_max: usize,
-    pub(crate) zoom: f32,
-    pub(crate) pan: egui::Vec2,
-    pub(crate) dragging: bool,
-    pub(crate) last_cursor_pos: egui::Pos2,
-    pub(crate) prev_available_size: Option<egui::Vec2>,
+    /// The city on the canvas.
+    pub(crate) city: CityGrid,
+    /// Where the canvas looks and how close.
+    pub(crate) camera: Camera,
+    /// Counts changes to the map, so cached textures and routes know when they are stale.
+    pub(crate) map_version: u64,
+    /// The current map drawn into a texture.
+    pub(crate) texture: MapTexture,
+    /// The route between the picked cells.
+    pub(crate) route: RouteCache,
+    /// The picked start cell or tile.
     pub(crate) start_cell: Option<GridCoord2D>,
+    /// The picked goal cell or tile.
     pub(crate) end_cell: Option<GridCoord2D>,
+    /// The picked start cell of a hex maze.
     #[cfg(feature = "generators-hex")]
     pub(crate) hex_start_cell: Option<HexCoord>,
+    /// The picked goal cell of a hex maze.
     #[cfg(feature = "generators-hex")]
     pub(crate) hex_end_cell: Option<HexCoord>,
-    pub(crate) animation_steps: Vec<GenerationStep>,
-    #[cfg(feature = "generators-hex")]
-    pub(crate) hex_animation_steps: Vec<HexGenerationStep>,
-    pub(crate) animation_index: usize,
-    pub(crate) is_animating: bool,
-    pub(crate) auto_fit_pending: bool,
+    /// The replay of the steps that built the map, while one is open.
+    pub(crate) timeline: Option<Timeline>,
+    /// A line on the last export and the time, in seconds of input time, it hides.
+    pub(crate) notice: Option<(String, f64)>,
+    /// The colours the canvas draws maps in.
+    pub(crate) map_theme: MapTheme,
+    /// The compare view's panes and camera.
+    pub(crate) compare: Compare,
+    /// The command palette and shortcut sheet.
+    pub(crate) palette: Palette,
+    /// Earlier generators and settings, for undo and redo.
+    pub(crate) history: History,
+    /// Which analysis overlays are on.
+    pub(crate) overlays: Overlays,
+    /// The analysis the overlays show, cached per map.
+    pub(crate) analysis: AnalysisCache,
+    /// The link last shown in the address bar, to update it only on change.
+    pub(crate) link: String,
+    /// The side panel open as a sheet on a narrow screen, if any; wide screens show both.
+    pub(crate) sheet: Option<Sheet>,
+    /// Whether the browser scrolls the selected generator into view on its next frame,
+    /// as after opening a link.
+    pub(crate) reveal_choice: bool,
 }
 
 impl Default for MyApp {
     fn default() -> Self {
-        let initial_seed = 1337;
-        let maze_width = 30;
-        let maze_height = 50;
-        let dungeon_width = 100;
-        let dungeon_height = 100;
-        let initial_width = maze_width;
-        let initial_height = maze_height;
-        let algorithm = AlgorithmChoice::RecursiveBacktracker;
-        let maze = generate_maze(algorithm, initial_seed, initial_width, initial_height);
-        let dungeon = DungeonWalkGenerator::new_from_seed(DungeonType::Rooms, initial_seed)
-            .with_winding_probability(50)
-            .with_long_walk_range(7, 17)
-            .generate(dungeon_width, dungeon_height, 220);
-
-        Self {
+        let choice = Choice::all()[0];
+        let seed = 1337;
+        let mut app = Self {
+            choice,
+            settings: choice.default_settings(seed),
+            seed_input: seed.to_string(),
+            search: String::new(),
+            regenerate_at: None,
             mode: Mode::Maze,
-            seed_input: initial_seed.to_string(),
-            seed: initial_seed,
-            width: initial_width,
-            height: initial_height,
-            maze_width,
-            maze_height,
-            dungeon_width,
-            dungeon_height,
-            algorithm,
-            maze: Mutex::new(maze),
+            maze: Mutex::new(Wall4Grid::new(1, 1)),
             #[cfg(feature = "generators-hex")]
             hex_maze: Mutex::new(None),
-            dungeon: Mutex::new(dungeon),
-            dungeon_type: DungeonType::Rooms,
-            floor_count: 220,
-            winding_probability: 50,
-            long_walk_min: 7,
-            long_walk_max: 17,
-            zoom: 1.0,
-            pan: egui::Vec2::new(0.0, 0.0),
-            dragging: false,
-            last_cursor_pos: egui::Pos2::new(0.0, 0.0),
-            prev_available_size: None,
+            dungeon: Mutex::new(DungeonGrid::new(1, 1)),
+            city: CityGrid::new(1, 1),
+            camera: Camera::default(),
+            map_version: 0,
+            texture: MapTexture::default(),
+            route: RouteCache::default(),
             start_cell: None,
             end_cell: None,
             #[cfg(feature = "generators-hex")]
             hex_start_cell: None,
             #[cfg(feature = "generators-hex")]
             hex_end_cell: None,
-            animation_steps: Vec::new(),
-            #[cfg(feature = "generators-hex")]
-            hex_animation_steps: Vec::new(),
-            animation_index: 0,
-            is_animating: false,
-            auto_fit_pending: true,
+            timeline: None,
+            notice: None,
+            map_theme: MapTheme::default(),
+            compare: Compare::default(),
+            palette: Palette::default(),
+            history: History::default(),
+            overlays: Overlays::default(),
+            analysis: AnalysisCache::default(),
+            link: String::new(),
+            reveal_choice: false,
+            sheet: None,
+        };
+        crate::regenerate(&mut app);
+
+        app
+    }
+}
+
+impl MyApp {
+    /// Returns the key of the map textures: the map version and the map theme, so a theme
+    /// change redraws the textures without discarding the analysis and route, which only
+    /// depend on the map.
+    pub(crate) fn texture_key(&self) -> u64 {
+        let theme = crate::map_theme::MapTheme::ALL
+            .iter()
+            .position(|&t| t == self.map_theme)
+            .unwrap_or(0);
+
+        self.map_version.wrapping_mul(8) + theme as u64
+    }
+
+    /// Opens the app on the map `link` describes, or on the default map when it names no
+    /// known generator; applies the link's theme to `ctx`.
+    pub(crate) fn from_link(ctx: &egui::Context, link: Option<&str>) -> Self {
+        let mut app = Self::default();
+        let Some(link) = link.and_then(|l| crate::link::decode(l, app.settings.seed)) else {
+            return app;
+        };
+
+        if let Some(theme) = link.theme {
+            ctx.set_theme(theme);
         }
+
+        app.map_theme = link.look.unwrap_or_default();
+        app.choice = link.choice;
+        app.seed_input = link.settings.seed.to_string();
+        app.settings = link.settings;
+        app.reveal_choice = true;
+        crate::regenerate(&mut app);
+
+        app
     }
 }

@@ -2,6 +2,56 @@
 
 This document summarizes generation and solving algorithms shipped in `amaze`.
 
+## Generators at a glance
+
+Every generator in the registry, as the GUI's browser and `amaze-cli list` show it. A test
+generates this table from the registry and fails when the two drift apart; after adding or
+renaming a generator, run `UPDATE_ALGORITHMS=1 cargo test -p amaze --all-features
+algorithms_md` to rewrite it. Elite Lanes, Mission elites and the other quality-diversity
+entries need the `evolve` feature; the circuit board needs `circuit`.
+
+<!-- registry:start -->
+| Generator | Id | Kind | What it does |
+| --- | --- | --- | --- |
+| Recursive backtracker | `recursive-backtracker` | Maze | Long winding corridors with few dead ends. |
+| Wilson | `wilson` | Maze | A uniform spanning tree from loop-erased random walks. |
+| Aldous-Broder | `aldous-broder` | Maze | A uniform spanning tree from one random walk. |
+| Reverse Aldous-Broder | `reverse-aldous-broder` | Maze | A uniform spanning tree that finishes faster than Aldous-Broder. |
+| Fast-forward Aldous-Broder | `fast-forward-aldous-broder` | Maze | Aldous-Broder that jumps straight to the next new cell once its walk dawdles. |
+| Houston | `houston` | Maze | Aldous-Broder until a third is visited, then Wilson. |
+| Kruskal | `kruskal` | Maze | Joins random walls between separate regions; many short dead ends. |
+| Prim | `prim` | Maze | Grows from one cell through random frontier cells; radial texture. |
+| True Prim | `true-prim` | Maze | Prim over random edge weights; even more short dead ends. |
+| Hunt and kill | `hunt-and-kill` | Maze | Random walks that restart beside the carved area; long passages. |
+| Recursive division | `recursive-division` | Maze | Splits open space with walls that each have one door; long straight walls. |
+| Blobby division | `blobby-division` | Maze | Recursive division along organic region borders. |
+| BSP dungeon | `bsp-dungeon` | Dungeon or cave | Splits the map into leaves, puts a room in each and joins siblings. |
+| Rooms and mazes | `rooms-and-mazes` | Dungeon or cave | Rooms first, a maze in the gaps, doors between them, dead ends removed. |
+| Room accretion | `room-accretion` | Dungeon or cave | Rooms and caves grown onto each other door by door, with loops and lakes. |
+| Cathedral | `cathedral` | Dungeon or cave | Nested splits into halls and side rooms, like early action RPG churches. |
+| Cellular caves | `caves` | Dungeon or cave | Random noise smoothed by the 4-5 rule into connected caverns. |
+| Infinite maze | `infinite-maze` | Dungeon or cave | An endless maze whose chunks are generated independently and always fit. |
+| Land-use growth | `land-use` | City | A village grows into a zoned town: road agents branch streets, developers pick lots. |
+| Ant caves | `ant-caves` | Dungeon or cave | Ruins dug by Langton's ants: blobs of pillars and rubble. |
+| Reaction-diffusion | `reaction-diffusion` | Dungeon or cave | Gray-Scott stripes as walls: an organic, fingerprint-like labyrinth. |
+| Noise caves | `noise-caves` | Dungeon or cave | Coherent noise cut at a threshold, then joined into one cave. |
+| Drunkard's walk | `drunkards-walk` | Dungeon or cave | Random walkers dig until enough of the map is floor. |
+| Diffusion-limited aggregation | `dla` | Dungeon or cave | Walkers stick to a growing cave, which branches like coral. |
+| Voronoi hive | `voronoi-hive` | Dungeon or cave | Voronoi cells become rooms, with doors along a spanning tree and some loops. |
+| Tunnelers | `tunnelers` | Dungeon or cave | Agents dig corridors, turn, branch and drop rooms as they go. |
+| Space colonization | `space-colonization` | Dungeon or cave | Branches grow towards scattered attractors, like roots or rivers. |
+| Block city | `block-city` | City | Splits the map into blocks along roads, widest first, into a grid city. |
+| Light cycles | `light-cycles` | City | Riders leave trails that never run side by side; a circuit-like network. |
+| Road growth | `road-growth` | City | Highways and streets grow segment by segment and snap to crossings. |
+| Tensor streets | `tensor-streets` | City | Streets follow a field blended from grids and radial patterns. |
+| Medieval town | `medieval-town` | City | Voronoi wards inside a wall with gates, farmland outside. |
+| Evolved WFC | `evolved-wfc` | Dungeon or cave | Overlapping WFC from a 6 × 6 sample evolved to hit a floor share in one region. |
+| Repaired caves | `repaired-caves` | Dungeon or cave | Cellular-automaton caves joined by evolved repair: tunnel or fill, whichever edits fewer tiles. |
+| Mission elites | `mission-elites` | Dungeon or cave | Lock-and-key dungeons from a MAP-Elites archive, picked by locks and linearity. |
+| Elite lanes | `elite-lanes` | City | Road networks from a MAP-Elites archive, picked by how many roads can close without cutting anyone off. |
+| Circuit board | `circuit-board` | City | Chips with pads joined by routed traces, like a printed circuit board. |
+<!-- registry:end -->
+
 ## Grid Topologies
 
 Generic generators work on any `Topology` (cells with numbered neighbour slots) and carve into a `PassageGrid`:
@@ -33,6 +83,7 @@ Generic, any topology (`MazeGenerator`):
 - `ReverseAldousBroder`: keeps each cell's last exit instead of its first entry; also uniform (Hu, Lyons and Tang, arXiv 1907.10196).
 - `FastForwardAldousBroder`: once the walk dawdles, draws its next first entry directly from a Laplacian solve over the carved cells; uniform up to solver tolerance, but slower than Aldous-Broder and Wilson on grids and simple bottleneck graphs (Tam, Dunson and Duan, arXiv 2405.03096).
 - `TruePrim`, `WeightedKruskal`: minimum spanning trees over `EdgeWeights` (uniform, directional bias for "rivers", smooth value noise for swirls).
+- `SlotWeights` on `RecursiveBacktracker`, `GrowingTree`, `HuntAndKill`, `Prim` and `Kruskal`: relative weights for east–west, north–south and between-layer passages, applied to every random neighbour or edge choice. A weight of 0 means "only when nothing else is left", so mazes stay perfect; equal weights reproduce the unweighted maze for the same seed. With layer weight 0, Prim and Kruskal join `n` floors with `n - 1` stairs. Wilson and Aldous-Broder keep uniform spanning trees and take no weights.
 - `RecursiveDivision`: straight walls with one gap through cell centres, TRON look (Pullen).
 - `BlobbyDivision`: regions split by two growing random seeds (Buck). Both divisions take an optional room size that leaves small regions open.
 - `OriginShift`: CaptainLuma's origin shift; moving a tree's root keeps the maze perfect after every step, and `LiveOriginShift` animates a maze that keeps changing.
@@ -133,6 +184,30 @@ chambers`; the `rooms` type instead stamps rooms during a random walk.
 
 ### Cathedral
 `Cathedral` (after [Boris the Brave on Diablo 1](https://www.boristhebrave.com/2019/07/14/dungeon-generation-in-diablo-1/)): a central room, or with a coin flip a spine of three rooms joined by a three-tile hall, then rooms bud off every room's sides, each generation on the other axis, kept where they fit behind a one-tile wall with a door in its middle. Composable `FixUp` passes reshape the result: `Pillars` raises pillar grids in large rooms, `FillNooks` smooths notches in walls; both keep every floor reachable.
+
+### Infinite mazes
+`infinite::InfiniteMaze`: an endless maze in square chunks, each a function of the seed and its own coordinates only, after the locality condition of Najafgholizadeh and Afsharchi (arXiv 2611.01048). Inside a chunk the cells form a Wilson spanning tree; each east and south edge gets exactly one door, at a place hashed from the seed and that edge, so neighbouring chunks agree without seeing each other. Every chunk is connected and joined to all four neighbours, so the world is one region; `window` cuts any rectangle out of it, at any coordinates.
+
+### Land-use growth
+`city::LandUseGrowth`: agent-based growth from a crossroads village to a zoned town, after Lechner et al. (arXiv 2507.18899) and the LUTI rewards of dos Santos, Aranha and de Carvalho (arXiv 2211.01959). Each tick, road agents branch streets off existing roads and developer agents pick the best of a few lots along roads: homes near homes and parks and away from industry, shops where homes are many and roads meet, industry far from homes. Buildings rise with the density around them; the zone of every tile comes back with the map, and fewer ticks give a prefix of the same history.
+
+### Elite Lanes road networks
+`evolve::RoadExplorer` (feature `evolve`): MAP-Elites over road networks on a lattice of junctions, after Morys-Magiera et al. (arXiv 2603.20964). A genome says which lattice roads are built; dead ends away from destinations are pruned. The archive spreads networks by length and redundancy (share of roads that are not bridges), keeping per cell the one with the shortest mean detour between random destinations, so it holds everything from minimal trees to near-complete grids.
+
+### Evolutionary WFC
+`evolve::SampleEvolver` (feature `evolve`): after Rajesh, Khalifa and Togelius (arXiv 2607.02082), a genetic algorithm evolves the small input bitmap of overlapping WFC instead of its output. Each 6 × 6 sample is learned as 3 × 3 patterns and generates a map, scored by how far its floor share is from a target, a little per extra floor region, and a large penalty for contradictions. WFC keeps the local style; the evolved sample steers global goals WFC cannot express.
+
+### Evolutionary level repair
+`evolve::LevelRepair` (feature `evolve`): a genetic algorithm after Bhaumik et al. (arXiv 2506.19359) evolves which tiles to flip between floor and rock so the floor becomes one region with the fewest edits. It starts from both deterministic repairs (tunnel through the fewest walls; keep the largest region), mutates by growing, shrinking or dropping flips, and ends with a pass that undoes every unneeded flip. Because it may fill a small pocket instead of digging to it, it ties or beats tunnelling.
+
+### Mission elites
+`evolve::MissionExplorer` (feature `evolve`): MAP-Elites over lock-and-key dungeons, after Viana, Pereira and Toledo (arXiv 2202.09301). A genome of reals in 0..1 grows a tree of rooms on macro cells; each room may get a locked door whose key lies in an earlier room, so every dungeon can be completed. The archive spreads dungeons along two of rooms, locks per room and linearity (share of rooms on the way to the goal), keeping per cell the one closest to a target room count, and lays them out like the cyclic dungeon.
+
+### Ant caves
+`AntCaves`: Langton's ant and its many-coloured relatives (rules such as `RL`, `LLRR`, `RLR`) walk from random places, turning by the colour of each tile and moving it on to the next colour. Tiles left in any colour but the first become floor, so the caves are blobs of pillars and rubble; tunnels through the fewest walls join them.
+
+### Reaction-diffusion labyrinths
+`ReactionDiffusion`: the Gray-Scott system (Pearson, 1993) integrated on a torus from random specks, at feed 0.029 and kill 0.057 where it settles into winding stripes (the labyrinthine patterns of Hagberg and Meron, arXiv patt-sol/9401002). Stripes become walls, the gaps a fingerprint-like cave, joined by tunnels through the fewest walls. Diffusion is scaled down so stripes are three to four tiles wide.
 
 ### Cellular-automaton caves
 `CaveDungeon` ([RogueBasin](https://www.roguebasin.com/index.php/Cellular_Automata_Method_for_Generating_Random_Cave-Like_Levels), [Wolverson](https://bfnightly.bracketproductions.com/chapter_27.html)): random fill (45 % by default), then smoothing over the eight neighbours with the 4-5 rule (`Rule::FOUR_FIVE`, `B5678/S45678` with walls alive) while the ring of tiles just inside the map's border stays solid, then `CaveRepair::Connect` tunnels through the fewest walls between regions or `CaveRepair::KeepLargest` fills all but the largest. Fill, generations, rule and repair are parameters. The same rule and repairs (`connect_open_regions`, `keep_largest_open_region`) work on `CellularAutomaton` over any topology, hexagons included.

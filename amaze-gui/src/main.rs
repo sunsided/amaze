@@ -1,18 +1,28 @@
 //! The amaze GUI: generate, animate and explore mazes and dungeons.
+//!
+//! Natively, the first argument may be a link fragment copied from the app, such as
+//! `'#g=bsp&seed=7&w=80&h=50'`, to open that map.
 
-mod animation;
+mod analysis;
 mod app;
+mod camera;
+mod command;
+mod compare;
+mod export;
 mod generate;
-mod input;
+mod history;
+mod icons;
+mod link;
+mod map_theme;
 mod panels;
 mod render;
 mod state;
+mod theme;
+mod timeline;
 
-pub(crate) use animation::tick_animation;
 pub(crate) use generate::*;
-pub(crate) use input::handle_panning_zooming;
 pub(crate) use render::*;
-pub(crate) use state::{AlgorithmChoice, Mode, MyApp};
+pub(crate) use state::MyApp;
 
 /// Opens the app in a native window.
 #[cfg(not(target_arch = "wasm32"))]
@@ -20,7 +30,13 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "amaze",
         eframe::NativeOptions::default(),
-        Box::new(|_cc| Ok(Box::new(MyApp::default()))),
+        Box::new(|cc| {
+            theme::install(&cc.egui_ctx);
+            Ok(Box::new(MyApp::from_link(
+                &cc.egui_ctx,
+                link::initial().as_deref(),
+            )))
+        }),
     )
 }
 
@@ -42,7 +58,13 @@ fn main() {
             .start(
                 canvas,
                 eframe::WebOptions::default(),
-                Box::new(|_cc| Ok(Box::new(MyApp::default()))),
+                Box::new(|cc| {
+                    theme::install(&cc.egui_ctx);
+                    Ok(Box::new(MyApp::from_link(
+                        &cc.egui_ctx,
+                        link::initial().as_deref(),
+                    )))
+                }),
             )
             .await;
 

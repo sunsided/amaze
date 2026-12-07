@@ -1,160 +1,198 @@
-//! Rendering square mazes, with start, end and solution.
+//! Rendering square mazes, with start, goal and the route between them.
 
 use amaze::preamble::*;
-use eframe::{egui, epaint::Color32};
+use eframe::egui::{self, Color32, ColorImage, Painter, Pos2, Response};
 
-use crate::*;
+use super::{MazeMesh, Thumbnail, cell_at, cell_rect, visible_cells};
+use crate::MyApp;
+use crate::map_theme::MapPalette;
 
-pub(crate) fn render_maze(ui: &mut egui::Ui, app: &mut MyApp, ctx: &egui::Context) {
+/// Cell side in points below which the maze is drawn from its texture.
+const TEXTURE_BELOW: f32 = 6.0;
+
+/// Draws the square maze, picks start and goal on click and shows the route between them.
+pub(crate) fn render_maze(
+    painter: &Painter,
+    response: &Response,
+    app: &mut MyApp,
+) -> Option<Thumbnail> {
     let maze = app.maze.lock().unwrap();
-    let base_cell_size = 30.0;
-    let cell_size = base_cell_size * app.zoom;
-    let total_maze_width = maze.width() as f32 * cell_size;
-    let total_maze_height = maze.height() as f32 * cell_size;
-
-    let available_size = ui.available_size();
-    let (response, painter) = ui.allocate_painter(available_size, egui::Sense::hover());
-    let available_rect = response.rect;
-
-    if app.auto_fit_pending {
-        app.zoom = fit_zoom_to_available(&maze, available_size);
-        app.auto_fit_pending = false;
-    }
-
-    if let Some(old_size) = app.prev_available_size
-        && old_size != available_size
+    let texture_key = app.texture_key();
+    let (width, height) = (maze.width(), maze.height());
+    let hovered = response
+        .hover_pos()
+        .and_then(|p| cell_at(&app.camera, p, width, height));
+    if response.clicked()
+        && let Some((x, y)) = hovered
     {
-        let delta = available_size - old_size;
-        app.pan += delta / 2.0;
-    }
-    app.prev_available_size = Some(available_size);
-
-    let center = available_rect.center();
-    let maze_top_left = egui::pos2(
-        center.x - total_maze_width / 2.0 + app.pan.x,
-        center.y - total_maze_height / 2.0 + app.pan.y,
-    );
-
-    let hover_pos = ctx.input(|i| i.pointer.hover_pos());
-    let hovered_coord: Option<GridCoord2D> = hover_pos.and_then(|mouse_pos| {
-        if mouse_pos.x >= maze_top_left.x
-            && mouse_pos.x < maze_top_left.x + total_maze_width
-            && mouse_pos.y >= maze_top_left.y
-            && mouse_pos.y < maze_top_left.y + total_maze_height
-        {
-            let hx = ((mouse_pos.x - maze_top_left.x) / cell_size).floor() as usize;
-            let hy = ((mouse_pos.y - maze_top_left.y) / cell_size).floor() as usize;
-            if hx < maze.width() && hy < maze.height() {
-                Some(GridCoord2D::new(hx, hy))
-            } else {
-                None
-            }
-        } else {
-            None
-        }
-    });
-
-    if ctx.input(|i| i.pointer.any_click())
-        && let Some(clicked) = hovered_coord
-    {
-        if app.start_cell.is_none() || app.end_cell.is_some() {
-            app.start_cell = Some(clicked);
-            app.end_cell = None;
-        } else {
-            app.end_cell = Some(clicked);
-        }
+        super::pick(
+            &mut app.start_cell,
+            &mut app.end_cell,
+            GridCoord2D::new(x, y),
+        );
     }
 
-    let solution = if let (Some(start), Some(end)) = (app.start_cell, app.end_cell) {
-        BfsSolver.solve(&maze, start, end)
-    } else {
-        None
+    let route = match (app.start_cell, app.end_cell) {
+        (Some(start), Some(end)) => Some(app.route.get(
+            (
+                app.map_version,
+                start.y * width + start.x,
+                end.y * width + end.x,
+            ),
+            width * height,
+            || {
+                BfsSolver
+                    .solve(&maze, start, end)
+                    .map(|path| path.cells().iter().map(|c| c.y * width + c.x).collect())
+                    .unwrap_or_default()
+            },
+        )),
+        _ => None,
     };
 
-    for y in 0..maze.height() {
-        for x in 0..maze.width() {
-            let coord = GridCoord2D::new(x, y);
-            let wall = maze.get(coord).expect("grid cell exists");
+    let palette = app.map_theme.palette();
+    let fill = |x: usize, y: usize| {
+        let coord = GridCoord2D::new(x, y);
+        if Some(coord) == app.start_cell {
+            palette.start
+        } else if Some(coord) == app.end_cell {
+            palette.goal
+        } else if route.is_some_and(|r| r.contains(y * width + x)) {
+            palette.route
+        } else if hovered == Some((x, y)) {
+            palette.hover
+        } else {
+            palette.checker(x, y)
+        }
+    };
 
-            let top_left = egui::pos2(
-                x as f32 * cell_size + maze_top_left.x,
-                y as f32 * cell_size + maze_top_left.y,
-            );
-            let top_right = egui::pos2(
-                (x as f32 + 1.0) * cell_size + maze_top_left.x,
-                y as f32 * cell_size + maze_top_left.y,
-            );
-            let bottom_left = egui::pos2(
-                x as f32 * cell_size + maze_top_left.x,
-                (y as f32 + 1.0) * cell_size + maze_top_left.y,
-            );
-            let bottom_right = egui::pos2(
-                (x as f32 + 1.0) * cell_size + maze_top_left.x,
-                (y as f32 + 1.0) * cell_size + maze_top_left.y,
-            );
+    // The block texture is only needed for the zoomed-out view and the minimap; drawing
+    // it every frame of an animation would cost more than the mesh.
+    let textured = app.camera.scale() < TEXTURE_BELOW;
+    if !textured && app.camera.viewport().contains_rect(app.camera.map_rect()) {
+        draw_mesh(painter, &app.camera, &maze, &fill, palette);
+        return None;
+    }
 
-            let is_in_solution = solution
-                .as_ref()
-                .is_some_and(|path| path.cells().contains(&coord));
+    let thumbnail = Thumbnail {
+        texture: app
+            .texture
+            .get(painter.ctx(), texture_key, || draw_blocks(&maze, palette))
+            .id(),
+        world: block_world(width, height),
+    };
+    if textured {
+        painter.image(
+            thumbnail.texture,
+            egui::Rect::from_min_max(
+                app.camera.to_screen(thumbnail.world.min),
+                app.camera.to_screen(thumbnail.world.max),
+            ),
+            egui::Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0)),
+            Color32::WHITE,
+        );
+        let marked = route
+            .map(super::RouteCache::cells)
+            .unwrap_or_default()
+            .iter()
+            .map(|&i| (i % width, i / width))
+            .chain(app.start_cell.map(|c| (c.x, c.y)))
+            .chain(app.end_cell.map(|c| (c.x, c.y)));
+        for (x, y) in marked {
+            painter.rect_filled(cell_rect(&app.camera, x, y), 0.0, fill(x, y));
+        }
 
-            let fill_color = if Some(coord) == app.start_cell {
-                Color32::from_rgb(255, 200, 200)
-            } else if Some(coord) == app.end_cell {
-                Color32::from_rgb(200, 200, 255)
-            } else if is_in_solution {
-                Color32::from_rgb(180, 230, 180)
-            } else if hovered_coord.is_some_and(|c| c == coord) {
-                Color32::from_rgb(255, 255, 200)
-            } else if (x + y) % 2 == 0 {
-                Color32::from_rgb(240, 240, 240)
-            } else {
-                Color32::from_rgb(220, 220, 220)
-            };
+        return Some(thumbnail);
+    }
 
-            painter.rect_filled(
-                egui::Rect::from_min_max(top_left, bottom_right),
-                0.0,
-                fill_color,
-            );
+    draw_mesh(painter, &app.camera, &maze, &fill, palette);
 
-            if wall.contains(Direction4::NORTH) {
-                painter.line_segment(
-                    [top_left, top_right],
-                    egui::Stroke::new(2.0_f32, Color32::BLACK),
-                );
-            }
-            if wall.contains(Direction4::SOUTH) {
-                painter.line_segment(
-                    [bottom_left, bottom_right],
-                    egui::Stroke::new(2.0_f32, Color32::BLACK),
-                );
-            }
-            if wall.contains(Direction4::EAST) {
-                painter.line_segment(
-                    [top_right, bottom_right],
-                    egui::Stroke::new(2.0_f32, Color32::BLACK),
-                );
-            }
-            if wall.contains(Direction4::WEST) {
-                painter.line_segment(
-                    [top_left, bottom_left],
-                    egui::Stroke::new(2.0_f32, Color32::BLACK),
-                );
+    Some(thumbnail)
+}
+
+/// Draws the visible cells, filled by `fill`, and their walls as one mesh.
+fn draw_mesh(
+    painter: &Painter,
+    camera: &crate::camera::Camera,
+    maze: &Wall4Grid,
+    fill: &impl Fn(usize, usize) -> Color32,
+    palette: &MapPalette,
+) {
+    let (width, height) = (maze.width(), maze.height());
+    let mut mesh = MazeMesh::default();
+    let (columns, rows) = visible_cells(camera, width, height);
+    for y in rows.clone() {
+        for x in columns.clone() {
+            mesh.cells
+                .add_colored_rect(cell_rect(camera, x, y), fill(x, y));
+        }
+    }
+
+    let thickness = (camera.scale() * 0.07).clamp(1.0, 3.0);
+    for y in rows {
+        for x in columns.clone() {
+            let walls = maze[GridCoord2D::new(x, y)];
+            let rect = cell_rect(camera, x, y);
+            // Walls are stored on both sides; each cell draws its north and west ones, and
+            // the last row and column close the maze.
+            for (side, a, b, own) in [
+                (Direction4::NORTH, rect.left_top(), rect.right_top(), true),
+                (Direction4::WEST, rect.left_top(), rect.left_bottom(), true),
+                (
+                    Direction4::SOUTH,
+                    rect.left_bottom(),
+                    rect.right_bottom(),
+                    y + 1 == height,
+                ),
+                (
+                    Direction4::EAST,
+                    rect.right_top(),
+                    rect.right_bottom(),
+                    x + 1 == width,
+                ),
+            ] {
+                if own && walls.contains(side) {
+                    mesh.wall(a, b, thickness, palette);
+                }
             }
         }
     }
+
+    mesh.paint(painter);
 }
 
-pub(crate) fn fit_zoom_to_available(maze: &Wall4Grid, available_size: egui::Vec2) -> f32 {
-    let base_cell_size = 30.0;
-    let maze_w = (maze.width() as f32) * base_cell_size;
-    let maze_h = (maze.height() as f32) * base_cell_size;
-    if maze_w <= 0.0 || maze_h <= 0.0 {
-        return 1.0;
+/// Draws the maze as blocks, `2w+1` by `2h+1` texels: a texel per cell, per wall and per
+/// corner, so walls stay visible when a cell is a few pixels wide.
+pub(crate) fn draw_blocks(maze: &Wall4Grid, palette: &MapPalette) -> ColorImage {
+    let (width, height) = (2 * maze.width() + 1, 2 * maze.height() + 1);
+    let mut image = ColorImage::filled([width, height], palette.wall);
+    for y in 0..maze.height() {
+        for x in 0..maze.width() {
+            let walls = maze[GridCoord2D::new(x, y)];
+            let colour = palette.checker(x, y);
+            let (px, py) = (2 * x + 1, 2 * y + 1);
+            image[(px, py)] = colour;
+            if !walls.contains(Direction4::EAST) {
+                image[(px + 1, py)] = colour;
+            }
+
+            if !walls.contains(Direction4::SOUTH) {
+                image[(px, py + 1)] = colour;
+            }
+        }
     }
 
-    let padding = 24.0;
-    let fit_w = (available_size.x - padding).max(32.0) / maze_w;
-    let fit_h = (available_size.y - padding).max(32.0) / maze_h;
-    fit_w.min(fit_h).clamp(0.1, 5.0)
+    image
+}
+
+/// Returns the world rectangle of the block texture: its texel centres for cells fall on
+/// the cell centres, so it reaches a quarter cell beyond the maze on every side.
+fn block_world(width: usize, height: usize) -> egui::Rect {
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "grid sizes are far below f32 precision"
+    )]
+    let far = Pos2::new(width as f32 + 0.25, height as f32 + 0.25);
+
+    egui::Rect::from_min_max(Pos2::new(-0.25, -0.25), far)
 }
