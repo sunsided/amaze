@@ -3,7 +3,7 @@
 //! Tests that maze generators produce valid spanning trees and that
 //! Wall4Grid provides correct statistics and conversions.
 
-#![cfg(feature = "representations")]
+#![cfg(all(feature = "representations", feature = "generators"))]
 
 use amaze::generators::{
     BinaryTree4, Eller4, GrowingTree4, HuntAndKill4, Kruskal4, MazeGenerator2D, Prim4,

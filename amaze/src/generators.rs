@@ -4,20 +4,28 @@
 //! full generation and step-by-step event streams for animation.
 
 mod aldous_broder4;
+#[cfg(feature = "generator-binary-tree")]
 mod binary_tree4;
 mod cell_selector;
+#[cfg(feature = "generator-eller")]
 mod eller4;
 mod fractal;
 mod generic;
+#[cfg(feature = "generator-growing-tree")]
 mod growing_tree4;
 pub(crate) mod helpers;
 mod houston4;
+#[cfg(feature = "generator-hunt-and-kill")]
 mod hunt_and_kill4;
+#[cfg(feature = "generator-kruskal")]
 mod kruskal4;
+#[cfg(feature = "generator-prim")]
 mod prim4;
 mod recursive_backtracker4;
 mod rooms;
+#[cfg(feature = "generator-sidewinder")]
 mod sidewinder4;
+#[cfg(feature = "generator-wilson")]
 mod wilson4;
 
 #[cfg(feature = "generator-hex-aldous-broder")]
@@ -37,8 +45,10 @@ pub use growing_tree6::GrowingTree6;
 pub use recursive_backtracker6::RecursiveBacktracker6;
 
 pub use aldous_broder4::AldousBroder4;
+#[cfg(feature = "generator-binary-tree")]
 pub use binary_tree4::BinaryTree4;
 pub use cell_selector::{CellSelector, MixedCell, NewestCell, OldestCell, RandomCell};
+#[cfg(feature = "generator-eller")]
 pub use eller4::Eller4;
 pub use fractal::FractalMaze;
 pub use generic::{
@@ -47,14 +57,20 @@ pub use generic::{
     RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, Shift, SlotWeights, TruePrim,
     WeightedKruskal, Wilson,
 };
+#[cfg(feature = "generator-growing-tree")]
 pub use growing_tree4::GrowingTree4;
 pub use houston4::Houston4;
+#[cfg(feature = "generator-hunt-and-kill")]
 pub use hunt_and_kill4::HuntAndKill4;
+#[cfg(feature = "generator-kruskal")]
 pub use kruskal4::Kruskal4;
+#[cfg(feature = "generator-prim")]
 pub use prim4::Prim4;
 pub use recursive_backtracker4::RecursiveBacktracker4;
 pub use rooms::{RoomMaze, place_rooms};
+#[cfg(feature = "generator-sidewinder")]
 pub use sidewinder4::Sidewinder4;
+#[cfg(feature = "generator-wilson")]
 pub use wilson4::Wilson4;
 
 #[cfg(any(
