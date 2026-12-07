@@ -68,11 +68,13 @@ solver-astar = []
 solver-dead-end = []
 
 ## Enables all maze rendering backends
-renderers = ["unicode-renderer", "pgm-renderer"]
+renderers = ["unicode-renderer", "pgm-renderer", "svg-renderer"]
 ## Unicode/terminal-based maze renderer
 unicode-renderer = []
 ## PGM (Portable GrayMap) image maze renderer
 pgm-renderer = []
+## SVG drawings of mazes on any topology and of tile maps
+svg-renderer = []
 ## Enables standard maze representations (4-connected grids)
 representations = []
 ## Enables hexagonal maze representations
