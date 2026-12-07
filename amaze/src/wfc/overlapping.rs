@@ -164,7 +164,7 @@ impl OverlappingModel {
         let (columns, rows) = (width - self.n + 1, height - self.n + 1);
         for attempt in 0..=self.attempts {
             let mut rng = StdRng::seed_from_u64(seed.wrapping_add(attempt as u64));
-            let mut wave = Wave::new(columns, rows, &self.weights, &self.propagator);
+            let mut wave = Wave::new(columns, rows, &self.weights, &self.propagator, &mut rng);
             if let Some(chosen) = wave.run(&mut rng) {
                 return Ok(self.render(&chosen, columns, width, height));
             }

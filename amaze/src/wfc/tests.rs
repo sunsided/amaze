@@ -34,6 +34,17 @@ fn square_road_tilings_fit_everywhere() {
 }
 
 #[test]
+fn large_road_tilings_fit_after_the_heap_is_rebuilt() {
+    // Over 10,000 cells push many more heap entries than cells, so the entropy heap is
+    // rebuilt several times on the way.
+    let grid = SquareTopology::new(120, 90);
+    let tileset = roads();
+    let tiles = Wfc::new(&grid, &tileset, 3).solve().unwrap();
+
+    assert_fits(&grid, &tileset, &tiles);
+}
+
+#[test]
 fn hex_tilings_fit_too() {
     let grid = HexTopology::new(10, 8);
     let tileset = Tileset::new(vec![
