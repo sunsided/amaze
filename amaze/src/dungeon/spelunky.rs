@@ -81,8 +81,10 @@ impl TemplateLevel {
     pub fn generate_with<V: DungeonGenerationVisitor>(&self, visitor: &mut V) -> DungeonGrid {
         let mut rng = StdRng::seed_from_u64(self.seed);
         let (path, mut exits) = self.walk(&mut rng);
+        let mut on_path = vec![false; self.cols * self.rows];
+        path.iter().for_each(|&cell| on_path[cell] = true);
         let mut order = path.clone();
-        order.extend((0..self.cols * self.rows).filter(|cell| !path.contains(cell)));
+        order.extend((0..self.cols * self.rows).filter(|&cell| !on_path[cell]));
 
         let mut dungeon = DungeonGrid::new(self.cols * WIDTH, self.rows * HEIGHT);
         for &cell in &order[path.len()..] {
