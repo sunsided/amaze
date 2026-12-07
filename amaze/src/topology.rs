@@ -24,6 +24,7 @@
 //!     M["Masked&lt;T&gt;"] --> T
 //!     L["Layered&lt;T&gt;"] --> T
 //!     WV[WeaveTopology] --> T
+//!     ME[MeshTopology] --> T
 //!     O[OctagonSquareTopology] --> T
 //!     P <-->|From| W4[Wall4Grid]
 //!     P <-->|From| W6[Wall6Grid]
@@ -51,6 +52,7 @@ mod components;
 mod hex;
 mod layered;
 mod masked;
+mod mesh;
 mod octagon_square;
 mod passage_grid;
 mod polar;
@@ -66,6 +68,7 @@ pub use components::component_labels;
 pub use hex::HexTopology;
 pub use layered::Layered;
 pub use masked::Masked;
+pub use mesh::MeshTopology;
 pub use octagon_square::OctagonSquareTopology;
 pub use passage_grid::PassageGrid;
 pub use polar::PolarTopology;

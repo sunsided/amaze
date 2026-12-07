@@ -3,9 +3,9 @@
 use super::*;
 use crate::generators::{MixedCell, NewestCell, OldestCell, RandomCell};
 use crate::topology::{
-    CairoTopology, HexTopology, Layered, Masked, OctagonSquareTopology, PassageGrid, PolarTopology,
-    Portals, Square8Topology, SquareTopology, Topology, TriangleTopology, WeaveTopology,
-    WrappedSquareTopology, component_labels,
+    CairoTopology, HexTopology, Layered, Masked, MeshTopology, OctagonSquareTopology, PassageGrid,
+    PolarTopology, Portals, Square8Topology, SquareTopology, Topology, TriangleTopology,
+    WeaveTopology, WrappedSquareTopology, component_labels,
 };
 
 /// Seeds every generator is checked with.
@@ -36,6 +36,8 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
             let weave = WeaveTopology::new(width, height);
             assert_perfect(&generator, weave, &at("weave"));
             assert_clean_tunnels(&generator.generate(weave));
+            let town = MeshTopology::townscaper(height.min(4), seed);
+            assert_perfect(&generator, town, &at("townscaper"));
             let cube = Layered::new(SquareTopology::new(width, height), 3);
             assert_perfect(&generator, cube, &at("3 levels of square"));
             let prisms = Layered::new(HexTopology::new(width, height), 2);

@@ -475,3 +475,58 @@ fn tunnels_need_a_crossing_corridor_and_block_it() {
     assert!(!grid.can_open_between(3, 4));
     assert!(!grid.can_open_between(4, 5));
 }
+
+/// Returns twice the signed area of `polygon`, positive when clockwise in y-down space.
+fn doubled_area(polygon: &[Point2]) -> f32 {
+    polygon
+        .iter()
+        .zip(polygon.iter().cycle().skip(1))
+        .map(|(a, b)| a.x * b.y - b.x * a.y)
+        .sum()
+}
+
+#[test]
+fn townscaper_grid_is_all_clockwise_quads() {
+    let grid = MeshTopology::townscaper(4, 7);
+
+    assert_symmetric_with_shared_sides(&grid);
+    assert!(grid.cell_count() > 100);
+    for cell in grid.cells() {
+        assert_eq!(grid.slot_count(cell), 4);
+        assert!(
+            doubled_area(&grid.cell_polygon(cell)) > 0.0,
+            "cell {cell} is clockwise"
+        );
+    }
+}
+
+#[test]
+fn townscaper_grid_depends_only_on_its_seed() {
+    assert_eq!(
+        MeshTopology::townscaper(3, 1),
+        MeshTopology::townscaper(3, 1)
+    );
+    assert_ne!(
+        MeshTopology::townscaper(3, 1),
+        MeshTopology::townscaper(3, 2)
+    );
+}
+
+#[test]
+fn mesh_links_faces_through_shared_edges() {
+    let square = |x: f32, y: f32| Point2::new(x, y);
+    let vertices = vec![
+        square(0.0, 0.0),
+        square(1.0, 0.0),
+        square(2.0, 0.0),
+        square(0.0, 1.0),
+        square(1.0, 1.0),
+        square(2.0, 1.0),
+    ];
+    let mesh = MeshTopology::new(vertices, vec![vec![0, 1, 4, 3], vec![1, 2, 5, 4]]);
+
+    assert_eq!(mesh.neighbour(0, 1), Some(1));
+    assert_eq!(mesh.neighbour(1, 3), Some(0));
+    assert_eq!(mesh.neighbour(0, 0), None);
+    assert_symmetric_with_shared_sides(&mesh);
+}
