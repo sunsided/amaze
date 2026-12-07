@@ -33,7 +33,8 @@ const GRADIENTS: [(f64, f64); 8] = [
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Noise {
-    /// A permutation of `0..256`, repeated once so lookups need no wrap.
+    /// A permutation of `0..256`, repeated once: 512 entries, so `perm[perm[i] + j]` and
+    /// `perm[h + 128]` for `i, j, h < 256` need no wrap.
     perm: Vec<u8>,
 }
 
@@ -120,7 +121,7 @@ impl Noise {
             for ci in i - 1..=i + 1 {
                 let h = self.hash(ci, cj);
                 let jitter = |v: usize| f64::from(self.perm[v]) / 255.0;
-                let (px, py) = (unlattice(ci) + jitter(h), unlattice(cj) + jitter(h + 1));
+                let (px, py) = (unlattice(ci) + jitter(h), unlattice(cj) + jitter(h + 128));
                 let d = (px - x).hypot(py - y);
                 if d < f1 {
                     (f1, f2) = (d, f1);

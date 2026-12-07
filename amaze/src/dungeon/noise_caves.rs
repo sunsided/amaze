@@ -43,7 +43,7 @@ pub struct NoiseCaves {
     kind: NoiseKind,
     /// Noise cycles per tile of the first octave.
     frequency: f64,
-    /// Fractal octaves, at least 1.
+    /// Fractal octaves of Perlin and simplex noise, at least 1; Worley edges use one layer.
     octaves: usize,
     /// Tiles whose noise lies above this become floor.
     threshold: f64,
@@ -89,7 +89,9 @@ impl NoiseCaves {
         self
     }
 
-    /// Sets the number of fractal octaves; zero counts as one.
+    /// Sets the number of fractal octaves of Perlin and simplex noise; zero counts as one.
+    /// [`NoiseKind::WorleyEdges`] always samples a single layer, since summed edge fields
+    /// blur the cell walls away.
     #[must_use]
     pub const fn with_octaves(mut self, octaves: usize) -> Self {
         self.octaves = octaves;
@@ -165,7 +167,8 @@ impl NoiseCaves {
     }
 
     /// Thresholds the noise into an automaton (walls alive), border ring solid, and joins
-    /// its open regions.
+    /// its open regions. The automaton only holds the cells for its region repair; its rule
+    /// is never stepped.
     fn repaired(&self, width: usize, height: usize) -> CellularAutomaton<SquareTopology> {
         let noise = Noise::new(self.seed);
         let mut automaton =
