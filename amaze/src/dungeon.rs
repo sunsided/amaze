@@ -28,6 +28,7 @@ mod spelunky;
 mod tile_type;
 pub mod tinykeep;
 pub mod tunnelers;
+mod voronoi;
 
 pub use accretion::{RoomAccretion, RoomShape};
 pub use bsp::BspDungeon;
@@ -54,3 +55,4 @@ pub use spelunky::TemplateLevel;
 pub use tile_type::TileType;
 pub use tinykeep::TinyKeep;
 pub use tunnelers::Tunnelers;
+pub use voronoi::{Distance, VoronoiHive};

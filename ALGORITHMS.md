@@ -129,6 +129,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Diffusion-limited aggregation
 `DiffusionLimitedAggregation` ([Wolverson](https://bfnightly.bracketproductions.com/chapter_30.html)): a small plus-shaped seed cave grows where walkers meet it, giving coral-like branches. `Aggregation::WalkInwards` walkers start anywhere and stick when they bump into the cave, `WalkOutwards` walkers leave the cave from its centre and dig the first tile outside, and `CentralAttractor` walkers head straight for the centre. Brush size, `Symmetry` and floor share are parameters; `insectoid` is Wolverson's mirrored central-attractor preset.
 
+### Voronoi hive
+`VoronoiHive` ([Wolverson](https://bfnightly.bracketproductions.com/chapter_33.html)): every tile belongs to its nearest seed under a `Distance` (Euclidean, Manhattan or Chebyshev, each with its own cell shapes), a one-tile wall runs along every cell boundary, and doors join neighbouring floor regions along a random spanning tree plus a share of extra doors for loops. Doors join regions rather than seeds, since ties can split a cell into pieces.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
