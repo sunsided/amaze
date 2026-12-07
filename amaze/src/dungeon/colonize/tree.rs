@@ -42,7 +42,7 @@ impl Tree {
         tree.consume(&mut attractors, 0, kill);
 
         // Each step adds at least one node, and nodes never stack, so this bounds the work.
-        let limit = 8 * attractors.len() + 64;
+        let limit = attractors.len().saturating_mul(8).saturating_add(64);
         for _ in 0..limit {
             let first_new = tree.nodes.len();
             for (node, target) in tree.pulls(&attractors, influence) {

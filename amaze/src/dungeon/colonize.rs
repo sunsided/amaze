@@ -141,7 +141,8 @@ impl SpaceColonization {
         dungeon
     }
 
-    /// Returns `count` attractors inside the map's one-tile border.
+    /// Returns up to `count` attractors inside the map's one-tile border; noise-weighted
+    /// scattering gives up after `20 × count` tries, so sparse fields may yield fewer.
     fn scatter(&self, width: usize, height: usize, rng: &mut StdRng) -> Vec<Point> {
         let noise = Noise::new(self.seed);
         let (right, bottom) = (coordinate(width - 2), coordinate(height - 2));
