@@ -22,7 +22,7 @@ pub struct Masked<T> {
 impl<T: Topology> Masked<T> {
     /// Keeps the cells of `inner` for which `keep` returns `true`.
     #[must_use]
-    pub fn new(inner: T, keep: impl Fn(CellId) -> bool) -> Self {
+    pub fn new(inner: T, mut keep: impl FnMut(CellId) -> bool) -> Self {
         let cells: Vec<CellId> = inner.cells().filter(|&cell| keep(cell)).collect();
         let mut index = vec![None; inner.cell_count()];
         for (id, &cell) in cells.iter().enumerate() {
