@@ -20,11 +20,11 @@ use eframe::egui::{self, Color32, ColorImage, Mesh, Pos2, TextureHandle, Texture
 use crate::camera::Camera;
 use crate::map_theme::MapPalette;
 
-pub(crate) use city::render_city;
-pub(crate) use dungeon::render_dungeon;
+pub(crate) use city::{draw_tiles as city_image, render_city};
+pub(crate) use dungeon::{draw_tiles as dungeon_image, render_dungeon};
 #[cfg(feature = "generators-hex")]
 pub(crate) use hex::{hex_extent, render_hex_maze};
-pub(crate) use maze::render_maze;
+pub(crate) use maze::{draw_blocks as maze_image, render_maze};
 pub(crate) use minimap::{Thumbnail, minimap};
 pub(crate) use overlay::{AnalysisCache, Overlays, overlays};
 
@@ -217,7 +217,7 @@ pub(crate) fn pick<T>(start: &mut Option<T>, goal: &mut Option<T>, clicked: T) {
 
 /// Sampling of map textures: crisp tiles when zoomed in, averaged when a texel is
 /// smaller than a pixel, which avoids moiré on large mazes.
-const FILTER: TextureOptions = TextureOptions {
+pub(crate) const FILTER: TextureOptions = TextureOptions {
     magnification: egui::TextureFilter::Nearest,
     minification: egui::TextureFilter::Linear,
     ..TextureOptions::NEAREST

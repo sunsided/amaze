@@ -169,7 +169,12 @@ fn show(app: &mut MyApp, map: Map) {
 
 /// Generates a classic dungeon: chambers along a room graph, or a random walk that opens
 /// a fifth of the map.
-fn generate_dungeon(kind: DungeonType, seed: u64, width: usize, height: usize) -> DungeonGrid {
+pub(crate) fn generate_dungeon(
+    kind: DungeonType,
+    seed: u64,
+    width: usize,
+    height: usize,
+) -> DungeonGrid {
     if kind == DungeonType::Chambers {
         return RoomCorridorGenerator::new_from_seed(seed).generate(width, height);
     }

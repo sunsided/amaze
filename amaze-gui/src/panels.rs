@@ -358,6 +358,14 @@ fn actions(app: &mut MyApp, ui: &mut egui::Ui) {
         export_menu(app, ui);
 
         if ui
+            .selectable_label(app.compare.on, format!("{} Compare", icons::COLUMNS))
+            .on_hover_text("Show generators side by side with the same seed and size (C)")
+            .clicked()
+        {
+            app.compare.toggle(app.choice);
+        }
+
+        if ui
             .button(format!("{} Copy link", icons::LINK))
             .on_hover_text("Copy a link that opens this map with these settings")
             .clicked()

@@ -10,6 +10,7 @@ use std::sync::Mutex;
 
 use crate::camera::Camera;
 use crate::command::Palette;
+use crate::compare::Compare;
 use crate::history::History;
 use crate::map_theme::MapTheme;
 use crate::render::{AnalysisCache, MapTexture, Overlays, RouteCache};
@@ -280,6 +281,8 @@ pub(crate) struct MyApp {
     pub(crate) notice: Option<(String, f64)>,
     /// The colours the canvas draws maps in.
     pub(crate) map_theme: MapTheme,
+    /// The compare view's panes and camera.
+    pub(crate) compare: Compare,
     /// The command palette and shortcut sheet.
     pub(crate) palette: Palette,
     /// Earlier generators and settings, for undo and redo.
@@ -324,6 +327,7 @@ impl Default for MyApp {
             timeline: None,
             notice: None,
             map_theme: MapTheme::default(),
+            compare: Compare::default(),
             palette: Palette::default(),
             history: History::default(),
             overlays: Overlays::default(),

@@ -51,6 +51,8 @@ pub(crate) enum Action {
     Redo,
     /// Show the shortcut sheet.
     Shortcuts,
+    /// Open or close the compare view.
+    Compare,
 }
 
 /// One line of the palette.
@@ -66,7 +68,7 @@ struct Entry {
 }
 
 /// The single-key and modifier shortcuts, for the sheet: keys and what they do.
-const SHORTCUTS: [(&str, &str); 10] = [
+const SHORTCUTS: [(&str, &str); 11] = [
     ("Ctrl+K", "Open the command palette"),
     ("N", "Roll a new seed"),
     ("Space", "Animate, then play and pause"),
@@ -74,6 +76,7 @@ const SHORTCUTS: [(&str, &str); 10] = [
     ("Home, End", "First step, finished map"),
     ("F", "Fit the map to the canvas"),
     ("T", "Next map theme"),
+    ("C", "Compare generators side by side"),
     ("Ctrl+Z", "Undo"),
     ("Ctrl+Shift+Z, Ctrl+Y", "Redo"),
     ("?", "Show these shortcuts"),
@@ -121,6 +124,7 @@ fn shortcut(app: &mut MyApp, ctx: &egui::Context) -> Option<Action> {
             (i.consume_key(Modifiers::COMMAND, Key::Z), Action::Undo),
             (i.consume_key(Modifiers::NONE, Key::N), Action::NewSeed),
             (i.consume_key(Modifiers::NONE, Key::F), Action::Fit),
+            (i.consume_key(Modifiers::NONE, Key::C), Action::Compare),
             (
                 i.consume_key(Modifiers::NONE, Key::T),
                 Action::Theme(next_theme(app.map_theme)),
@@ -170,6 +174,7 @@ pub(crate) fn run(app: &mut MyApp, ctx: &egui::Context, action: Action) {
             }
         }
         Action::Shortcuts => app.palette.sheet = true,
+        Action::Compare => app.compare.toggle(app.choice),
     }
 }
 
@@ -196,6 +201,7 @@ fn entries(app: &MyApp) -> Vec<Entry> {
         action("Fit view", "F", Action::Fit),
         action("Copy link", "", Action::CopyLink),
         action("Switch light and dark", "", Action::LightDark),
+        action("Compare generators side by side", "C", Action::Compare),
         action("Show keyboard shortcuts", "?", Action::Shortcuts),
     ];
     if app.history.can_undo() {

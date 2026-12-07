@@ -58,3 +58,9 @@ pub(crate) const X: &str = "\u{E4F6}";
 
 /// Export the map.
 pub(crate) const DOWNLOAD: &str = "\u{E20C}";
+
+/// Columns side by side: compare mode.
+pub(crate) const COLUMNS: &str = "\u{E546}";
+
+/// A plus sign: add.
+pub(crate) const PLUS: &str = "\u{E3D4}";

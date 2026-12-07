@@ -31,7 +31,13 @@ impl App for MyApp {
 
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(self.map_theme.palette().backdrop))
-            .show_inside(ui, |ui| canvas(self, ui));
+            .show_inside(ui, |ui| {
+                if self.compare.on {
+                    crate::compare::show(self, ui);
+                } else {
+                    canvas(self, ui);
+                }
+            });
 
         publish_link(self, &ctx);
         ctx.request_repaint();
