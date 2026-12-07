@@ -122,10 +122,12 @@ impl CircuitBoard {
             draw_chip(&mut city, chip, lot);
         }
 
-        if let Some(traces) = route(&chips, &nets, width, height) {
-            for trace in &traces {
-                draw_trace(&mut city, trace);
-            }
+        let Some(traces) = route(&chips, &nets, width, height) else {
+            return city;
+        };
+
+        for trace in &traces {
+            draw_trace(&mut city, trace);
         }
 
         for &(a, b) in &nets {
@@ -141,7 +143,7 @@ impl CircuitBoard {
     fn place_chips(&self, width: usize, height: usize, rng: &mut StdRng) -> Vec<Chip> {
         let mut chips: Vec<Chip> = Vec::new();
         for _ in 0..self.chips.saturating_mul(20) {
-            if chips.len() == self.chips {
+            if chips.len() >= self.chips {
                 break;
             }
 
