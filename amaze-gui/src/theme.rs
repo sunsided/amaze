@@ -92,9 +92,28 @@ impl Palette {
 /// user picks one.
 pub(crate) fn install(ctx: &egui::Context) {
     ctx.set_fonts(fonts());
+    let calm = reduced_motion();
     for theme in [Theme::Light, Theme::Dark] {
-        ctx.set_style_of(theme, style(theme));
+        let mut style = style(theme);
+        if calm {
+            style.animation_time = 0.0;
+        }
+
+        ctx.set_style_of(theme, style);
     }
+}
+
+/// Returns whether the system asks for reduced motion. Only the web build can tell, from
+/// `prefers-reduced-motion`; with it, widgets stop animating and the canvas zooms and
+/// pans without easing or gliding.
+fn reduced_motion() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return eframe::web_sys::window()
+        .and_then(|window| window.match_media("(prefers-reduced-motion: reduce)").ok())
+        .flatten()
+        .is_some_and(|query| query.matches());
+    #[cfg(not(target_arch = "wasm32"))]
+    false
 }
 
 /// Returns Atkinson Hyperlegible for text and Atkinson Hyperlegible Mono for seeds, each
@@ -173,6 +192,7 @@ fn visuals(palette: Palette, theme: Theme) -> Visuals {
     let card = CornerRadius::same(6);
 
     visuals.override_text_color = None;
+    visuals.weak_text_color = Some(palette.ink_faint);
     visuals.panel_fill = palette.vellum;
     visuals.window_fill = palette.sheet;
     visuals.window_stroke = rule;
@@ -222,4 +242,45 @@ fn visuals(palette: Palette, theme: Theme) -> Visuals {
     }
 
     visuals
+}
+
+/// Tests of the chrome colours.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Returns the WCAG contrast ratio of two opaque colours.
+    fn contrast(a: Color32, b: Color32) -> f32 {
+        let luminance = |c: Color32| {
+            let [r, g, b, _] = c.to_array().map(|v| {
+                let v = f32::from(v) / 255.0;
+                if v <= 0.040_45 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            });
+            0.2126 * r + 0.7152 * g + 0.0722 * b
+        };
+        let (x, y) = (luminance(a), luminance(b));
+
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    /// Body text and weak text pass WCAG AA (4.5:1) on panels and on cards in both modes.
+    #[test]
+    fn text_meets_wcag_aa() {
+        for theme in [Theme::Light, Theme::Dark] {
+            let palette = Palette::of(theme);
+            for text in [palette.ink, palette.ink_faint] {
+                for ground in [palette.vellum, palette.sheet] {
+                    let ratio = contrast(text, ground);
+                    assert!(
+                        ratio >= 4.5,
+                        "{theme:?}: {text:?} on {ground:?} is {ratio:.2}"
+                    );
+                }
+            }
+        }
+    }
 }

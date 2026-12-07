@@ -2,6 +2,18 @@
 //!
 //! Add an icon here, then run `assets/fonts/subset.py` to put its glyph into the font.
 
+use eframe::egui;
+
+/// Draws a button that shows only `icon`, with `label` as its tooltip and as the name
+/// screen readers announce, since the glyph alone means nothing to them.
+pub(crate) fn button(ui: &mut egui::Ui, icon: &str, label: &str) -> egui::Response {
+    let response = ui.button(icon).on_hover_text(label);
+    let enabled = ui.is_enabled();
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
+
+    response
+}
+
 /// Start the animation.
 pub(crate) const PLAY: &str = "\u{E3D0}";
 
@@ -64,3 +76,9 @@ pub(crate) const COLUMNS: &str = "\u{E546}";
 
 /// A plus sign: add.
 pub(crate) const PLUS: &str = "\u{E3D4}";
+
+/// A list: the generator browser on narrow screens.
+pub(crate) const LIST: &str = "\u{E2F0}";
+
+/// Sliders: the inspector on narrow screens.
+pub(crate) const SLIDERS_HORIZONTAL: &str = "\u{E434}";

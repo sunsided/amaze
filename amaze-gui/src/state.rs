@@ -234,6 +234,15 @@ impl Choice {
 /// Delay between the last parameter change and the regeneration, in seconds.
 pub(crate) const DEBOUNCE: f64 = 0.15;
 
+/// A side panel shown as a sheet over the canvas on a narrow screen.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub(crate) enum Sheet {
+    /// The generator browser.
+    Browser,
+    /// The inspector.
+    Inspector,
+}
+
 /// Everything the app shows and edits.
 pub(crate) struct MyApp {
     /// The selected generator.
@@ -293,6 +302,8 @@ pub(crate) struct MyApp {
     pub(crate) analysis: AnalysisCache,
     /// The link last shown in the address bar, to update it only on change.
     pub(crate) link: String,
+    /// The side panel open as a sheet on a narrow screen, if any; wide screens show both.
+    pub(crate) sheet: Option<Sheet>,
     /// Whether the browser scrolls the selected generator into view on its next frame,
     /// as after opening a link.
     pub(crate) reveal_choice: bool,
@@ -334,6 +345,7 @@ impl Default for MyApp {
             analysis: AnalysisCache::default(),
             link: String::new(),
             reveal_choice: false,
+            sheet: None,
         };
         crate::regenerate(&mut app);
 

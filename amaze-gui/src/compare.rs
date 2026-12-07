@@ -146,6 +146,13 @@ pub(crate) fn show(app: &mut MyApp, ui: &mut egui::Ui) {
             )
         })
         .collect();
+    for (response, pane) in responses.iter().zip(&app.compare.panes) {
+        let name = pane.choice.name();
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::WidgetType::Other, true, format!("{name} map"))
+        });
+    }
+
     steer(app, ui, &responses);
 
     let mut removed = None;
@@ -303,10 +310,7 @@ fn header(app: &mut MyApp, ui: &mut egui::Ui, i: usize) -> bool {
 
         if app.compare.panes.len() > 2 {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                removed = ui
-                    .small_button(icons::X)
-                    .on_hover_text("Remove this pane")
-                    .clicked();
+                removed = icons::button(ui, icons::X, "Remove this pane").clicked();
             });
         }
     });
