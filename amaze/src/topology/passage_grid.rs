@@ -83,6 +83,16 @@ impl<T: Topology> PassageGrid<T> {
         })
     }
 
+    /// Returns whether the open passage through `slot` of `cell` may close now (see
+    /// [`Topology::permits_closing`]).
+    #[must_use]
+    pub fn can_close(&self, cell: CellId, slot: usize) -> bool {
+        self.topology
+            .permits_closing(cell, slot, &|other, other_slot| {
+                self.is_open(other, other_slot)
+            })
+    }
+
     /// Returns whether the adjacent cells `a` and `b` can be joined now (see
     /// [`Self::can_open`]). Returns `false` when they are not adjacent.
     #[must_use]

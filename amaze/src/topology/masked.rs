@@ -122,6 +122,19 @@ impl<T: Topology> Topology for Masked<T> {
         self.inner.permits(self.cells[cell], slot, &inner_open)
     }
 
+    fn permits_closing(
+        &self,
+        cell: CellId,
+        slot: usize,
+        is_open: &dyn Fn(CellId, usize) -> bool,
+    ) -> bool {
+        let inner_open =
+            |inner, inner_slot| self.cell_of(inner).is_some_and(|c| is_open(c, inner_slot));
+
+        self.inner
+            .permits_closing(self.cells[cell], slot, &inner_open)
+    }
+
     fn cell_centre(&self, cell: CellId) -> Point2 {
         self.inner.cell_centre(self.cells[cell])
     }

@@ -111,6 +111,15 @@ impl<T: Topology> Topology for Portals<T> {
         slot >= self.inner.slot_count(cell) || self.inner.permits(cell, slot, is_open)
     }
 
+    fn permits_closing(
+        &self,
+        cell: CellId,
+        slot: usize,
+        is_open: &dyn Fn(CellId, usize) -> bool,
+    ) -> bool {
+        slot >= self.inner.slot_count(cell) || self.inner.permits_closing(cell, slot, is_open)
+    }
+
     fn cell_centre(&self, cell: CellId) -> Point2 {
         self.inner.cell_centre(cell)
     }

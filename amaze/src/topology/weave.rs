@@ -12,7 +12,8 @@ use super::{CellId, Point2, SquareTopology, Topology};
 /// [`Topology::permits`] keeps tunnels readable: a tunnel may only open under a cell that is
 /// a straight corridor across it (open on both sides perpendicular to the tunnel, closed
 /// along it), and that cell's passages along the tunnel stay closed afterwards. So every
-/// cell carries at most one tunnel, always at a clean crossing.
+/// cell carries at most one tunnel, always at a clean crossing. [`Topology::permits_closing`]
+/// keeps the corridor over a tunnel open for generators that close passages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct WeaveTopology {
@@ -124,6 +125,26 @@ impl Topology for WeaveTopology {
         } else {
             (slot + 2) % 4
         })
+    }
+
+    fn permits_closing(
+        &self,
+        cell: CellId,
+        slot: usize,
+        is_open: &dyn Fn(CellId, usize) -> bool,
+    ) -> bool {
+        if Self::is_tunnel(slot) {
+            return true;
+        }
+
+        // A corridor side of a cell with a tunnel underneath must stay open.
+        let across = (slot + 1) % 4;
+        let Some(other) = self.square.neighbour(cell, slot) else {
+            return true;
+        };
+
+        !self.has_tunnel_along(cell, across, is_open)
+            && !self.has_tunnel_along(other, across, is_open)
     }
 
     fn permits(&self, cell: CellId, slot: usize, is_open: &dyn Fn(CellId, usize) -> bool) -> bool {

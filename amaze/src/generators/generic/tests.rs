@@ -317,3 +317,45 @@ fn recursive_division_draws_a_straight_wall_with_one_gap() {
         assert_eq!(openings(walls[0]), 1, "seed {seed}");
     }
 }
+
+#[test]
+fn origin_shift_is_perfect() {
+    assert_generates_perfect_mazes(OriginShift::new);
+    assert_generates_spanning_forests(OriginShift::new);
+    assert_carves_match_grid(&OriginShift::new(3));
+}
+
+#[test]
+fn live_origin_shift_stays_perfect_after_every_shift() {
+    let mut zeta = LiveOriginShift::new(Square8Topology::new(5, 4), 3);
+    let mut torus = LiveOriginShift::new(WrappedSquareTopology::torus(2, 3), 3);
+    let mut moved = 0;
+    for _ in 0..500 {
+        moved += usize::from(zeta.shift().is_some());
+        torus.shift();
+        assert!(zeta.grid().is_perfect());
+        assert_no_crossings(zeta.grid());
+        assert!(torus.grid().is_perfect());
+    }
+
+    assert!(moved > 300, "most shifts are permitted");
+}
+
+#[test]
+fn origin_shift_moves_the_origin_by_one_passage() {
+    let mut maze = LiveOriginShift::new(SquareTopology::new(4, 4), 9);
+    let origin = maze.origins()[0];
+    let shift = maze.shift().expect("square grids permit every move");
+
+    assert_eq!(shift.opened.0, origin);
+    assert_eq!(maze.origins(), [shift.opened.1]);
+    assert!(
+        maze.grid().is_open(
+            shift.opened.0,
+            maze.grid()
+                .topology()
+                .slot_towards(origin, shift.opened.1)
+                .unwrap()
+        )
+    );
+}

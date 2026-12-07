@@ -40,7 +40,8 @@ pub use cell_selector::{CellSelector, MixedCell, NewestCell, OldestCell, RandomC
 pub use eller4::Eller4;
 pub use generic::{
     AldousBroder, BlobbyDivision, CellStep, CellVisitor, GrowingTree, Houston, HuntAndKill,
-    Kruskal, MazeGenerator, Prim, RecursiveBacktracker, RecursiveDivision, Wilson,
+    Kruskal, LiveOriginShift, MazeGenerator, OriginShift, Prim, RecursiveBacktracker,
+    RecursiveDivision, Shift, Wilson,
 };
 pub use growing_tree4::GrowingTree4;
 pub use houston4::Houston4;

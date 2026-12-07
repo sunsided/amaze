@@ -474,6 +474,11 @@ fn tunnels_need_a_crossing_corridor_and_block_it() {
     grid.set_slot(3, east_tunnel, true);
     assert!(!grid.can_open_between(3, 4));
     assert!(!grid.can_open_between(4, 5));
+
+    // The corridor over the tunnel must stay open; unrelated passages may close.
+    assert!(!grid.can_close(4, SquareTopology::NORTH));
+    assert!(!grid.can_close(7, SquareTopology::NORTH));
+    assert!(grid.can_close(3, east_tunnel));
 }
 
 /// Returns twice the signed area of `polygon`, positive when clockwise in y-down space.

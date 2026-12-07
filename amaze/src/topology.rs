@@ -191,6 +191,22 @@ pub trait Topology {
             .is_none_or(|(other, other_slot)| !is_open(other, other_slot))
     }
 
+    /// Returns whether the open passage through `slot` of `cell` may close again, given which
+    /// passages are open now. Only generators that close passages (such as Origin Shift)
+    /// ask this.
+    ///
+    /// The default always permits it. [`WeaveTopology`] keeps the corridor over a tunnel
+    /// open.
+    fn permits_closing(
+        &self,
+        cell: CellId,
+        slot: usize,
+        is_open: &dyn Fn(CellId, usize) -> bool,
+    ) -> bool {
+        let _ = (cell, slot, is_open);
+        true
+    }
+
     /// Returns the centroid of the vertices of the polygon of `cell`.
     fn cell_centre(&self, cell: CellId) -> Point2 {
         let polygon = self.cell_polygon(cell);
