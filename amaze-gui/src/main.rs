@@ -40,6 +40,19 @@ fn main() -> eframe::Result {
     )
 }
 
+/// Returns the web options: WebGL only. Chrome's WebGPU on Linux fails to share the
+/// canvas texture with Vulkan on some drivers and never shows a frame, and WebGL draws
+/// everything this app needs.
+#[cfg(target_arch = "wasm32")]
+fn web_options() -> eframe::WebOptions {
+    let mut options = eframe::WebOptions::default();
+    if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup {
+        setup.instance_descriptor.backends = eframe::wgpu::Backends::GL;
+    }
+
+    options
+}
+
 /// Starts the app on the page's `amaze-canvas` and removes the loading screen once it runs.
 #[cfg(target_arch = "wasm32")]
 fn main() {
@@ -57,7 +70,7 @@ fn main() {
         let started = eframe::WebRunner::new()
             .start(
                 canvas,
-                eframe::WebOptions::default(),
+                web_options(),
                 Box::new(|cc| {
                     theme::install(&cc.egui_ctx);
                     Ok(Box::new(MyApp::from_link(

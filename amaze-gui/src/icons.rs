@@ -82,3 +82,6 @@ pub(crate) const LIST: &str = "\u{E2F0}";
 
 /// Sliders: the inspector on narrow screens.
 pub(crate) const SLIDERS_HORIZONTAL: &str = "\u{E434}";
+
+/// Open the source repository.
+pub(crate) const GITHUB_LOGO: &str = "\u{E576}";
