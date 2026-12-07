@@ -421,9 +421,10 @@ fn place(dungeon: &mut DungeonGrid, step: &DungeonGenerationStep) -> Option<Grid
     tile_of(step)
 }
 
-/// Copies the finished map's tile at `coord` onto the canvas map.
+/// Copies the finished map's tile, or a maze cell's walls, at `coord` onto the canvas map.
 fn reveal(map: &mut MapState<'_>, finished: &Finished, coord: GridCoord2D) {
     match (map, finished) {
+        (MapState::Square(maze), Finished::Square(done)) => maze[coord] = done[coord],
         (MapState::Dungeon(dungeon), Finished::Dungeon(done)) => {
             if let Some(tile) = done.get(coord) {
                 dungeon.set(coord, tile);
@@ -516,7 +517,11 @@ pub(crate) fn from_registry(map: &Map, trace: &amaze::registry::Trace) -> (Steps
     match map {
         Map::Maze(grid) => {
             let maze = Wall4Grid::from(grid);
-            let steps = Steps::Square(trace.maze_steps().to_vec());
+            let steps = if complete && !trace.maze_steps().is_empty() {
+                Steps::Square(trace.maze_steps().to_vec())
+            } else {
+                Steps::Reveal(ripple(maze.width(), maze.height()))
+            };
             (steps, Finished::Square(maze))
         }
         Map::Dungeon(dungeon) => {
@@ -626,6 +631,25 @@ pub(crate) fn close(app: &mut MyApp) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A maze whose trace ran out of budget is revealed cell by cell instead of replaying
+    /// part of its carving, and the reveal ends on the finished maze.
+    #[test]
+    fn truncated_maze_traces_fall_back_to_a_reveal() {
+        let registry = amaze::registry::find("recursive-backtracker").expect("registered");
+        let (map, trace) = registry.generate_traced(&registry.default_settings(), 10);
+        let (steps, finished) = from_registry(&map, &trace);
+        let Finished::Square(done) = finished.clone() else {
+            panic!("a square maze");
+        };
+
+        assert_eq!(steps.kind(), "Reveal");
+        let mut maze = Wall4Grid::new(1, 1);
+        let mut timeline = Timeline::new(steps, finished);
+        let len = timeline.len();
+        timeline.seek(&mut MapState::Square(&mut maze), len);
+        assert_eq!(maze, done);
+    }
 
     /// A ripple visits every cell once.
     #[test]
