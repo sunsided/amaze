@@ -109,6 +109,7 @@ pub mod storage;
 pub mod topology;
 mod wall4_grid;
 mod wall6_grid;
+pub mod wfc;
 
 pub mod preamble {
     pub use crate::direction4::{Direction4, Direction4Iterator};

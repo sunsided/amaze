@@ -159,6 +159,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Circuit boards
 `city::CircuitBoard` (feature `circuit`) uses [`connector-routing`](https://sunsided.github.io/planning-and-search/crates/connector-routing/) for a TRON / PCB look: chips are scattered as obstacles inside a frame, nets join free pins on different chips, and all nets are routed at once over the orthogonal visibility graph with negotiated congestion (rip-up and reroute), then nudged apart. Chips become buildings, pins plazas, traces streets.
 
+### Wave Function Collapse
+`wfc::Wfc` is simple tiled WFC ([Gumin](https://github.com/mxgmn/WaveFunctionCollapse); as constraint solving, [Karth & Smith 2017](https://doi.org/10.1145/3102071.3110566)) on any `Topology`, hexagons and irregular grids included. A `wfc::Tileset` holds up to 64 tiles with a weight and one socket per slot; neighbours fit when the touching sockets (via `opposite_slot`) are equal. Domains are 64-bit sets. Each round collapses the undecided cell of lowest weighted entropy (seeded tie-breaks) to a weighted tile and propagates arc consistency (AC-3); a contradiction restores the domains before the latest choice and bans it, within a backtrack budget. `solve_with` reports collapses, settled cells and backtracks for animation.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
