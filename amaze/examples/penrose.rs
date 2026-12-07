@@ -14,9 +14,10 @@ fn main() {
     let mut path = String::new();
     for cell in tiling.cells() {
         let corners = tiling.cell_polygon(cell);
+        let open_neighbours: Vec<_> = maze.open_neighbours(cell).collect();
         for slot in 0..tiling.slot_count(cell) {
             let neighbour = tiling.neighbour(cell, slot);
-            let open = neighbour.is_some_and(|n| maze.open_neighbours(cell).any(|o| o == n));
+            let open = neighbour.is_some_and(|n| open_neighbours.contains(&n));
             // Draw each shared wall once, from the cell with the smaller id.
             if open || neighbour.is_some_and(|n| n < cell) {
                 continue;

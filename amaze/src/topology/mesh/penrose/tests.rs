@@ -53,4 +53,3 @@ fn cells_grow_by_phi_squared() {
         assert!((2.3..2.9).contains(&ratio), "{counts:?}");
     }
 }
-
