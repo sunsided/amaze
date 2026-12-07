@@ -59,10 +59,10 @@ impl AlgorithmChoice {
     /// Returns whether the algorithm carves a hexagonal maze.
     #[cfg(feature = "generators-hex")]
     pub(crate) const fn is_hex(self) -> bool {
-        match self {
-            Self::RecursiveBacktracker6 | Self::GrowingTree6 | Self::AldousBroder6 => true,
-            _ => false,
-        }
+        matches!(
+            self,
+            Self::RecursiveBacktracker6 | Self::GrowingTree6 | Self::AldousBroder6
+        )
     }
 }
 
