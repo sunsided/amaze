@@ -51,7 +51,7 @@ those rows.
 | Maze around rooms | `room-maze` | Maze | Open rooms first, a backtracker maze around them, doors joining both. |
 | Unicursal labyrinth | `unicursal-labyrinth` | Maze | A maze of half the size doubled so one path runs along both sides of every passage. |
 | Block synthesis | `block-synthesis` | Maze | Tiled WFC with the 16 road pieces, solved in overlapping blocks; roads need not connect. |
-| Sketch path | `sketch-path` | Maze | A chiseled path from start to goal through the blocks of a fixed winding sketch. |
+| Sketch path | `sketch-path` | Maze | A chiseled path from start to goal through the blocks of a fixed 8 × 7 winding sketch, scaled to the largest size that fits. |
 | BSP dungeon | `bsp-dungeon` | Dungeon or cave | Splits the map into leaves, puts a room in each and joins siblings. |
 | Rooms and mazes | `rooms-and-mazes` | Dungeon or cave | Rooms first, a maze in the gaps, doors between them, dead ends removed. |
 | Room accretion | `room-accretion` | Dungeon or cave | Rooms and caves grown onto each other door by door, with loops and lakes. |

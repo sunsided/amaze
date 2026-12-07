@@ -270,13 +270,14 @@ pub(super) static ALL: &[Generator] = &[
     },
     Generator {
         default_size: (32, 28),
-        params: &[int("scale", "Block cells", 1, 8, 4)],
+        params: &[],
         ..maze(
             "sketch-path",
             "Sketch path",
-            "A chiseled path from start to goal through the blocks of a fixed winding sketch.",
+            "A chiseled path from start to goal through the blocks of a fixed 8 × 7 winding sketch, scaled to the largest size that fits.",
             |s, _| {
-                let sketch = SketchPath::parse(WINDING, uint(s, 0)).expect("the sketch parses");
+                let sketch =
+                    SketchPath::parse(WINDING, sketch_scale(s)).expect("the sketch parses");
                 let masks = sketch.generate(s.seed).unwrap_or_default();
                 let tiles: Vec<usize> = masks.into_iter().map(usize::from).collect();
                 Map::Maze(road_maze(
@@ -1095,6 +1096,19 @@ const fn choice(
 /// this size and return a smaller map; lift the cap once they scale.
 fn capped(settings: &Settings, side: usize) -> (usize, usize) {
     (settings.width.min(side), settings.height.min(side))
+}
+
+/// Columns and rows of blocks in [`WINDING`].
+const WINDING_BLOCKS: (usize, usize) = (8, 7);
+
+/// Returns how many cells each block of [`WINDING`] spans so the sketch fills as much of
+/// the settings' size as it can: at least 1, at most 8.
+fn sketch_scale(settings: &Settings) -> usize {
+    let (columns, rows) = WINDING_BLOCKS;
+
+    (settings.width / columns)
+        .min(settings.height / rows)
+        .clamp(1, 8)
 }
 
 /// Returns the square topology of the settings' size.
