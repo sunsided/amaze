@@ -269,8 +269,9 @@ fn table() -> String {
 
 /// `ALGORITHMS.md` lists every registered generator, as the registry describes it.
 ///
-/// With every feature on, the table must match the registry exactly; with fewer, every
-/// generator built in must still have its row. `UPDATE_ALGORITHMS=1 cargo test -p amaze
+/// With every feature on, the table must match the registry exactly, so a stale or
+/// extra row fails; CI runs this check with `--all-features`. With fewer features,
+/// every generator built in must still have its row. `UPDATE_ALGORITHMS=1 cargo test -p amaze
 /// --all-features algorithms_md` rewrites the table. Packaged crates have no
 /// `ALGORITHMS.md` and skip the check.
 #[test]

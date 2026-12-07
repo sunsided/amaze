@@ -30,6 +30,8 @@ jobs:
         run: cargo build --workspace --verbose
       - name: Test
         run: cargo test --workspace --verbose
+      - name: Generator table in ALGORITHMS.md
+        run: cargo test -p amaze --all-features --lib algorithms_md
 
   dependencies:
     name: Dependency Submission
