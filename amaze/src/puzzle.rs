@@ -55,8 +55,8 @@ impl NumberPath {
     /// more than [`MAX_CELLS`] cells.
     #[must_use]
     pub fn generate(maze_width: usize, maze_height: usize, seed: u64) -> Option<Self> {
-        let (width, height) = (2 * maze_width, 2 * maze_height);
-        if width * height == 0 || width * height > MAX_CELLS {
+        let (width, height) = (maze_width.checked_mul(2)?, maze_height.checked_mul(2)?);
+        if !(1..=MAX_CELLS).contains(&width.checked_mul(height)?) {
             return None;
         }
 
@@ -88,7 +88,8 @@ impl NumberPath {
     /// [`MAX_CELLS`] cells.
     #[must_use]
     pub fn solve(width: usize, height: usize, clues: &[Option<u32>]) -> Option<Vec<u32>> {
-        if width * height > MAX_CELLS || clues.len() != width * height {
+        let cells = width.checked_mul(height)?;
+        if cells > MAX_CELLS || clues.len() != cells {
             return None;
         }
 
@@ -104,7 +105,12 @@ impl NumberPath {
 
         let mut numbers = vec![0; width * height];
         for (number, &cell) in (1..).zip(&positions) {
-            numbers[usize::try_from(cell).ok()?] = number;
+            let slot = numbers.get_mut(usize::try_from(cell).ok()?)?;
+            if *slot != 0 {
+                return None;
+            }
+
+            *slot = number;
         }
 
         Some(numbers)
