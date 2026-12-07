@@ -102,7 +102,8 @@ heuristic-search = ["dep:heuristic-search"]
 puzzles = ["dep:constraint-search"]
 ## Collision-free crowds and traffic on dungeons and cities via `mapf-search`
 crowds = ["dep:mapf-search"]
-## MAP-Elites over generator settings via `evolutionary-planning`
+## MAP-Elites over generator settings via `evolutionary-planning`; with `crowds`, also
+## by how hard maps are for multi-agent pathfinding
 evolve = ["dep:evolutionary-planning"]
 ## Cave and road networks grown as RRT and RRT* trees via `sampling-planning`
 rrt = ["dep:sampling-planning"]

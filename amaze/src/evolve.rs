@@ -27,6 +27,12 @@ pub enum Measure {
     /// Open tiles with three or four open neighbours, among the open tiles: how often
     /// ways branch.
     Junctions,
+    /// How hard the map is for multi-agent pathfinding: 16 agents cross the largest open
+    /// region with PIBT, and the value is `1 - 1 / delay` for their
+    /// [`Crowd::delay`](crate::crowds::Crowd::delay), so 0 when nobody waits; 1 when
+    /// the region is too small or the planner gives up. Needs the `crowds` feature.
+    #[cfg(feature = "crowds")]
+    Delay,
 }
 
 /// A map the search kept: the settings that build it, where it lies along the two
@@ -302,7 +308,19 @@ impl OpenTiles {
             Measure::Open => share(open.len(), self.open.len()),
             Measure::DeadEnds => share(with_degree(|d| d == 1), open.len()),
             Measure::Junctions => share(with_degree(|d| d >= 3), open.len()),
+            #[cfg(feature = "crowds")]
+            Measure::Delay => self.delay(),
         }
+    }
+
+    /// Returns `1 - 1 / delay` of 16 PIBT agents crossing the map, or 1 when they cannot.
+    #[cfg(feature = "crowds")]
+    fn delay(&self) -> f64 {
+        use crate::crowds::{Crowd, Planner};
+
+        let open = |c: GridCoord2D| self.open[c.y * self.width + c.x];
+        Crowd::plan(self.width, self.height, open, 16, 0, Planner::Pibt)
+            .map_or(1.0, |crowd| 1.0 - 1.0 / crowd.delay())
     }
 
     /// Returns the share of open tiles outside the largest 4-connected region; 1 for a

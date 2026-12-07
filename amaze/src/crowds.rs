@@ -8,7 +8,8 @@ use crate::city::CityGrid;
 use crate::dungeon::DungeonGrid;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use mapf_search::{
-    Agent, Grid, Instance, Limits, MapfResult, Objective, WhcaConfig, cbs, pibt, whca_star,
+    Agent, Graph as _, Grid, Instance, Limits, MapfResult, Objective, WhcaConfig, cbs, pibt,
+    whca_star,
 };
 use rand::SeedableRng;
 use rand::rngs::StdRng;
@@ -51,6 +52,8 @@ pub enum Planner {
 pub struct Crowd {
     /// One path per agent, from its start to its goal.
     paths: Vec<Vec<GridCoord2D>>,
+    /// Sum over the agents of their shortest path lengths when alone on the map.
+    free_flow: usize,
 }
 
 impl Crowd {
@@ -119,12 +122,12 @@ impl Crowd {
 
         let mut rng = StdRng::seed_from_u64(seed);
         let mut tiles = region;
-        let paths = (0..DRAWS).find_map(|_| {
+        let (paths, free_flow) = (0..DRAWS).find_map(|_| {
             tiles.shuffle(&mut rng);
             plan_draw(&grid, &tiles[..2 * agents], planner)
         })?;
 
-        Some(Self { paths })
+        Some(Self { paths, free_flow })
     }
 
     /// Returns every agent's path, from start to goal.
@@ -141,6 +144,22 @@ impl Crowd {
             .map(|p| p.len().saturating_sub(1))
             .max()
             .unwrap_or(0)
+    }
+
+    /// Returns how much the agents slow each other down: the moves and waits of all agents
+    /// until each reaches its goal (the sum of costs), divided by the sum of their shortest
+    /// path lengths when alone. 1 means nobody had to wait or detour; as a measure of how
+    /// hard a map is for multi-agent pathfinding it grows with chokepoints and dead ends.
+    #[must_use]
+    #[expect(clippy::cast_precision_loss, reason = "step counts are small")]
+    pub fn delay(&self) -> f64 {
+        let costs: usize = self.paths.iter().map(|p| p.len().saturating_sub(1)).sum();
+
+        if self.free_flow == 0 {
+            1.0
+        } else {
+            costs as f64 / self.free_flow as f64
+        }
     }
 
     /// Returns where every agent stands at step `time`; agents that have arrived wait at
@@ -190,35 +209,58 @@ impl Crowd {
 /// planners fail on some draws, when an agent waits at its goal in a corridor others need.
 const DRAWS: usize = 8;
 
-/// Plans agents that walk from `tiles[2i]` to `tiles[2i + 1]`, and returns their paths,
-/// or `None` when the planner gives up.
+/// Plans agents that walk from `tiles[2i]` to `tiles[2i + 1]`, and returns their paths
+/// with the sum of their shortest path lengths when alone, or `None` when the planner
+/// gives up.
 fn plan_draw(
     grid: &Grid,
     tiles: &[GridCoord2D],
     planner: Planner,
-) -> Option<Vec<Vec<GridCoord2D>>> {
-    let agents = tiles
+) -> Option<(Vec<Vec<GridCoord2D>>, usize)> {
+    let agents: Vec<Agent> = tiles
         .chunks_exact(2)
         .map(|pair| Agent {
             start: grid.vertex(pair[0].x, pair[0].y),
             goal: grid.vertex(pair[1].x, pair[1].y),
         })
         .collect();
+    let free_flow = agents.iter().map(|a| distance(grid, a.start, a.goal)).sum();
     let instance = Instance::new(grid.clone(), agents).ok()?;
     let result = solve(&instance, planner);
     let to_coord = |&v: &usize| {
         let (x, y) = grid.cell(v);
         GridCoord2D::new(x, y)
     };
+    let paths = result
+        .solution()?
+        .paths
+        .iter()
+        .map(|path| path.iter().map(to_coord).collect())
+        .collect();
 
-    Some(
-        result
-            .solution()?
-            .paths
-            .iter()
-            .map(|path| path.iter().map(to_coord).collect())
-            .collect(),
-    )
+    Some((paths, free_flow))
+}
+
+/// Returns the number of steps on a shortest path from `from` to `to`, or 0 when `to`
+/// cannot be reached.
+fn distance(grid: &Grid, from: usize, to: usize) -> usize {
+    let mut steps = vec![usize::MAX; grid.vertex_count()];
+    steps[from] = 0;
+    let mut queue = VecDeque::from([from]);
+    while let Some(at) = queue.pop_front() {
+        if at == to {
+            return steps[at];
+        }
+
+        grid.neighbors(at, |next| {
+            if steps[next] == usize::MAX {
+                steps[next] = steps[at] + 1;
+                queue.push_back(next);
+            }
+        });
+    }
+
+    0
 }
 
 /// Runs `planner` on `instance` with a budget that keeps it interactive.

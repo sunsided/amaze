@@ -67,3 +67,13 @@ fn crowded_maps_are_refused() {
     assert_eq!(Crowd::on_dungeon(&dungeon, 10_000, 1, Planner::Pibt), None);
     assert_eq!(Crowd::on_dungeon(&dungeon, 0, 1, Planner::Pibt), None);
 }
+
+#[test]
+fn crowding_delays_agents() {
+    let cave = CaveDungeon::new(5).generate(40, 30);
+    let alone = Crowd::on_dungeon(&cave, 1, 2, Planner::Pibt).unwrap();
+    let crowd = Crowd::on_dungeon(&cave, 60, 2, Planner::Pibt).unwrap();
+
+    assert!((alone.delay() - 1.0).abs() < 1e-12);
+    assert!(crowd.delay() > 1.0);
+}
