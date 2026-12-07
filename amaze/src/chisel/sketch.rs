@@ -145,6 +145,8 @@ impl SketchPath {
                         .grid
                         .neighbour_slots(cell)
                         .filter(|&(_, next)| open[cell] && open[next]);
+                    // SquareTopology's slots 0 to 3 are north, east, south and west, the
+                    // bit order of CityGrid::road_mask.
                     exits.fold(0, |mask, (slot, _)| mask | 1 << slot)
                 })
                 .collect(),
