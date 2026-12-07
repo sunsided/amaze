@@ -73,7 +73,7 @@ impl EdgeWeights {
             } => {
                 let x = f32::midpoint(a.x, b.x) * frequency;
                 let y = f32::midpoint(a.y, b.y) * frequency;
-                strength.mul_add(value_noise(x, y, seed) - random, random)
+                strength * value_noise(x, y, seed) + (1.0 - strength) * random
             }
         }
     }
