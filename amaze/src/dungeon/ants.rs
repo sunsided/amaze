@@ -96,18 +96,22 @@ impl AntCaves {
             return dungeon;
         }
 
+        // The automaton covers the inside only, so joining tunnels cannot open the border.
         let dug = self.dig(width, height);
-        let mut walls = CellularAutomaton::new(SquareTopology::new(width, height), Rule::FOUR_FIVE);
-        for (cell, &open) in dug.iter().enumerate() {
-            walls.set_alive(cell, !open);
+        let (inner_width, inner_height) = (width - 2, height - 2);
+        let tile = |cell: usize| GridCoord2D::new(cell % inner_width + 1, cell / inner_width + 1);
+        let mut walls = CellularAutomaton::new(
+            SquareTopology::new(inner_width, inner_height),
+            Rule::FOUR_FIVE,
+        );
+        for cell in 0..inner_width * inner_height {
+            let at = tile(cell);
+            walls.set_alive(cell, !dug[at.y * width + at.x]);
         }
 
         walls.connect_open_regions();
-        for cell in (0..width * height).filter(|&c| !walls.is_alive(c)) {
-            dungeon.set(
-                GridCoord2D::new(cell % width, cell / width),
-                TileType::Floor,
-            );
+        for cell in (0..inner_width * inner_height).filter(|&c| !walls.is_alive(c)) {
+            dungeon.set(tile(cell), TileType::Floor);
         }
 
         dungeon.place_walls();

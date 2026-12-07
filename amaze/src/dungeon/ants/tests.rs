@@ -34,7 +34,15 @@ fn every_rule_digs_one_connected_cave() {
 
         assert!(floor > 200, "{rule}: {floor}");
         assert_eq!(reach(&caves), floor, "{rule}");
-        assert!((0..60).all(|x| !caves.is_floor(GridCoord2D::new(x, 0))));
+        let border = (0..60)
+            .flat_map(|x| [(x, 0), (x, 39)])
+            .chain((0..40).flat_map(|y| [(0, y), (59, y)]));
+        assert!(
+            border
+                .into_iter()
+                .all(|(x, y)| !caves.is_floor(GridCoord2D::new(x, y))),
+            "{rule}"
+        );
     }
 }
 
