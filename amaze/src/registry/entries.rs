@@ -20,8 +20,12 @@ use crate::topology::{PassageGrid, SquareTopology};
 #[cfg(feature = "evolve")]
 use crate::{
     automaton::{CellularAutomaton, Rule},
+    city::CityGrid,
     dungeon::{DungeonGrid, TileType},
-    evolve::{LevelRepair, MissionElite, MissionExplorer, MissionMeasure, SampleEvolver},
+    evolve::{
+        LevelRepair, MissionElite, MissionExplorer, MissionMeasure, RoadElite, RoadExplorer,
+        SampleEvolver,
+    },
     grid_coord_2d::GridCoord2D,
     topology::Square8Topology,
 };
@@ -541,6 +545,19 @@ pub(super) static ALL: &[Generator] = &[
             )
         },
     },
+    #[cfg(feature = "evolve")]
+    Generator {
+        id: "elite-lanes",
+        name: "Elite lanes",
+        description: "Road networks from a MAP-Elites archive, picked by how many roads can close without cutting anyone off.",
+        category: Category::City,
+        default_size: (72, 48),
+        params: &[
+            float("redundancy", "Redundancy", 0.0, 1.0, 0.5),
+            int("evaluations", "Evaluations", 50, 5_000, 1_000),
+        ],
+        build: |s| Map::City(elite_lanes(s)),
+    },
     #[cfg(feature = "circuit")]
     Generator {
         id: "circuit-board",
@@ -720,4 +737,27 @@ fn evolved_wfc(settings: &Settings) -> DungeonGrid {
     grid.place_walls();
 
     grid
+}
+
+/// Picks the joined road network nearest the requested redundancy, the shorter detour on
+/// ties; an empty city when none joins every destination.
+#[cfg(feature = "evolve")]
+fn elite_lanes(settings: &Settings) -> CityGrid {
+    let wanted = real(settings, 0);
+    let key = |e: &RoadElite| ((e.redundancy - wanted).abs(), e.detour);
+
+    RoadExplorer::new()
+        .with_evaluations(uint(settings, 1) as u64)
+        .run(settings.width, settings.height, settings.seed)
+        .into_iter()
+        .filter(RoadElite::joins_all)
+        .min_by(|a, b| {
+            key(a)
+                .partial_cmp(&key(b))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .map_or_else(
+            || CityGrid::new(settings.width, settings.height),
+            |e| e.city,
+        )
 }
