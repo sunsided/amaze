@@ -15,13 +15,22 @@ use rand::seq::SliceRandom;
 /// The most cells a puzzle may have: one bit of a `u128` domain per cell.
 pub const MAX_CELLS: usize = 128;
 
+/// The most search nodes one uniqueness proof may explore while clues are removed; a clue
+/// whose removal takes longer to prove safe stays.
+const PROOF_BUDGET: u64 = 300;
+
+/// The most search nodes all proofs of one [`NumberPath::generate`] may explore together; a
+/// node costs up to about a millisecond, so this keeps generation near a second.
+const GENERATION_BUDGET: u64 = 800;
+
 /// A number-path puzzle (known as Numbrix or Hidato on a square grid): write `1` to
 /// `width × height` into the grid so that consecutive numbers are orthogonal neighbours.
 /// Some numbers are given as clues, and exactly one way to fill in the rest exists.
 ///
 /// The hidden path is the unicursal labyrinth of a random perfect maze, which threads
 /// every cell; clues are removed in random order while the solver still proves the
-/// solution unique, so every remaining clue is needed.
+/// solution unique, so every remaining clue is needed, or its removal could not be proven
+/// safe within the search budget: at most 300 search nodes per clue and 800 in all.
 ///
 /// Needs the `puzzles` feature.
 ///
@@ -65,14 +74,23 @@ impl NumberPath {
         let mut clues: Vec<Option<u32>> = solution.iter().copied().map(Some).collect();
         let mut order: Vec<usize> = (0..clues.len()).collect();
         order.shuffle(&mut StdRng::seed_from_u64(seed));
+        let mut spent = 0;
         for cell in order {
+            let budget = PROOF_BUDGET.min(GENERATION_BUDGET.saturating_sub(spent));
+            if budget == 0 {
+                break;
+            }
+
             let clue = clues[cell].take();
-            if count(width, height, &clues, 2).0 != Count::Exact(1) {
+            let (outcome, stats) = count(width, height, &clues, 2, budget);
+            spent += stats.nodes;
+            if outcome != Count::Exact(1) {
                 clues[cell] = clue;
             }
         }
 
-        let effort = count(width, height, &clues, 2).1.nodes;
+        // The clues left were proven unique within `PROOF_BUDGET`, so this proof finishes.
+        let effort = count(width, height, &clues, 2, PROOF_BUDGET).1.nodes;
 
         Some(Self {
             width,
@@ -173,13 +191,20 @@ fn numbering(labyrinth: &PassageGrid<SquareTopology>) -> Vec<u32> {
     numbers
 }
 
-/// Counts the solutions of the puzzle up to `limit`, with the search statistics; a
-/// contradiction in the clues counts as none.
-fn count(width: usize, height: usize, clues: &[Option<u32>], limit: u64) -> (Count, Stats) {
+/// Counts the solutions of the puzzle up to `limit`, exploring at most `budget` search nodes,
+/// with the search statistics; a contradiction in the clues counts as none, and a search the
+/// budget cuts short as [`Count::AtLeast`].
+fn count(
+    width: usize,
+    height: usize,
+    clues: &[Option<u32>],
+    limit: u64,
+    budget: u64,
+) -> (Count, Stats) {
     let Some((model, _)) = model(width, height, clues) else {
         return (Count::Exact(0), Stats::default());
     };
-    let report = Solver::new(&model).count(limit, |_: &Stats| false);
+    let report = Solver::new(&model).count(limit, |stats: &Stats| stats.nodes >= budget);
 
     (report.outcome, report.stats)
 }

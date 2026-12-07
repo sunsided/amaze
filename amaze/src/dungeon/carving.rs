@@ -158,27 +158,29 @@ pub(super) fn fill(dungeon: &mut DungeonGrid, rect: GridRect) {
 }
 
 /// Removes corridor floors not connected to any room, then corridor floors with at most one
-/// floor neighbour, repeatedly, so no corridor stub is left; room floors stay.
+/// floor neighbour, until no corridor stub is left; room floors stay.
 pub(super) fn remove_dead_ends(dungeon: &mut DungeonGrid, rooms: &[GridRect]) {
     remove_unreachable(dungeon, rooms);
-    loop {
-        let stubs: Vec<GridCoord2D> = dungeon
-            .floor_iter()
-            .filter(|&coord| !rooms.iter().any(|room| room.contains(coord)))
-            .filter(|&coord| {
-                dungeon
-                    .neighbour_mask4(coord, |t| t == Some(TileType::Floor))
-                    .count_ones()
-                    <= 1
-            })
-            .collect();
-        if stubs.is_empty() {
-            return;
+    let is_stub = |dungeon: &DungeonGrid, coord: GridCoord2D| {
+        dungeon.is_floor(coord)
+            && !rooms.iter().any(|room| room.contains(coord))
+            && dungeon.floor_neighbours(coord).nth(1).is_none()
+    };
+
+    // Removing a stub only lowers its neighbours' floor counts, so the order of removal
+    // does not change the result and only the neighbours of a removed stub need a recheck.
+    let mut stubs: Vec<GridCoord2D> = dungeon
+        .floor_iter()
+        .filter(|&coord| is_stub(dungeon, coord))
+        .collect();
+    while let Some(coord) = stubs.pop() {
+        if !is_stub(dungeon, coord) {
+            continue;
         }
 
-        for coord in stubs {
-            dungeon.set(coord, TileType::Empty);
-        }
+        let neighbours: Vec<GridCoord2D> = dungeon.floor_neighbours(coord).collect();
+        dungeon.set(coord, TileType::Empty);
+        stubs.extend(neighbours);
     }
 }
 
