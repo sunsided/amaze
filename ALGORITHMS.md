@@ -141,6 +141,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Block-subdivision city
 `city::BlockCity` fills a `city::CityGrid` GTA1/2-style: the map is split recursively along alternating axes, each split laying a road across its rectangle whose class and width follow the depth (arterial 3, street 2, alley 1). Leaves become blocks: one building per lot with a random height, sometimes a park or a plaza. Streets and arterials get sidewalks, and an optional river meanders across with roads as bridges. Alternating axes make every road end on its parent's road, so the network is connected.
 
+### TRON light cycles
+`city::LightCycles`: a first rider starts in the middle; every rider rides straight, turns 90° by chance after a minimum run, and spawns riders heading off sideways. Riders stop on reaching a trail (joining it), the map's edge, or a tile beside a trail, so trails never run alongside each other. Every rider starts on a trail, so the network is connected. Trails become roads whose class follows the branch depth (arterial, street, alley), which gives neon line weights.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
