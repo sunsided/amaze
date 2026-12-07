@@ -109,6 +109,14 @@ pub(crate) fn pick<T>(start: &mut Option<T>, goal: &mut Option<T>, clicked: T) {
     }
 }
 
+/// Sampling of map textures: crisp tiles when zoomed in, averaged when a texel is
+/// smaller than a pixel, which avoids moiré on large mazes.
+const FILTER: TextureOptions = TextureOptions {
+    magnification: egui::TextureFilter::Nearest,
+    minification: egui::TextureFilter::Linear,
+    ..TextureOptions::NEAREST
+};
+
 /// A map drawn into a texture, rebuilt only when the map changes.
 #[derive(Default)]
 pub(crate) struct MapTexture {
@@ -128,11 +136,11 @@ impl MapTexture {
         match &mut self.cached {
             Some((cached, handle)) if *cached == version => {}
             Some((cached, handle)) => {
-                handle.set(draw(), TextureOptions::NEAREST);
+                handle.set(draw(), FILTER);
                 *cached = version;
             }
             None => {
-                let handle = ctx.load_texture("map", draw(), TextureOptions::NEAREST);
+                let handle = ctx.load_texture("map", draw(), FILTER);
                 self.cached = Some((version, handle));
             }
         }
