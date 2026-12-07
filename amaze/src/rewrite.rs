@@ -111,7 +111,10 @@ impl State {
 /// split by `/`, `*` as wildcard), inside `sequence` and `markov` nodes. The root names the
 /// `values`; the grid starts filled with the first, and with `origin="True"` the centre
 /// holds the second. Rules apply in every rotation and reflection unless
-/// `symmetry="()"`; `steps` limits a node and `p` is the chance of a `prl` rewrite.
+/// `symmetry="()"`; `steps` limits the steps of a rule node (as in MarkovJunior, it has no
+/// effect on `sequence` and `markov`) and `p` is the chance of a `prl` rewrite. Several
+/// `<rule>` children of one rule node form one rule set: each step picks among the
+/// matches of all of them.
 ///
 /// # Examples
 ///
