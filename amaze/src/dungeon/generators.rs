@@ -34,6 +34,19 @@ pub trait DungeonGenerationVisitor {
     fn on_step(&mut self, step: &DungeonGenerationStep);
 }
 
+/// Ignores every step, for generation without animation.
+impl DungeonGenerationVisitor for () {
+    #[inline]
+    fn on_step(&mut self, _step: &DungeonGenerationStep) {}
+}
+
+/// Collects every step.
+impl DungeonGenerationVisitor for Vec<DungeonGenerationStep> {
+    fn on_step(&mut self, step: &DungeonGenerationStep) {
+        self.push(step.clone());
+    }
+}
+
 /// Default visitor that collects steps into a vector.
 #[derive(Default)]
 pub struct VecDungeonGenerationVisitor {

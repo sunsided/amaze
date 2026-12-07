@@ -87,6 +87,9 @@ Variant of Rooms with probabilistic room suppression:
 - Lower values (e.g., 20) create more room-heavy layouts
 - Default: 50% winding probability
 
+### Rooms and Mazes
+`RoomsAndMazes` (Bob Nystrom, [Rooms and Mazes](https://journal.stuffwithstuff.com/2014/12/21/rooms-and-mazes/)): rooms scattered with a gap, a winding recursive-backtracker maze between them, doors chosen Kruskal-style plus a few extra for loops, then every dead end removed. Works in maze cells (`RoomMaze`, `sparsify`) and draws the result as tiles (`tiles_from_passages`: cells on odd coordinates, walls between, rooms without pillars). The exit is the floor farthest from the first room.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
