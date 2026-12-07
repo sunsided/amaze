@@ -109,7 +109,7 @@ pub(crate) fn centre_of(q: usize, r: usize) -> egui::Pos2 {
     clippy::cast_possible_wrap,
     reason = "rounded positions of a small grid"
 )]
-fn hex_at(world: egui::Pos2, width: usize, height: usize) -> Option<HexCoord> {
+pub(crate) fn hex_at(world: egui::Pos2, width: usize, height: usize) -> Option<HexCoord> {
     let row = ((world.y - 0.5) / SPACING_Y).round() as isize;
     let mut best: Option<(HexCoord, f32)> = None;
     for r in row - 1..=row + 1 {
@@ -199,11 +199,7 @@ pub(crate) fn render_hex_maze(painter: &Painter, response: &Response, app: &mut 
         }
     };
 
-    let corners: [egui::Vec2; 6] = std::array::from_fn(|i| {
-        #[expect(clippy::cast_precision_loss, reason = "i is below six")]
-        let angle = std::f32::consts::FRAC_PI_6 * (1.0 + 2.0 * i as f32);
-        egui::vec2(angle.cos(), angle.sin()) * 0.5
-    });
+    let corners = corners();
     let thickness = (app.camera.scale() * 0.07).clamp(1.0, 3.0);
     let visible = visible_hexes(&app.camera, width, height);
     let mut mesh = Mesh::default();
@@ -234,6 +230,37 @@ pub(crate) fn render_hex_maze(painter: &Painter, response: &Response, app: &mut 
 }
 
 /// Adds the hex around the world point `centre` to `mesh` as a fan of six triangles.
+/// Returns the corners of a pointy-top hex one unit across, relative to its centre.
+fn corners() -> [egui::Vec2; 6] {
+    std::array::from_fn(|i| {
+        #[expect(clippy::cast_precision_loss, reason = "i is below six")]
+        let angle = std::f32::consts::FRAC_PI_6 * (1.0 + 2.0 * i as f32);
+        egui::vec2(angle.cos(), angle.sin()) * 0.5
+    })
+}
+
+/// Calls `visit` with the column, row and index of every hex the camera shows in a
+/// `width × height` maze.
+pub(crate) fn for_visible(
+    camera: &Camera,
+    width: usize,
+    height: usize,
+    mut visit: impl FnMut(isize, isize, usize),
+) {
+    for (r, columns) in visible_hexes(camera, width, height) {
+        for q in columns {
+            if let (Ok(column), Ok(row)) = (usize::try_from(q), usize::try_from(r)) {
+                visit(q, r, row * width + column);
+            }
+        }
+    }
+}
+
+/// Adds the hex in column `q`, row `r`, filled with `colour`, to `mesh`.
+pub(crate) fn add_cell(mesh: &mut Mesh, camera: &Camera, q: isize, r: isize, colour: Color32) {
+    add_hex(mesh, camera, centre(q, r), &corners(), colour);
+}
+
 fn add_hex(
     mesh: &mut Mesh,
     camera: &Camera,

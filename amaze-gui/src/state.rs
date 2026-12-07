@@ -9,7 +9,7 @@ use eframe::egui;
 use std::sync::Mutex;
 
 use crate::camera::Camera;
-use crate::render::{MapTexture, RouteCache};
+use crate::render::{AnalysisCache, MapTexture, Overlays, RouteCache};
 use crate::timeline::Timeline;
 
 /// Which kind of map the canvas shows, set by the last generation.
@@ -273,6 +273,10 @@ pub(crate) struct MyApp {
     pub(crate) hex_end_cell: Option<HexCoord>,
     /// The replay of the steps that built the map, while one is open.
     pub(crate) timeline: Option<Timeline>,
+    /// Which analysis overlays are on.
+    pub(crate) overlays: Overlays,
+    /// The analysis the overlays show, cached per map.
+    pub(crate) analysis: AnalysisCache,
     /// The link last shown in the address bar, to update it only on change.
     pub(crate) link: String,
     /// Whether the browser scrolls the selected generator into view on its next frame,
@@ -307,6 +311,8 @@ impl Default for MyApp {
             #[cfg(feature = "generators-hex")]
             hex_end_cell: None,
             timeline: None,
+            overlays: Overlays::default(),
+            analysis: AnalysisCache::default(),
             link: String::new(),
             reveal_choice: false,
         };

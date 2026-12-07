@@ -86,6 +86,10 @@ pub(crate) fn inspector(app: &mut MyApp, ui: &mut egui::Ui) {
             crate::schedule(app, now);
         }
 
+        if app.mode != Mode::City {
+            overlay_toggles(app, ui);
+        }
+
         ui.add_space(12.0);
         actions(app, ui);
         ui.add_space(12.0);
@@ -209,6 +213,37 @@ fn param_widget(ui: &mut egui::Ui, param: &Param, value: &mut Value) -> bool {
             *v != before
         }
         _ => false,
+    }
+}
+
+/// Draws the overlay switches and the heatmap opacity.
+fn overlay_toggles(app: &mut MyApp, ui: &mut egui::Ui) {
+    ui.add_space(12.0);
+    ui.heading("Overlays");
+    let on = &mut app.overlays;
+    ui.checkbox(&mut on.distance, "Distance")
+        .on_hover_text("Colour cells by steps from the start, or from one end of the longest path");
+    ui.add_enabled(
+        on.distance,
+        egui::Slider::new(&mut on.opacity, 0.1..=1.0)
+            .text("Opacity")
+            .show_value(false),
+    );
+
+    ui.checkbox(&mut on.solution, "Longest path")
+        .on_hover_text("The path between the two cells farthest apart");
+    ui.checkbox(&mut on.dead_ends, "Dead ends")
+        .on_hover_text("Cells with exactly one way on");
+    ui.checkbox(&mut on.chokepoints, "Chokepoints")
+        .on_hover_text("Cells whose removal splits the map; in a perfect maze, every junction");
+    ui.checkbox(&mut on.hud, "Metrics")
+        .on_hover_text("Measures of the map in the corner of the canvas");
+    if app.timeline.is_some() && on.any() {
+        ui.label(
+            egui::RichText::new("Hidden while the timeline is open.")
+                .small()
+                .weak(),
+        );
     }
 }
 

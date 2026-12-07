@@ -68,6 +68,7 @@ fn canvas(app: &mut MyApp, ui: &mut egui::Ui) {
         Mode::City => Some(render_city(&painter, app)),
     };
 
+    overlays(ui, &painter, &response, app);
     progress(&painter, app);
     if let Some(thumbnail) = thumbnail {
         minimap(ui, &mut app.camera, thumbnail);
