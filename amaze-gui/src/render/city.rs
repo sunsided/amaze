@@ -29,7 +29,7 @@ pub(crate) fn render_city(painter: &Painter, app: &mut MyApp) -> Thumbnail {
 }
 
 /// Draws the city with one texel per tile.
-fn draw_tiles(city: &CityGrid) -> ColorImage {
+pub(super) fn draw_tiles(city: &CityGrid) -> ColorImage {
     let mut image = ColorImage::filled([city.width(), city.height()], Color32::BLACK);
     for (coord, tile) in city.iter() {
         image[(coord.x, coord.y)] = colour(tile);

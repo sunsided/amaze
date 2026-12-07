@@ -55,3 +55,6 @@ pub(crate) const REPEAT: &str = "\u{E3F6}";
 
 /// Close the timeline.
 pub(crate) const X: &str = "\u{E4F6}";
+
+/// Export the map.
+pub(crate) const DOWNLOAD: &str = "\u{E20C}";

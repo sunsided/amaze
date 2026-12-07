@@ -169,7 +169,7 @@ fn draw_mesh(
 
 /// Draws the maze as blocks, `2w+1` by `2h+1` texels: a texel per cell, per wall and per
 /// corner, so walls stay visible when a cell is a few pixels wide.
-fn draw_blocks(maze: &Wall4Grid) -> ColorImage {
+pub(super) fn draw_blocks(maze: &Wall4Grid) -> ColorImage {
     let (width, height) = (2 * maze.width() + 1, 2 * maze.height() + 1);
     let mut image = ColorImage::filled([width, height], WALL);
     for y in 0..maze.height() {

@@ -273,6 +273,8 @@ pub(crate) struct MyApp {
     pub(crate) hex_end_cell: Option<HexCoord>,
     /// The replay of the steps that built the map, while one is open.
     pub(crate) timeline: Option<Timeline>,
+    /// A line on the last export and the time, in seconds of input time, it hides.
+    pub(crate) notice: Option<(String, f64)>,
     /// Which analysis overlays are on.
     pub(crate) overlays: Overlays,
     /// The analysis the overlays show, cached per map.
@@ -311,6 +313,7 @@ impl Default for MyApp {
             #[cfg(feature = "generators-hex")]
             hex_end_cell: None,
             timeline: None,
+            notice: None,
             overlays: Overlays::default(),
             analysis: AnalysisCache::default(),
             link: String::new(),
