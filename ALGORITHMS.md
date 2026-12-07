@@ -171,6 +171,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Rewrite rules
 `rewrite::Program` runs a subset of [MarkovJunior](https://github.com/mxgmn/MarkovJunior)'s XML: `one` (rewrite one random match), `all` (a random maximal set of non-overlapping matches) and `prl` (every match, each with chance `p`) rule nodes inside `sequence` and `markov` nodes. Rules are rectangular `in`/`out` patterns (rows split by `/`, `*` as wildcard), applied in every rotation and reflection unless `symmetry="()"`; `steps` limits a rule node. The grid starts with the first value, and with `origin="True"` the centre holds the second. `rewrite::examples` ships a backtracker maze, a growing-tree maze and a growth blob.
 
+### Chiseled paths
+`chisel::ChiseledPath` ([Boris the Brave](https://www.boristhebrave.com/2022/03/20/chiseled-paths-revisited/)) opens every cell of any `Topology`, then visits the cells in weighted random order (Efraimidis–Spirakis keys) and closes each one that start and goal stay connected without. A needed cell stays needed, so each is checked once with a breadth-first search. What remains is a random path that never touches itself; heavier cells close earlier, so the path avoids them.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
