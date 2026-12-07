@@ -1,388 +1,275 @@
-//! The side panels: mode, algorithm, size and seed controls.
+//! The side panels: the generator browser on the left and the inspector on the right.
 
-use amaze::dungeon::{DungeonType, solve_bfs};
 use amaze::preamble::*;
-use eframe::{egui, epaint::Color32};
+use amaze::registry::{Category, Param, ParamKind, Value};
+use eframe::egui;
 use rand::RngExt;
 
-use crate::*;
+use crate::icons;
+use crate::state::{AlgorithmChoice, Choice, Mode, MyApp};
+use crate::theme::TITLE;
 
-/// Draws the controls panel's contents and applies their changes to `app`.
-pub(crate) fn controls(app: &mut MyApp, ui: &mut egui::Ui) {
+/// Draws the generator browser: a search field and the generators grouped by kind.
+pub(crate) fn browser(app: &mut MyApp, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
-        ui.heading("Controls");
+        ui.heading("Generators");
         ui.with_layout(
             egui::Layout::right_to_left(egui::Align::Center),
             theme_switch,
         );
     });
+    ui.add(
+        egui::TextEdit::singleline(&mut app.search)
+            .hint_text(format!("{} Search", icons::MAGNIFYING_GLASS))
+            .desired_width(f32::INFINITY),
+    );
+    ui.add_space(8.0);
 
-    ui.label("Mode:");
-    let previous_mode = app.mode;
-    egui::ComboBox::from_id_salt("mode")
-        .selected_text(match app.mode {
-            Mode::Maze => "Maze",
-            Mode::Dungeon => "Dungeon",
-        })
-        .show_ui(ui, |ui| {
-            ui.selectable_value(&mut app.mode, Mode::Maze, "Maze");
-            ui.selectable_value(&mut app.mode, Mode::Dungeon, "Dungeon");
-        });
-
-    if previous_mode != app.mode {
-        // Save current dimensions to the previous mode
-        match previous_mode {
-            Mode::Maze => {
-                app.maze_width = app.width;
-                app.maze_height = app.height;
-            }
-            Mode::Dungeon => {
-                app.dungeon_width = app.width;
-                app.dungeon_height = app.height;
-            }
-        }
-        // Restore dimensions for the new mode
-        match app.mode {
-            Mode::Maze => {
-                app.width = app.maze_width;
-                app.height = app.maze_height;
-            }
-            Mode::Dungeon => {
-                app.width = app.dungeon_width;
-                app.height = app.dungeon_height;
-            }
-        }
-        app.auto_fit_pending = true;
-        app.start_cell = None;
-        app.end_cell = None;
-        #[cfg(feature = "generators-hex")]
-        {
-            app.hex_start_cell = None;
-            app.hex_end_cell = None;
-        }
-        // Regenerate content for the new mode
-        match app.mode {
-            Mode::Maze => regenerate_maze(app),
-            Mode::Dungeon => regenerate_dungeon(app),
-        }
-    }
-
-    ui.separator();
-
-    if app.mode == Mode::Maze {
-        ui.label("Algorithm:");
-        let previous_algorithm = app.algorithm;
-        egui::ComboBox::from_id_salt("algorithm")
-            .selected_text(app.algorithm.as_str())
-            .show_ui(ui, |ui| {
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::RecursiveBacktracker,
-                    AlgorithmChoice::RecursiveBacktracker.as_str(),
-                );
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::GrowingTree,
-                    AlgorithmChoice::GrowingTree.as_str(),
-                );
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::Kruskal,
-                    AlgorithmChoice::Kruskal.as_str(),
-                );
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::Eller,
-                    AlgorithmChoice::Eller.as_str(),
-                );
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::Wilson,
-                    AlgorithmChoice::Wilson.as_str(),
-                );
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::HuntAndKill,
-                    AlgorithmChoice::HuntAndKill.as_str(),
-                );
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::Sidewinder,
-                    AlgorithmChoice::Sidewinder.as_str(),
-                );
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::BinaryTree,
-                    AlgorithmChoice::BinaryTree.as_str(),
-                );
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::Prim,
-                    AlgorithmChoice::Prim.as_str(),
-                );
-                #[cfg(feature = "generators-hex")]
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::RecursiveBacktracker6,
-                    AlgorithmChoice::RecursiveBacktracker6.as_str(),
-                );
-                #[cfg(feature = "generators-hex")]
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::GrowingTree6,
-                    AlgorithmChoice::GrowingTree6.as_str(),
-                );
-                #[cfg(feature = "generators-hex")]
-                ui.selectable_value(
-                    &mut app.algorithm,
-                    AlgorithmChoice::AldousBroder6,
-                    AlgorithmChoice::AldousBroder6.as_str(),
-                );
-            });
-
-        if previous_algorithm != app.algorithm {
-            regenerate_maze(app);
-        }
-    } else {
-        ui.label("Dungeon Type:");
-        let previous_dungeon_type = app.dungeon_type;
-        egui::ComboBox::from_id_salt("dungeon_type")
-            .selected_text(match app.dungeon_type {
-                DungeonType::Caverns => "Caverns",
-                DungeonType::Rooms => "Rooms",
-                DungeonType::Winding => "Winding",
-                DungeonType::Chambers => "Chambers",
-            })
-            .show_ui(ui, |ui| {
-                ui.selectable_value(&mut app.dungeon_type, DungeonType::Caverns, "Caverns");
-                ui.selectable_value(&mut app.dungeon_type, DungeonType::Rooms, "Rooms");
-                ui.selectable_value(&mut app.dungeon_type, DungeonType::Winding, "Winding");
-                ui.selectable_value(&mut app.dungeon_type, DungeonType::Chambers, "Chambers");
-            });
-
-        if previous_dungeon_type != app.dungeon_type {
-            regenerate_dungeon(app);
-        }
-
-        ui.label("Floor Tiles:");
-        if ui
-            .add(
-                egui::DragValue::new(&mut app.floor_count)
-                    .range(50..=5000)
-                    .speed(5.0),
-            )
-            .changed()
-        {
-            regenerate_dungeon(app);
-        }
-
-        if app.dungeon_type == DungeonType::Rooms || app.dungeon_type == DungeonType::Winding {
-            ui.label("Long Walk Min:");
-            if ui
-                .add(
-                    egui::DragValue::new(&mut app.long_walk_min)
-                        .range(1..=50)
-                        .speed(1.0),
-                )
-                .changed()
-            {
-                // Ensure max > min
-                if app.long_walk_max <= app.long_walk_min {
-                    app.long_walk_max = app.long_walk_min + 1;
-                }
-                regenerate_dungeon(app);
-            }
-
-            ui.label("Long Walk Max:");
-            if ui
-                .add(
-                    egui::DragValue::new(&mut app.long_walk_max)
-                        .range(2..=100)
-                        .speed(1.0),
-                )
-                .changed()
-            {
-                // Ensure max > min
-                if app.long_walk_max <= app.long_walk_min {
-                    app.long_walk_min = app.long_walk_max - 1;
-                }
-                regenerate_dungeon(app);
-            }
-        }
-
-        if app.dungeon_type == DungeonType::Winding {
-            ui.label("Winding Probability (%):");
-            if ui
-                .add(egui::Slider::new(&mut app.winding_probability, 0..=99))
-                .changed()
-            {
-                regenerate_dungeon(app);
-            }
-        }
-    }
-
-    ui.separator();
-
-    ui.label("Seed");
-    ui.horizontal(|ui| {
-        let seed_response = ui.add(
-            egui::TextEdit::singleline(&mut app.seed_input)
-                .hint_text("Any whole number")
-                .desired_width(150.0),
-        );
-        if ui
-            .button(format!("{} New seed", crate::icons::DICE_FIVE))
-            .clicked()
-        {
-            let new_seed = rand::rng().random_range(0..1_000_000u64);
-            app.seed = new_seed;
-            app.seed_input = new_seed.to_string();
-            if app.mode == Mode::Maze {
-                regenerate_maze(app);
-            } else {
-                regenerate_dungeon(app);
-            }
-        }
-        if seed_response.changed() {
-            if let Ok(seed) = app.seed_input.parse::<u64>() {
-                if seed != app.seed {
-                    app.seed = seed;
-                    if app.mode == Mode::Maze {
-                        regenerate_maze(app);
-                    } else {
-                        regenerate_dungeon(app);
-                    }
-                }
-            } else {
-                ui.label(
-                    egui::RichText::new("Invalid seed! Please enter a valid u64 number.")
-                        .color(Color32::RED),
-                );
+    let needle = app.search.to_lowercase();
+    let choices: Vec<Choice> = Choice::all()
+        .into_iter()
+        .filter(|c| needle.is_empty() || c.name().to_lowercase().contains(&needle))
+        .collect();
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        for (category, icon, title) in [
+            (Category::Maze, icons::GRID_FOUR, "Mazes"),
+            (Category::Dungeon, icons::MAP_TRIFOLD, "Dungeons and caves"),
+            (Category::City, icons::BUILDINGS, "Cities"),
+        ] {
+            let group: Vec<Choice> = choices
+                .iter()
+                .copied()
+                .filter(|c| c.category() == category)
+                .collect();
+            if !group.is_empty() {
+                group_list(app, ui, &format!("{icon} {title}"), group);
             }
         }
     });
+}
 
-    ui.label("Width:");
-    if ui
-        .add(
-            egui::DragValue::new(&mut app.width)
-                .range(5..=200)
-                .clamp_existing_to_range(false)
-                .speed(1.0),
-        )
-        .changed()
-    {
-        match app.mode {
-            Mode::Maze => {
-                app.maze_width = app.width;
-                regenerate_maze(app);
+/// Draws one collapsible group of the browser.
+fn group_list(app: &mut MyApp, ui: &mut egui::Ui, title: &str, group: Vec<Choice>) {
+    egui::CollapsingHeader::new(title)
+        .default_open(true)
+        .show(ui, |ui| {
+            for choice in group {
+                let selected = choice == app.choice;
+                let response = ui
+                    .selectable_label(selected, choice.name())
+                    .on_hover_text(choice.description());
+                if response.clicked() && !selected {
+                    crate::select(app, choice);
+                }
             }
-            Mode::Dungeon => {
-                app.dungeon_width = app.width;
-                regenerate_dungeon(app);
-            }
+        });
+}
+
+/// Draws the inspector: the generator's name and explainer, then size, seed and
+/// parameters. Every change regenerates after a short pause.
+pub(crate) fn inspector(app: &mut MyApp, ui: &mut egui::Ui) {
+    let now = ui.input(|i| i.time);
+    ui.label(
+        egui::RichText::new(app.choice.name()).text_style(egui::TextStyle::Name(TITLE.into())),
+    );
+    explainer(app.choice, ui);
+    ui.add_space(12.0);
+
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        let mut changed = size_and_seed(app, ui);
+        changed |= parameters(app, ui);
+        if changed {
+            crate::schedule(app, now);
         }
+
+        ui.add_space(12.0);
+        actions(app, ui);
+        ui.add_space(12.0);
+        let hint = if app.mode == Mode::City {
+            "Drag with the middle button to pan, scroll to zoom."
+        } else {
+            "Drag with the middle button to pan, scroll to zoom, click cells to set start and goal."
+        };
+        ui.label(egui::RichText::new(hint).small().weak());
+    });
+}
+
+/// Draws the explainer card: what the generator does, on a raised sheet.
+fn explainer(choice: Choice, ui: &mut egui::Ui) {
+    let visuals = ui.visuals();
+    egui::Frame::new()
+        .fill(visuals.window_fill)
+        .stroke(visuals.window_stroke)
+        .corner_radius(6)
+        .inner_margin(12)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(choice.description());
+        });
+}
+
+/// Draws the width, height and seed fields; returns whether one changed.
+fn size_and_seed(app: &mut MyApp, ui: &mut egui::Ui) -> bool {
+    let mut changed = false;
+    egui::Grid::new("size_and_seed")
+        .num_columns(2)
+        .spacing([8.0, 8.0])
+        .show(ui, |ui| {
+            ui.label("Width");
+            changed |= ui
+                .add(egui::DragValue::new(&mut app.settings.width).range(2..=400))
+                .changed();
+            ui.end_row();
+
+            ui.label("Height");
+            changed |= ui
+                .add(egui::DragValue::new(&mut app.settings.height).range(2..=400))
+                .changed();
+            ui.end_row();
+
+            ui.label("Seed");
+            changed |= ui.horizontal(|ui| seed_field(app, ui)).inner;
+            ui.end_row();
+        });
+
+    changed
+}
+
+/// Draws the seed field and the dice that rolls a new seed; returns whether the seed
+/// changed.
+fn seed_field(app: &mut MyApp, ui: &mut egui::Ui) -> bool {
+    let field = ui.add(
+        egui::TextEdit::singleline(&mut app.seed_input)
+            .font(egui::TextStyle::Monospace)
+            .desired_width(110.0),
+    );
+    if field.changed()
+        && let Ok(seed) = app.seed_input.trim().parse::<u64>()
+    {
+        app.settings.seed = seed;
+        return true;
     }
 
-    ui.label("Height:");
-    if ui
-        .add(
-            egui::DragValue::new(&mut app.height)
-                .range(5..=200)
-                .clamp_existing_to_range(false)
-                .speed(1.0),
-        )
-        .changed()
-    {
-        match app.mode {
-            Mode::Maze => {
-                app.maze_height = app.height;
-                regenerate_maze(app);
-            }
-            Mode::Dungeon => {
-                app.dungeon_height = app.height;
-                regenerate_dungeon(app);
-            }
-        }
+    let rolled = ui
+        .button(icons::DICE_FIVE)
+        .on_hover_text("Roll a new seed")
+        .clicked();
+    if rolled {
+        app.settings.seed = rand::rng().random_range(0..1_000_000u64);
+        app.seed_input = app.settings.seed.to_string();
     }
 
-    ui.separator();
-    if app.mode == Mode::Maze
-        && ui
-            .button(format!("{} Animate generation", crate::icons::PLAY))
+    rolled
+}
+
+/// Draws the generator's parameters and a reset button; returns whether a value changed.
+fn parameters(app: &mut MyApp, ui: &mut egui::Ui) -> bool {
+    let params = app.choice.params();
+    if params.is_empty() {
+        return false;
+    }
+
+    ui.add_space(12.0);
+    ui.heading("Parameters");
+    let mut changed = false;
+    for (param, value) in params.iter().zip(app.settings.values.iter_mut()) {
+        changed |= param_widget(ui, param, value);
+    }
+
+    let reset = ui
+        .button(format!("{} Defaults", icons::ARROW_COUNTER_CLOCKWISE))
+        .on_hover_text("Reset every parameter to its default")
+        .clicked();
+    if reset {
+        app.settings.values = params.iter().map(|p| p.default).collect();
+    }
+
+    changed || reset
+}
+
+/// Draws the widget for one parameter; returns whether its value changed.
+fn param_widget(ui: &mut egui::Ui, param: &Param, value: &mut Value) -> bool {
+    match (param.kind, value) {
+        (ParamKind::Int { min, max }, Value::Int(v)) => ui
+            .add(egui::Slider::new(v, min..=max).text(param.name))
+            .changed(),
+        (ParamKind::Float { min, max }, Value::Float(v)) => ui
+            .add(egui::Slider::new(v, min..=max).text(param.name))
+            .changed(),
+        (ParamKind::Bool, Value::Bool(v)) => ui.checkbox(v, param.name).changed(),
+        (ParamKind::Choice(options), Value::Choice(v)) => {
+            let before = *v;
+            egui::ComboBox::from_label(param.name)
+                .selected_text(options.get(*v).copied().unwrap_or("?"))
+                .show_index(ui, v, options.len(), |i| options[i]);
+            *v != before
+        }
+        _ => false,
+    }
+}
+
+/// Draws the animation and view buttons.
+fn actions(app: &mut MyApp, ui: &mut egui::Ui) {
+    ui.horizontal_wrapped(|ui| {
+        if let Some(algorithm) = app.choice.animation()
+            && ui
+                .button(format!("{} Animate", icons::PLAY))
+                .on_hover_text("Replay how the maze is carved")
+                .clicked()
+        {
+            start_animation(app, algorithm);
+        }
+
+        if ui
+            .button(format!("{} Fit view", icons::CORNERS_OUT))
+            .on_hover_text("Fit the map to the canvas and clear start and goal")
             .clicked()
-    {
-        #[cfg(feature = "generators-hex")]
-        if app.algorithm.is_hex() {
-            app.hex_animation_steps =
-                generate_hex_steps(app.algorithm, app.seed, app.width, app.height);
-            app.animation_steps.clear();
-            app.animation_index = 0;
-            app.is_animating = true;
-            let mut lock = app.hex_maze.lock().unwrap();
-            *lock = Some(Wall6Grid::new(app.width, app.height));
-        } else {
-            app.animation_steps = generate_steps(app.algorithm, app.seed, app.width, app.height);
-            app.animation_index = 0;
-            app.is_animating = true;
-            let mut lock = app.maze.lock().unwrap();
-            *lock = Wall4Grid::new(app.width, app.height);
-        }
-        #[cfg(not(feature = "generators-hex"))]
         {
-            app.animation_steps = generate_steps(app.algorithm, app.seed, app.width, app.height);
-            app.animation_index = 0;
-            app.is_animating = true;
-            let mut lock = app.maze.lock().unwrap();
-            *lock = Wall4Grid::new(app.width, app.height);
+            fit_view(app);
         }
-    }
+    });
+}
 
-    if ui
-        .button(format!("{} Reset view", crate::icons::CORNERS_OUT))
-        .clicked()
+/// Fits the map to the canvas on the next frame and clears the picked cells.
+fn fit_view(app: &mut MyApp) {
+    app.auto_fit_pending = true;
+    app.pan = egui::Vec2::ZERO;
+    app.start_cell = None;
+    app.end_cell = None;
+    #[cfg(feature = "generators-hex")]
     {
-        app.auto_fit_pending = true;
-        app.pan = egui::Vec2::new(0.0, 0.0);
-        app.start_cell = None;
-        app.end_cell = None;
-        #[cfg(feature = "generators-hex")]
-        {
-            app.hex_start_cell = None;
-            app.hex_end_cell = None;
-        }
+        app.hex_start_cell = None;
+        app.hex_end_cell = None;
+    }
+}
+
+/// Records the carving steps of `algorithm` and starts replaying them on an empty grid.
+fn start_animation(app: &mut MyApp, algorithm: AlgorithmChoice) {
+    let (seed, width, height) = (app.settings.seed, app.settings.width, app.settings.height);
+    app.animation_index = 0;
+    app.is_animating = true;
+    app.mode = Mode::Maze;
+    #[cfg(feature = "generators-hex")]
+    if algorithm.is_hex() {
+        app.hex_animation_steps = crate::generate_hex_steps(algorithm, seed, width, height);
+        app.animation_steps.clear();
+        *app.hex_maze.lock().unwrap() = Some(Wall6Grid::new(width, height));
+        return;
     }
 
-    if let (Some(start), Some(end)) = (app.start_cell, app.end_cell) {
-        if app.mode == Mode::Maze {
-            let maze = app.maze.lock().unwrap();
-            let has_path = BfsSolver.solve(&maze, start, end).is_some();
-            ui.label(format!("Path ready: {has_path}"));
-        } else {
-            let dungeon = app.dungeon.lock().unwrap();
-            let passability = PassabilityGrid::from(&*dungeon);
-            let has_path = solve_bfs(&passability, start, end).is_some();
-            ui.label(format!("Path ready: {has_path}"));
-        }
-    }
-
-    ui.separator();
-    ui.label("Middle mouse: pan");
-    ui.label("Mouse wheel: zoom");
-    ui.label("Click: set start/end cells");
+    #[cfg(feature = "generators-hex")]
+    app.hex_animation_steps.clear();
+    app.animation_steps = crate::generate_steps(algorithm, seed, width, height);
+    *app.maze.lock().unwrap() = Wall4Grid::new(width, height);
 }
 
 /// Draws the light and dark mode switch: a sun in dark mode, a moon in light mode.
 fn theme_switch(ui: &mut egui::Ui) {
     let dark = ui.ctx().theme() == egui::Theme::Dark;
     let (icon, hint, next) = if dark {
-        (
-            crate::icons::SUN,
-            "Switch to light mode",
-            egui::Theme::Light,
-        )
+        (icons::SUN, "Switch to light mode", egui::Theme::Light)
     } else {
-        (crate::icons::MOON, "Switch to dark mode", egui::Theme::Dark)
+        (icons::MOON, "Switch to dark mode", egui::Theme::Dark)
     };
     if ui.button(icon).on_hover_text(hint).clicked() {
         ui.ctx().set_theme(next);

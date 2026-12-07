@@ -1,6 +1,6 @@
 //! Rendering tile dungeons, with start, end and solution.
 
-use amaze::dungeon::{DungeonGrid, TileType, solve_bfs};
+use amaze::dungeon::{TileType, solve_bfs};
 use amaze::preamble::*;
 use eframe::{egui, epaint::Color32};
 
@@ -18,7 +18,7 @@ pub(crate) fn render_dungeon(ui: &mut egui::Ui, app: &mut MyApp, ctx: &egui::Con
     let available_rect = response.rect;
 
     if app.auto_fit_pending {
-        app.zoom = fit_zoom_to_dungeon(&dungeon, available_size);
+        app.zoom = fit_zoom_to_tiles(dungeon.width(), dungeon.height(), available_size);
         app.auto_fit_pending = false;
     }
 
@@ -36,7 +36,9 @@ pub(crate) fn render_dungeon(ui: &mut egui::Ui, app: &mut MyApp, ctx: &egui::Con
         center.y - total_dungeon_height / 2.0 + app.pan.y,
     );
 
-    let hover_pos = ctx.input(|i| i.pointer.hover_pos());
+    let hover_pos = ctx
+        .input(|i| i.pointer.hover_pos())
+        .filter(|p| app.canvas.contains(*p));
     let hovered_coord: Option<GridCoord2D> = hover_pos.and_then(|mouse_pos| {
         if mouse_pos.x >= dungeon_top_left.x
             && mouse_pos.x < dungeon_top_left.x + total_dungeon_width
@@ -125,10 +127,12 @@ pub(crate) fn render_dungeon(ui: &mut egui::Ui, app: &mut MyApp, ctx: &egui::Con
     }
 }
 
-pub(crate) fn fit_zoom_to_dungeon(dungeon: &DungeonGrid, available_size: egui::Vec2) -> f32 {
+/// Returns the zoom at which a `width × height` tile map fills `available_size`, less
+/// some padding.
+pub(crate) fn fit_zoom_to_tiles(width: usize, height: usize, available_size: egui::Vec2) -> f32 {
     let base_cell_size = 30.0;
-    let dungeon_w = (dungeon.width() as f32) * base_cell_size;
-    let dungeon_h = (dungeon.height() as f32) * base_cell_size;
+    let dungeon_w = (width as f32) * base_cell_size;
+    let dungeon_h = (height as f32) * base_cell_size;
     if dungeon_w <= 0.0 || dungeon_h <= 0.0 {
         return 1.0;
     }

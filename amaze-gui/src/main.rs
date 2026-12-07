@@ -14,7 +14,7 @@ pub(crate) use animation::tick_animation;
 pub(crate) use generate::*;
 pub(crate) use input::handle_panning_zooming;
 pub(crate) use render::*;
-pub(crate) use state::{AlgorithmChoice, Mode, MyApp};
+pub(crate) use state::MyApp;
 
 /// Opens the app in a native window.
 #[cfg(not(target_arch = "wasm32"))]

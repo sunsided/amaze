@@ -35,7 +35,9 @@ pub(crate) fn render_maze(ui: &mut egui::Ui, app: &mut MyApp, ctx: &egui::Contex
         center.y - total_maze_height / 2.0 + app.pan.y,
     );
 
-    let hover_pos = ctx.input(|i| i.pointer.hover_pos());
+    let hover_pos = ctx
+        .input(|i| i.pointer.hover_pos())
+        .filter(|p| app.canvas.contains(*p));
     let hovered_coord: Option<GridCoord2D> = hover_pos.and_then(|mouse_pos| {
         if mouse_pos.x >= maze_top_left.x
             && mouse_pos.x < maze_top_left.x + total_maze_width

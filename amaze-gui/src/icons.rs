@@ -16,3 +16,18 @@ pub(crate) const MOON: &str = "\u{E330}";
 
 /// Fit to view.
 pub(crate) const CORNERS_OUT: &str = "\u{E1D0}";
+
+/// Search.
+pub(crate) const MAGNIFYING_GLASS: &str = "\u{E30C}";
+
+/// Mazes.
+pub(crate) const GRID_FOUR: &str = "\u{E296}";
+
+/// Dungeons and caves.
+pub(crate) const MAP_TRIFOLD: &str = "\u{E31A}";
+
+/// Cities.
+pub(crate) const BUILDINGS: &str = "\u{E102}";
+
+/// Reset to defaults.
+pub(crate) const ARROW_COUNTER_CLOCKWISE: &str = "\u{E038}";
