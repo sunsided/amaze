@@ -19,6 +19,7 @@ mod dyn_dungeon_grid;
 mod furnish;
 pub mod generators;
 pub mod grid_dungeon;
+mod noise_caves;
 mod prefab;
 pub mod room_corridor;
 pub mod rooms_and_mazes;
@@ -46,6 +47,7 @@ pub use generators::{
     DungeonWalkGenerator, VecDungeonGenerationVisitor,
 };
 pub use grid_dungeon::GridDungeon;
+pub use noise_caves::{NoiseCaves, NoiseKind};
 pub use prefab::{Prefab, PrefabError, decorate};
 pub use room_corridor::{RoomCorridorGenerator, RoomTag};
 pub use rooms_and_mazes::RoomsAndMazes;

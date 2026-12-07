@@ -132,6 +132,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Voronoi hive
 `VoronoiHive` ([Wolverson](https://bfnightly.bracketproductions.com/chapter_33.html)): every tile belongs to its nearest seed under a `Distance` (Euclidean, Manhattan or Chebyshev, each with its own cell shapes), a one-tile wall runs along every cell boundary, and doors join neighbouring floor regions along a random spanning tree plus a share of extra doors for loops. Doors join regions rather than seeds, since ties can split a cell into pieces.
 
+### Noise caves
+`NoiseCaves` over the in-crate `noise::Noise` (seeded Perlin, simplex and Worley noise with fractal octaves, no dependency): tiles above a threshold become floor, optionally after a domain warp that swirls the shapes, then the open regions are joined (`CaveRepair::Connect`) or reduced to the largest (`KeepLargest`) with the cellular automaton's region repair. `NoiseKind::Perlin` and `Simplex` give blobby caves; `WorleyEdges` thresholds `F2 − F1` into open cells with walls along their borders. Frequency, octaves, threshold and warp are parameters.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

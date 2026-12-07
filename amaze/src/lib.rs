@@ -86,6 +86,7 @@ mod grid_coord_2d;
 pub mod grid_rect;
 mod hex_coord;
 pub mod labyrinth;
+pub mod noise;
 pub mod path;
 pub mod postprocess;
 #[cfg(feature = "representations")]
