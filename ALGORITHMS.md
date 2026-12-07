@@ -128,6 +128,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Cathedral
 `Cathedral` (after [Boris the Brave on Diablo 1](https://www.boristhebrave.com/2019/07/14/dungeon-generation-in-diablo-1/)): a central room, or with a coin flip a spine of three rooms joined by a three-tile hall, then rooms bud off every room's sides, each generation on the other axis, kept where they fit behind a one-tile wall with a door in its middle. Composable `FixUp` passes reshape the result: `Pillars` raises pillar grids in large rooms, `FillNooks` smooths notches in walls; both keep every floor reachable.
 
+### Reaction-diffusion labyrinths
+`ReactionDiffusion`: the Gray-Scott system (Pearson, 1993) integrated on a torus from random specks, at feed 0.029 and kill 0.057 where it settles into winding stripes (the labyrinthine patterns of Hagberg and Meron, arXiv patt-sol/9401002). Stripes become walls, the gaps a fingerprint-like cave, joined by tunnels through the fewest walls. Diffusion is scaled down so stripes are three to four tiles wide.
+
 ### Cellular-automaton caves
 `CaveDungeon` ([RogueBasin](https://www.roguebasin.com/index.php/Cellular_Automata_Method_for_Generating_Random_Cave-Like_Levels), [Wolverson](https://bfnightly.bracketproductions.com/chapter_27.html)): random fill (45 % by default), then smoothing over the eight neighbours with the 4-5 rule (`Rule::FOUR_FIVE`, `B5678/S45678` with walls alive) while the ring of tiles just inside the map's border stays solid, then `CaveRepair::Connect` tunnels through the fewest walls between regions or `CaveRepair::KeepLargest` fills all but the largest. Fill, generations, rule and repair are parameters. The same rule and repairs (`connect_open_regions`, `keep_largest_open_region`) work on `CellularAutomaton` over any topology, hexagons included.
 
