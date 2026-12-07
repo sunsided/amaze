@@ -571,7 +571,7 @@ fn record(app: &MyApp) -> (Steps, Finished) {
             from_registry(&map, &trace)
         }
         #[cfg(feature = "generators-hex")]
-        Choice::Maze(algorithm) if algorithm.is_hex() => {
+        Choice::HexMaze(algorithm) => {
             let steps = crate::generate_hex_steps(algorithm, settings.seed, width, height);
             let maze = app.hex_maze.lock().unwrap().clone();
             let maze = maze.unwrap_or_else(|| Wall6Grid::new(width, height));
