@@ -281,7 +281,12 @@ fn algorithms_md_lists_every_generator() {
         return;
     };
 
-    let complete = cfg!(all(feature = "evolve", feature = "circuit"));
+    let complete = cfg!(all(
+        feature = "evolve",
+        feature = "circuit",
+        feature = "routing",
+        feature = "rrt"
+    ));
     let (Some(start), Some(end)) = (doc.find(TABLE_START), doc.find(TABLE_END)) else {
         panic!("ALGORITHMS.md has no {TABLE_START} … {TABLE_END} section");
     };
