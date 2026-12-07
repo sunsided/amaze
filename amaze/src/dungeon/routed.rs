@@ -78,8 +78,8 @@ type Link = ((GridCoord2D, DirSet), (GridCoord2D, DirSet));
 
 /// Rooms joined by corridors routed with
 /// [`connector-routing`](https://sunsided.github.io/planning-and-search/crates/connector-routing/):
-/// rooms are scattered with space between them, a spanning tree over their Delaunay
-/// neighbours plus a share of the remaining Delaunay edges picks which rooms to join, and
+/// rooms are scattered with space between them, a minimum spanning tree over their
+/// centres plus a share of the remaining Delaunay edges picks which rooms to join, and
 /// all corridors are routed at once as orthogonal paths around the rooms, with
 /// negotiated congestion (rip-up and reroute) and nudging that keeps corridors at least
 /// one wall apart. Corridors bend rarely, avoid each other and never cut through a room;
@@ -117,7 +117,8 @@ impl RoutedRooms {
         }
     }
 
-    /// Sets the number of rooms to try to place.
+    /// Sets the most rooms to place. Fewer fit on small maps: each room keeps four tiles
+    /// from the others and the edge, and placement gives up after 30 tries per room.
     #[must_use]
     pub const fn with_rooms(mut self, rooms: usize) -> Self {
         self.rooms = rooms;
@@ -137,8 +138,8 @@ impl RoutedRooms {
     }
 
     /// Builds a dungeon `width` × `height` tiles large. Maps under 20 tiles on a side stay
-    /// empty. When the router cannot join every pair it retries without the loops, and
-    /// failing that leaves the rooms unconnected.
+    /// empty. When a wall runs out of doors or the router cannot join every pair, it
+    /// retries without the loops, and failing that leaves the rooms unconnected.
     #[must_use]
     pub fn generate(&self, width: usize, height: usize) -> DungeonGrid {
         let mut dungeon = DungeonGrid::new(width, height);
@@ -156,7 +157,7 @@ impl RoutedRooms {
         let all: Vec<(usize, usize)> = tree.iter().chain(&loops).copied().collect();
         let routed = [all, tree]
             .into_iter()
-            .find_map(|pairs| route(&rooms, &doors(&rooms, &pairs, &mut rng), width, height));
+            .find_map(|pairs| route(&rooms, &doors(&rooms, &pairs, &mut rng)?, width, height));
         if let Some((links, traces)) = routed {
             for ((a, _), (b, _)) in links {
                 dungeon.set(a, TileType::Floor);
@@ -205,19 +206,33 @@ impl RoutedRooms {
         rooms
     }
 
-    /// Returns the room pairs to join: a minimum spanning tree over the Delaunay edges,
-    /// and the loops, a share of the other Delaunay edges.
+    /// Returns the room pairs to join: a minimum spanning tree over the room centres, and
+    /// the loops, a share of the Delaunay edges outside it.
     fn pick_pairs(&self, rooms: &[Room], rng: &mut StdRng) -> (Pairs, Pairs) {
         let centres: Vec<(f64, f64)> = rooms.iter().map(Room::centre).collect();
         let length = |&(a, b): &(usize, usize)| {
             (centres[a].0 - centres[b].0).hypot(centres[a].1 - centres[b].1)
         };
-        let mut edges = delaunay_edges(&centres);
-        edges.sort_by(|p, q| length(p).total_cmp(&length(q)));
+        let by_length = |p: &(usize, usize), q: &(usize, usize)| length(p).total_cmp(&length(q));
 
+        // Kruskal over every pair, not only the Delaunay edges, so the tree spans all rooms
+        // even when the triangulation of near-collinear centres misses an edge.
+        let mut pairs: Pairs = (0..rooms.len())
+            .flat_map(|a| (a + 1..rooms.len()).map(move |b| (a, b)))
+            .collect();
+        pairs.sort_by(by_length);
         let mut sets = UnionFind::new(rooms.len());
-        let (tree, mut rest): (Vec<_>, Vec<_>) =
-            edges.into_iter().partition(|&(a, b)| sets.union(a, b));
+        let tree: Pairs = pairs
+            .into_iter()
+            .filter(|&(a, b)| sets.union(a, b))
+            .collect();
+
+        let mut rest: Pairs = delaunay_edges(&centres)
+            .into_iter()
+            .map(|(a, b)| (a.min(b), a.max(b)))
+            .filter(|edge| !tree.contains(edge))
+            .collect();
+        rest.sort_by(by_length);
         rest.shuffle(rng);
         #[expect(
             clippy::cast_possible_truncation,
@@ -239,8 +254,8 @@ impl Default for RoutedRooms {
 }
 
 /// Picks a door on each room of every pair, on the walls that face each other, never
-/// using a door twice.
-fn doors(rooms: &[Room], pairs: &[(usize, usize)], rng: &mut StdRng) -> Vec<Link> {
+/// using a door twice; `None` when a wall runs out of doors.
+fn doors(rooms: &[Room], pairs: &[(usize, usize)], rng: &mut StdRng) -> Option<Vec<Link>> {
     let mut used = Vec::new();
     let mut pick = |room: usize, other: usize, rng: &mut StdRng| {
         let mut candidates = rooms[room].doors_facing(rooms[other].centre());
@@ -252,7 +267,7 @@ fn doors(rooms: &[Room], pairs: &[(usize, usize)], rng: &mut StdRng) -> Vec<Link
 
     pairs
         .iter()
-        .filter_map(|&(a, b)| Some((pick(a, b, rng)?, pick(b, a, rng)?)))
+        .map(|&(a, b)| Some((pick(a, b, rng)?, pick(b, a, rng)?)))
         .collect()
 }
 

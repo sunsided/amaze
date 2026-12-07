@@ -90,8 +90,9 @@ petgraph = ["dep:petgraph", "representations"]
 ## Serde serialization support
 serde = ["dep:serde"]
 ## Circuit-board trace networks routed with `connector-routing` (needs Rust 1.86)
-circuit = ["routing"]
-## Dungeon corridors routed together with `connector-routing`, so they keep apart
+circuit = ["dep:connector-routing"]
+## Dungeon corridors routed together with `connector-routing`, so they keep apart (needs
+## Rust 1.86)
 routing = ["dep:connector-routing"]
 ## Moving AI `.map` and `.scen` benchmark export and import
 moving-ai = []
