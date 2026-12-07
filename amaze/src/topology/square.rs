@@ -50,6 +50,9 @@ impl SquareTopology {
     }
 
     /// Returns the coordinates of `cell`.
+    ///
+    /// `cell` must be a valid id (below [`Topology::cell_count`]); grids without cells have
+    /// no valid ids.
     #[must_use]
     pub const fn coord(&self, cell: CellId) -> GridCoord2D {
         GridCoord2D {

@@ -68,9 +68,12 @@ impl HexTopology {
 
     /// Returns the axial coordinates of `cell`.
     ///
+    /// `cell` must be a valid id (below [`Topology::cell_count`]); grids without cells have
+    /// no valid ids.
+    ///
     /// # Panics
     ///
-    /// Panics when the grid is too large for `isize` coordinates.
+    /// Panics when the grid has zero width or is too large for `isize` coordinates.
     #[must_use]
     pub fn coord(&self, cell: CellId) -> HexCoord {
         let q = isize::try_from(cell % self.width).expect("grid fits isize coordinates");

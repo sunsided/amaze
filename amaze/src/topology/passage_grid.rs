@@ -165,6 +165,8 @@ impl<T: Topology> PassageGrid<T> {
     }
 
     /// Returns whether the passages form a spanning tree: connected and without loops.
+    ///
+    /// An empty grid counts as perfect: it is the (empty) spanning tree of an empty graph.
     #[must_use]
     pub fn is_perfect(&self) -> bool {
         let expected_passages = self.open.len().saturating_sub(1);

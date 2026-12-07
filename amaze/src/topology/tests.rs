@@ -2,7 +2,6 @@
 
 use super::*;
 use crate::grid_coord_2d::GridCoord2D;
-use crate::hex_coord::HexCoord;
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;
 
@@ -72,13 +71,15 @@ fn square_slots_match_directions() {
 
 #[test]
 fn hex_slots_match_directions() {
-    let topology = HexTopology::new(3, 3);
-    let centre = topology.cell_at(HexCoord::new(1, 1)).unwrap();
+    let topology = HexTopology::new(4, 3);
 
-    for slot in 0..6 {
-        let neighbour = topology.neighbour(centre, slot).unwrap();
-        let expected = HexCoord::new(1, 1).neighbor(HexTopology::direction(slot));
-        assert_eq!(topology.coord(neighbour), expected);
+    for cell in topology.cells() {
+        let coord = topology.coord(cell);
+        for slot in 0..6 {
+            let expected = coord.try_neighbor(HexTopology::direction(slot), 4, 3);
+            let actual = topology.neighbour(cell, slot).map(|n| topology.coord(n));
+            assert_eq!(actual, expected, "cell {cell} slot {slot}");
+        }
     }
 }
 
