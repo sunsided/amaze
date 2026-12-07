@@ -10,7 +10,8 @@ use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 /// (Albert Ford): floor tiles are seen when the line from `origin`'s centre to theirs
 /// stays clear, so a tile sees another exactly when the other sees it, and walls are seen
 /// when any part of them is. With a `radius`, only tiles within that Euclidean distance
-/// count. Everything but floor blocks sight; an `origin` off the map sees nothing.
+/// count. Only walls, solid rock and the area off the map block sight; an `origin` off
+/// the map sees nothing.
 ///
 /// # Examples
 ///
