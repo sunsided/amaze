@@ -56,3 +56,12 @@ fn connected_and_empty_maps_are_left_alone() {
     assert_eq!(LevelRepair::new(1).repair(&whole).edits, 0);
     assert_eq!(LevelRepair::new(1).repair(&empty).grid, empty);
 }
+
+#[test]
+fn no_evaluations_still_join_the_map() {
+    let broken = rooms(20, 10, &[(1, 1, 4, 4), (10, 4, 4, 4)]);
+    let repaired = LevelRepair::new(2).with_evaluations(0).repair(&broken);
+
+    assert_eq!(regions(&repaired.grid), 1);
+    assert!(repaired.edits > 0);
+}
