@@ -16,6 +16,7 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 - `WrappedSquareTopology`: square grid with per-axis `Wrap` (bounded, periodic, twisted): torus, Möbius strip, Klein bottle.
 - `Portals<T>`: extra two-way links between distant cells of any topology.
 - `Masked<T>`: keeps a subset of another topology's cells, for example from an ASCII picture (`Masked::from_ascii`). Disconnected masks get one perfect maze per component.
+- `Layered<T>`: stacks levels of any topology with up/down passages (3D mazes, multi-floor dungeons; Buck ch. 13).
 
 ## Maze Generators
 

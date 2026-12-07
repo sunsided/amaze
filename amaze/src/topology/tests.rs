@@ -420,3 +420,35 @@ fn masked_crossings_only_name_passages_inside_the_mask() {
     );
     assert_eq!(cut.crossing(0, Square8Topology::SOUTH_EAST), None);
 }
+
+#[test]
+fn layered_grids_link_levels_symmetrically() {
+    assert_symmetric_with_shared_sides(&Layered::new(SquareTopology::new(3, 2), 3));
+    assert_symmetric_with_shared_sides(&Layered::new(HexTopology::new(3, 2), 2));
+    assert_symmetric_with_shared_sides(&Layered::new(Square8Topology::new(3, 3), 2));
+}
+
+#[test]
+fn layered_up_and_down_slots() {
+    let cube = Layered::new(SquareTopology::new(3, 2), 3);
+
+    assert_eq!(cube.cell_count(), 18);
+    assert_eq!(cube.level(7), 1);
+    assert_eq!(cube.base_cell(7), 1);
+    assert_eq!(cube.up_slot(7), 4);
+    assert_eq!(cube.neighbour(7, 4), Some(13));
+    assert_eq!(cube.neighbour(7, 5), Some(1));
+    assert_eq!(cube.neighbour(1, 5), None);
+    assert_eq!(cube.neighbour(13, 4), None);
+    assert_eq!(cube.side(7, 4), None);
+}
+
+#[test]
+fn layered_crossings_stay_on_their_level() {
+    let stack = Layered::new(Square8Topology::new(2, 2), 2);
+
+    assert_eq!(
+        stack.crossing(4, Square8Topology::SOUTH_EAST),
+        Some((5, Square8Topology::SOUTH_WEST))
+    );
+}

@@ -3,8 +3,8 @@
 use super::*;
 use crate::generators::{MixedCell, NewestCell, OldestCell, RandomCell};
 use crate::topology::{
-    CairoTopology, HexTopology, Masked, OctagonSquareTopology, PassageGrid, PolarTopology, Portals,
-    Square8Topology, SquareTopology, Topology, TriangleTopology, WrappedSquareTopology,
+    CairoTopology, HexTopology, Layered, Masked, OctagonSquareTopology, PassageGrid, PolarTopology,
+    Portals, Square8Topology, SquareTopology, Topology, TriangleTopology, WrappedSquareTopology,
     component_labels,
 };
 
@@ -33,6 +33,10 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
             assert_perfect(&generator, torus, &at("torus"));
             let klein = WrappedSquareTopology::klein(width, height);
             assert_perfect(&generator, klein, &at("klein"));
+            let cube = Layered::new(SquareTopology::new(width, height), 3);
+            assert_perfect(&generator, cube, &at("3 levels of square"));
+            let prisms = Layered::new(HexTopology::new(width, height), 2);
+            assert_perfect(&generator, prisms, &at("2 levels of hex"));
 
             // Thinner triangle and Cairo grids are disconnected; see the forest test.
             let delta = TriangleTopology::new(width.max(2), height);

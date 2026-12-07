@@ -22,6 +22,7 @@
 //!     W[WrappedSquareTopology] --> T
 //!     PO["Portals&lt;T&gt;"] --> T
 //!     M["Masked&lt;T&gt;"] --> T
+//!     L["Layered&lt;T&gt;"] --> T
 //!     O[OctagonSquareTopology] --> T
 //!     P <-->|From| W4[Wall4Grid]
 //!     P <-->|From| W6[Wall6Grid]
@@ -47,6 +48,7 @@
 mod cairo;
 mod components;
 mod hex;
+mod layered;
 mod masked;
 mod octagon_square;
 mod passage_grid;
@@ -60,6 +62,7 @@ mod wrapped;
 pub use cairo::CairoTopology;
 pub use components::component_labels;
 pub use hex::HexTopology;
+pub use layered::Layered;
 pub use masked::Masked;
 pub use octagon_square::OctagonSquareTopology;
 pub use passage_grid::PassageGrid;
