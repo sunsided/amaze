@@ -44,8 +44,8 @@ pub use fractal::FractalMaze;
 pub use generic::{
     AldousBroder, BlobbyDivision, CellStep, CellVisitor, EdgeWeights, FastForwardAldousBroder,
     GrowingTree, Houston, HuntAndKill, Kruskal, LiveOriginShift, MazeGenerator, OriginShift, Prim,
-    RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, Shift, TruePrim, WeightedKruskal,
-    Wilson,
+    RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, Shift, SlotWeights, TruePrim,
+    WeightedKruskal, Wilson,
 };
 pub use growing_tree4::GrowingTree4;
 pub use houston4::Houston4;

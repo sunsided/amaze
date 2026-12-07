@@ -1,7 +1,7 @@
 //! Simplified randomised Prim's algorithm on any topology.
 
 use super::forest::next_unvisited;
-use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
+use super::{CellStep, CellVisitor, MazeGenerator, SlotWeights, rng_from, seeded_constructors};
 use crate::topology::{CellId, PassageGrid, Topology};
 use rand::RngExt;
 use rand::rngs::StdRng;
@@ -12,9 +12,11 @@ use rand::rngs::StdRng;
 pub struct Prim {
     /// Seed of the random number generator.
     seed: u64,
+    /// How strongly each passage direction is preferred.
+    weights: SlotWeights,
 }
 
-seeded_constructors!(Prim);
+seeded_constructors!(Prim, weighted);
 
 impl MazeGenerator for Prim {
     fn carve<T: Topology, V: CellVisitor>(&self, grid: &mut PassageGrid<T>, visitor: &mut V) {
@@ -33,7 +35,14 @@ impl MazeGenerator for Prim {
             in_maze[start] = true;
             visitor.on_step(CellStep::Visit { cell: start });
             push_frontier_edges(grid.topology(), start, &in_maze, &mut frontier, visitor);
-            grow(grid, &mut in_maze, &mut frontier, &mut rng, visitor);
+            grow(
+                grid,
+                &mut in_maze,
+                &mut frontier,
+                &mut rng,
+                self.weights,
+                visitor,
+            );
 
             match next_unvisited(&in_maze, &mut scan) {
                 Some(next) => start = next,
@@ -58,10 +67,12 @@ fn grow<T: Topology, V: CellVisitor>(
     in_maze: &mut [bool],
     frontier: &mut Vec<(CellId, usize, CellId)>,
     rng: &mut StdRng,
+    weights: SlotWeights,
     visitor: &mut V,
 ) {
     while !frontier.is_empty() {
-        let (from, slot, to) = frontier.swap_remove(rng.random_range(0..frontier.len()));
+        let index = pick_edge(grid.topology(), frontier, rng, weights);
+        let (from, slot, to) = frontier.swap_remove(index);
         if in_maze[to] || !grid.can_open(from, slot) {
             continue;
         }
@@ -91,4 +102,41 @@ fn push_frontier_edges<T: Topology, V: CellVisitor>(
         frontier.push((cell, slot, neighbour));
         visitor.on_step(CellStep::AddToFrontier { cell: neighbour });
     }
+}
+
+/// Returns the index of a random frontier edge, each with its weight; uniformly when the
+/// weights are equal or all 0.
+///
+/// shortcut: a linear scan per pick, fine for interactive sizes; use a Fenwick tree if
+/// weighted Prim gets slow on very large grids.
+fn pick_edge<T: Topology>(
+    topology: &T,
+    frontier: &[(CellId, usize, CellId)],
+    rng: &mut StdRng,
+    weights: SlotWeights,
+) -> usize {
+    let weight =
+        |&(from, _, to): &(CellId, usize, CellId)| u64::from(weights.weight(topology, from, to));
+    let total: u64 = if weights.is_uniform() {
+        0
+    } else {
+        frontier.iter().map(weight).sum()
+    };
+    if total == 0 {
+        return rng.random_range(0..frontier.len());
+    }
+
+    let mut pick = rng.random_range(0..total);
+    frontier
+        .iter()
+        .position(|edge| {
+            let w = weight(edge);
+            if pick < w {
+                return true;
+            }
+
+            pick -= w;
+            false
+        })
+        .expect("the pick lies below the total")
 }

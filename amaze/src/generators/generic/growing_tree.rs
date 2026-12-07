@@ -1,8 +1,8 @@
 //! The growing tree algorithm on any topology.
 
 use super::forest::next_unvisited;
-use super::neighbours::random_neighbour_where;
-use super::{CellStep, CellVisitor, MazeGenerator, rng_from};
+use super::neighbours::weighted_neighbour_where;
+use super::{CellStep, CellVisitor, MazeGenerator, SlotWeights, rng_from};
 use crate::generators::{CellSelector, NewestCell};
 use crate::topology::{PassageGrid, Topology};
 use rand::RngExt;
@@ -20,13 +20,26 @@ pub struct GrowingTree<S: CellSelector = NewestCell> {
     seed: u64,
     /// Chooses which active cell to grow from.
     selector: S,
+    /// How strongly each passage direction is preferred.
+    weights: SlotWeights,
 }
 
 impl<S: CellSelector> GrowingTree<S> {
     /// Creates a deterministic generator with the given seed and selector.
     #[must_use]
     pub const fn new(seed: u64, selector: S) -> Self {
-        Self { seed, selector }
+        Self {
+            seed,
+            selector,
+            weights: SlotWeights::UNIFORM,
+        }
+    }
+
+    /// Sets how strongly each passage direction is preferred.
+    #[must_use]
+    pub const fn with_slot_weights(mut self, weights: SlotWeights) -> Self {
+        self.weights = weights;
+        self
     }
 
     /// Creates a generator with a random seed and the given selector.
@@ -84,10 +97,14 @@ impl<S: CellSelector> MazeGenerator for GrowingTree<S> {
 
             let index = self.selector.select(&mut rng, active.len());
             let cell = active[index];
-            let next =
-                random_neighbour_where(grid.topology(), cell, &mut rng, &mut buffer, |slot, n| {
-                    !visited[n] && grid.can_open(cell, slot)
-                });
+            let next = weighted_neighbour_where(
+                grid.topology(),
+                cell,
+                &mut rng,
+                &mut buffer,
+                self.weights,
+                |slot, n| !visited[n] && grid.can_open(cell, slot),
+            );
 
             let Some(next) = next else {
                 active.remove(index);
