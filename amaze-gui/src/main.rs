@@ -14,14 +14,45 @@ pub(crate) use input::handle_panning_zooming;
 pub(crate) use render::*;
 pub(crate) use state::{AlgorithmChoice, Mode, MyApp};
 
-use eframe::NativeOptions;
-
-fn main() {
-    let native_options = NativeOptions::default();
+/// Opens the app in a native window.
+#[cfg(not(target_arch = "wasm32"))]
+fn main() -> eframe::Result {
     eframe::run_native(
-        "Maze Renderer",
-        native_options,
+        "amaze",
+        eframe::NativeOptions::default(),
         Box::new(|_cc| Ok(Box::new(MyApp::default()))),
     )
-    .unwrap();
+}
+
+/// Starts the app on the page's `amaze-canvas` and removes the loading screen once it runs.
+#[cfg(target_arch = "wasm32")]
+fn main() {
+    use eframe::wasm_bindgen::JsCast as _;
+
+    wasm_bindgen_futures::spawn_local(async {
+        let document = eframe::web_sys::window()
+            .and_then(|window| window.document())
+            .expect("the page has a document");
+        let canvas = document
+            .get_element_by_id("amaze-canvas")
+            .expect("index.html has the amaze-canvas element")
+            .dyn_into::<eframe::web_sys::HtmlCanvasElement>()
+            .expect("amaze-canvas is a canvas");
+        let started = eframe::WebRunner::new()
+            .start(
+                canvas,
+                eframe::WebOptions::default(),
+                Box::new(|_cc| Ok(Box::new(MyApp::default()))),
+            )
+            .await;
+
+        if let Some(loading) = document.get_element_by_id("loading") {
+            match started {
+                Ok(()) => loading.remove(),
+                Err(error) => loading.set_inner_html(&format!(
+                    "<p>The app could not start: {error:?}</p><p>Reload the page, or try another browser.</p>"
+                )),
+            }
+        }
+    });
 }

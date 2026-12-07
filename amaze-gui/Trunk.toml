@@ -1,0 +1,5 @@
+[build]
+target = "index.html"
+dist = "dist"
+# Relative asset paths, so the build works under a GitHub Pages project path.
+public_url = "./"

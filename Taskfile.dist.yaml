@@ -191,3 +191,21 @@ tasks:
       - *cargo
     cmds:
       - "cargo doc --no-deps --all-features --open"
+
+  web:build:
+    desc: Build the GUI for the web into amaze-gui/dist (needs trunk)
+    dir: amaze-gui
+    preconditions:
+      - sh: command -v trunk >/dev/null 2>&1
+        msg: trunk is not installed. Run cargo install --locked trunk
+    cmds:
+      - trunk build --release
+
+  web:serve:
+    desc: Serve the web GUI with live reload on http://127.0.0.1:8080 (needs trunk)
+    dir: amaze-gui
+    preconditions:
+      - sh: command -v trunk >/dev/null 2>&1
+        msg: trunk is not installed. Run cargo install --locked trunk
+    cmds:
+      - trunk serve

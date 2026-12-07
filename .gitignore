@@ -20,3 +20,5 @@
 *.pbm
 *.ppm
 AMAZING.md
+amaze-gui/dist/
+.playwright-mcp/
