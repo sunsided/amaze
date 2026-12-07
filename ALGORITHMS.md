@@ -128,6 +128,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Cathedral
 `Cathedral` (after [Boris the Brave on Diablo 1](https://www.boristhebrave.com/2019/07/14/dungeon-generation-in-diablo-1/)): a central room, or with a coin flip a spine of three rooms joined by a three-tile hall, then rooms bud off every room's sides, each generation on the other axis, kept where they fit behind a one-tile wall with a door in its middle. Composable `FixUp` passes reshape the result: `Pillars` raises pillar grids in large rooms, `FillNooks` smooths notches in walls; both keep every floor reachable.
 
+### Mission elites
+`evolve::MissionExplorer` (feature `evolve`): MAP-Elites over lock-and-key dungeons, after Viana, Pereira and Toledo (arXiv 2202.09301). A genome of reals in 0..1 grows a tree of rooms on macro cells; each room may get a locked door whose key lies in an earlier room, so every dungeon can be completed. The archive spreads dungeons along two of rooms, locks per room and linearity (share of rooms on the way to the goal), keeping per cell the one closest to a target room count, and lays them out like the cyclic dungeon.
+
 ### Ant caves
 `AntCaves`: Langton's ant and its many-coloured relatives (rules such as `RL`, `LLRR`, `RLR`) walk from random places, turning by the colour of each tile and moving it on to the next colour. Tiles left in any colour but the first become floor, so the caves are blobs of pillars and rubble; tunnels through the fewest walls join them.
 

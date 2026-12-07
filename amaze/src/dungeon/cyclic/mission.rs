@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 
 /// A passage between two neighbouring macro cells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Link {
+pub(crate) struct Link {
     /// One end, as a macro-cell index (`y * cols + x`).
     pub a: usize,
     /// The other end, a side neighbour of `a`.
@@ -19,7 +19,7 @@ pub(super) struct Link {
 /// keys. Every lock's key is reachable with the keys of lower-numbered locks only, so the
 /// mission can always be completed.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Mission {
+pub(crate) struct Mission {
     /// Macro cells per row, at least 2.
     pub cols: usize,
     /// Macro rows, at least 2.

@@ -16,6 +16,11 @@ use crate::generators::{
 };
 use crate::postprocess::braid;
 use crate::topology::{PassageGrid, SquareTopology};
+#[cfg(feature = "evolve")]
+use crate::{
+    dungeon::DungeonGrid,
+    evolve::{MissionElite, MissionExplorer, MissionMeasure},
+};
 
 /// Every registered generator, in the order [`super::all`] returns them.
 pub(super) static ALL: &[Generator] = &[
@@ -445,6 +450,39 @@ pub(super) static ALL: &[Generator] = &[
                     .with_wards(uint(s, 0))
                     .with_gates(uint(s, 1))
                     .generate(s.width, s.height),
+            )
+        },
+    },
+    #[cfg(feature = "evolve")]
+    Generator {
+        id: "mission-elites",
+        name: "Mission elites",
+        description: "Lock-and-key dungeons from a MAP-Elites archive, picked by locks and linearity.",
+        category: Category::Dungeon,
+        default_size: (72, 54),
+        params: &[
+            float("locks", "Locked doors", 0.0, 1.0, 0.3),
+            float("linearity", "Linearity", 0.0, 1.0, 0.5),
+            int("evaluations", "Evaluations", 50, 5_000, 600),
+        ],
+        build: |s| {
+            let wanted = [real(s, 0), real(s, 1)];
+            let elites = MissionExplorer::new(
+                (s.width / 9).max(2),
+                (s.height / 9).max(2),
+                [MissionMeasure::Locks, MissionMeasure::Linearity],
+            )
+            .with_evaluations(uint(s, 2) as u64)
+            .run(s.seed);
+            let distance = |e: &MissionElite| {
+                (e.measures[0] - wanted[0]).powi(2) + (e.measures[1] - wanted[1]).powi(2)
+            };
+
+            Map::Dungeon(
+                elites
+                    .into_iter()
+                    .min_by(|a, b| distance(a).total_cmp(&distance(b)))
+                    .map_or_else(|| DungeonGrid::new(s.width, s.height), |e| e.layout.grid),
             )
         },
     },
