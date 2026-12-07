@@ -22,8 +22,10 @@ mod tests;
 
 mod entries;
 mod query;
+mod trace;
 
 pub use query::QueryError;
+pub use trace::Trace;
 
 use crate::city::CityGrid;
 use crate::dungeon::DungeonGrid;
@@ -145,8 +147,9 @@ pub struct Generator {
     pub default_size: (usize, usize),
     /// The parameters besides seed and size.
     pub params: &'static [Param],
-    /// Runs the generator on settings whose values are already clamped.
-    build: fn(&Settings) -> Map,
+    /// Runs the generator on settings whose values are already clamped, reporting its
+    /// steps to the trace where the generator has any.
+    build: fn(&Settings, &mut Trace) -> Map,
 }
 
 impl Generator {
@@ -165,6 +168,23 @@ impl Generator {
     /// replaced by their default or clamped, so any settings give a map.
     #[must_use]
     pub fn generate(&self, settings: &Settings) -> Map {
+        self.run(settings, &mut Trace::off())
+    }
+
+    /// Generates a map like [`Generator::generate`] and records up to `budget` of the
+    /// steps that led to it. Generators without steps, and post-processing such as
+    /// braiding, leave nothing in the trace; replaying it then ends short of the map, which
+    /// front ends close by showing the map itself.
+    #[must_use]
+    pub fn generate_traced(&self, settings: &Settings, budget: usize) -> (Map, Trace) {
+        let mut trace = Trace::recording(budget);
+        let map = self.run(settings, &mut trace);
+
+        (map, trace)
+    }
+
+    /// Runs the generator on `settings` with its values clamped, reporting to `trace`.
+    fn run(&self, settings: &Settings, trace: &mut Trace) -> Map {
         let values = self
             .params
             .iter()
@@ -172,10 +192,13 @@ impl Generator {
             .map(|(i, p)| settings.values.get(i).map_or(p.default, |&v| p.clamp(v)))
             .collect();
 
-        (self.build)(&Settings {
-            values,
-            ..settings.clone()
-        })
+        (self.build)(
+            &Settings {
+                values,
+                ..settings.clone()
+            },
+            trace,
+        )
     }
 }
 

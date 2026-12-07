@@ -156,3 +156,83 @@ fn extreme_settings_never_panic() {
         }
     }
 }
+
+/// Recording a trace does not change the map: every generator draws the same map with and
+/// without it.
+#[test]
+fn tracing_does_not_change_the_map() {
+    for generator in all() {
+        let mut settings = generator.default_settings();
+        settings.seed = 11;
+        let (traced, _) = generator.generate_traced(&settings, usize::MAX);
+
+        assert_eq!(traced, generator.generate(&settings), "{}", generator.id);
+    }
+}
+
+/// Replaying the carving steps of an unbraided maze onto a closed grid gives the maze, so
+/// the steps' cell ids are the square grid's row-by-row numbering.
+#[test]
+fn maze_traces_replay_to_the_maze() {
+    use crate::generators::CellStep;
+    use crate::topology::PassageGrid;
+
+    for generator in all().iter().filter(|g| g.category == Category::Maze) {
+        let settings = generator.default_settings();
+        let (Map::Maze(maze), trace) = generator.generate_traced(&settings, usize::MAX) else {
+            panic!("{} draws a maze", generator.id);
+        };
+        if trace.maze_steps().is_empty() {
+            continue;
+        }
+
+        let mut replayed = PassageGrid::new(*maze.topology());
+        for step in trace.maze_steps() {
+            if let CellStep::Carve { from, to } = *step {
+                replayed.open_passage(from, to);
+            }
+        }
+
+        assert_eq!(replayed, maze, "{}", generator.id);
+    }
+}
+
+/// A trace stops at its budget and says so.
+#[test]
+fn traces_stop_at_their_budget() {
+    let wilson = find("wilson").expect("registered");
+    let (_, trace) = wilson.generate_traced(&wilson.default_settings(), 10);
+
+    assert_eq!(trace.maze_steps().len(), 10);
+    assert!(trace.is_truncated());
+
+    let (_, trace) = wilson.generate_traced(&wilson.default_settings(), usize::MAX);
+    assert!(!trace.is_truncated());
+}
+
+/// Prints how many steps each generator records at its default size and at 400 by 400.
+/// Run with `cargo test --release -p amaze --all-features step_counts -- --ignored
+/// --nocapture`.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn step_counts() {
+    for generator in all() {
+        for size in [None, Some(400)] {
+            let mut settings = generator.default_settings();
+            if let Some(size) = size {
+                settings.width = size;
+                settings.height = size;
+            }
+
+            let (_, trace) = generator.generate_traced(&settings, usize::MAX);
+            println!(
+                "{:28} {:>4}x{:<4} {:>9} maze {:>9} dungeon",
+                generator.id,
+                settings.width,
+                settings.height,
+                trace.maze_steps().len(),
+                trace.dungeon_steps().len()
+            );
+        }
+    }
+}
