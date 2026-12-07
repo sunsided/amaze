@@ -44,10 +44,20 @@ fn assert_no_crossings<T: Topology>(grid: &PassageGrid<T>) {
     }
 }
 
-/// Asserts that the carve steps rebuild exactly the generated maze.
+/// Asserts that the carve steps rebuild exactly the generated maze, on square and
+/// 8-connected grids.
 fn assert_carves_match_grid<G: MazeGenerator>(generator: &G) {
-    let (grid, steps) = generator.generate_steps(SquareTopology::new(10, 8));
-    let mut replay = PassageGrid::new(SquareTopology::new(10, 8));
+    assert_carves_replay(generator, SquareTopology::new(10, 8));
+    assert_carves_replay(generator, Square8Topology::new(10, 8));
+}
+
+/// Asserts that replaying the carve steps on `topology` rebuilds the generated maze.
+fn assert_carves_replay<G: MazeGenerator, T: Topology + Copy + PartialEq + std::fmt::Debug>(
+    generator: &G,
+    topology: T,
+) {
+    let (grid, steps) = generator.generate_steps(topology);
+    let mut replay = PassageGrid::new(topology);
     for step in steps {
         if let CellStep::Carve { from, to } = step {
             replay.open_passage(from, to);
