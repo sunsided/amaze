@@ -6,9 +6,9 @@ use crate::postprocess::braid;
 use crate::topology::{HexTopology, PassageGrid, SquareTopology, Topology};
 
 /// Returns the number of steps on a shortest path between `a` and `b`, by breadth-first
-/// distances.
+/// distances; `None` when `b` is unreachable or not a cell.
 fn steps<T: Topology>(grid: &PassageGrid<T>, a: usize, b: usize) -> Option<usize> {
-    grid.distances(a)[b]
+    grid.distances(a).get(b).copied().flatten()
 }
 
 #[test]
