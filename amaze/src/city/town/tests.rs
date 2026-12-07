@@ -35,25 +35,28 @@ fn road_components(city: &CityGrid) -> usize {
     components
 }
 
-/// Returns the tiles walkable from the centre without crossing the wall.
-fn inside_without_gates(city: &CityGrid) -> usize {
-    let start = GridCoord2D::new(40, 40);
-    let mut seen = HashSet::from([start]);
-    let mut queue = VecDeque::from([start]);
+/// Returns the tiles reachable from the town's middle without crossing the wall or a gate
+/// road.
+fn inside_without_gates(city: &CityGrid) -> HashSet<GridCoord2D> {
+    let passable = |t: CityTile| t != CityTile::Wall && t.road() != Some(RoadClass::Arterial);
+    // The gate roads cut the inside into sectors, so the flood starts in all of them.
+    let mut seen: HashSet<GridCoord2D> = city
+        .iter()
+        .filter(|&(c, t)| passable(t) && (c.x as f64 - 40.0).hypot(c.y as f64 - 40.0) < 20.0)
+        .map(|(c, _)| c)
+        .collect();
+    let mut queue: VecDeque<GridCoord2D> = seen.iter().copied().collect();
     while let Some(at) = queue.pop_front() {
         for slot in 0..4 {
             if let Some(next) = city.neighbour(at, slot) {
-                let passable = city
-                    .get(next)
-                    .is_some_and(|t| t != CityTile::Wall && t.road() != Some(RoadClass::Arterial));
-                if passable && seen.insert(next) {
+                if city.get(next).is_some_and(passable) && seen.insert(next) {
                     queue.push_back(next);
                 }
             }
         }
     }
 
-    seen.len()
+    seen
 }
 
 #[test]
@@ -74,10 +77,17 @@ fn towns_are_walled_and_connected() {
             town.get(GridCoord2D::new(40, 40)).and_then(|t| t.road()),
             Some(RoadClass::Arterial)
         );
+        let inside = inside_without_gates(&town);
+        let farthest = inside
+            .iter()
+            .map(|c| (c.x as f64 - 40.0).hypot(c.y as f64 - 40.0))
+            .fold(0.0, f64::max);
         assert!(
-            inside_without_gates(&town) < 80 * 80 / 2,
-            "seed {seed}: the wall leaks"
+            inside.len() > 400,
+            "seed {seed}: only {} inside",
+            inside.len()
         );
+        assert!(farthest < 33.0, "seed {seed}: the wall leaks to {farthest}");
     }
 }
 
