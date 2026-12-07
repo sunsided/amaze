@@ -1,0 +1,155 @@
+//! Invariant tests shared by all topologies.
+
+use super::*;
+use crate::grid_coord_2d::GridCoord2D;
+use crate::hex_coord::HexCoord;
+use crate::wall4_grid::Wall4Grid;
+use crate::wall6_grid::Wall6Grid;
+
+/// Distance below which two layout points count as equal.
+const EPSILON: f32 = 1e-4;
+
+/// Returns whether two points are equal within [`EPSILON`].
+fn close(a: Point2, b: Point2) -> bool {
+    (a.x - b.x).abs() < EPSILON && (a.y - b.y).abs() < EPSILON
+}
+
+/// Checks that every slot has a symmetric opposite and that neighbours share the side.
+fn assert_symmetric_with_shared_sides<T: Topology>(topology: &T) {
+    for cell in topology.cells() {
+        for slot in 0..topology.slot_count(cell) {
+            let Some(other) = topology.neighbour(cell, slot) else {
+                continue;
+            };
+            let back = topology.opposite_slot(cell, slot).expect("opposite exists");
+            assert_eq!(topology.neighbour(other, back), Some(cell));
+
+            let (a0, a1) = topology.side(cell, slot).expect("planar side");
+            let (b0, b1) = topology.side(other, back).expect("planar side");
+            assert!(
+                close(a0, b1) && close(a1, b0),
+                "cells {cell} and {other} share slot side"
+            );
+        }
+    }
+}
+
+/// Opens a spanning tree: a horizontal path through every row, joined along column 0.
+fn comb<T: Topology>(topology: T, width: usize, east: usize, south: usize) -> PassageGrid<T> {
+    let mut grid = PassageGrid::new(topology);
+    for cell in grid.topology().cells() {
+        if cell % width + 1 < width {
+            grid.set_slot(cell, east, true);
+        }
+
+        if cell % width == 0 {
+            grid.set_slot(cell, south, true);
+        }
+    }
+
+    grid
+}
+
+#[test]
+fn square_topology_is_symmetric_and_planar() {
+    assert_symmetric_with_shared_sides(&SquareTopology::new(5, 4));
+}
+
+#[test]
+fn hex_topology_is_symmetric_and_planar() {
+    assert_symmetric_with_shared_sides(&HexTopology::new(5, 4));
+}
+
+#[test]
+fn square_slots_match_directions() {
+    let topology = SquareTopology::new(3, 3);
+    let centre = topology.cell_at(GridCoord2D::new(1, 1)).unwrap();
+    let north = topology.neighbour(centre, SquareTopology::NORTH).unwrap();
+
+    assert_eq!(topology.coord(north), GridCoord2D::new(1, 0));
+    assert_eq!(topology.neighbours(0).count(), 2);
+}
+
+#[test]
+fn hex_slots_match_directions() {
+    let topology = HexTopology::new(3, 3);
+    let centre = topology.cell_at(HexCoord::new(1, 1)).unwrap();
+
+    for slot in 0..6 {
+        let neighbour = topology.neighbour(centre, slot).unwrap();
+        let expected = HexCoord::new(1, 1).neighbor(HexTopology::direction(slot));
+        assert_eq!(topology.coord(neighbour), expected);
+    }
+}
+
+#[test]
+fn comb_is_perfect() {
+    let square = comb(
+        SquareTopology::new(4, 3),
+        4,
+        SquareTopology::EAST,
+        SquareTopology::SOUTH,
+    );
+    let hex = comb(HexTopology::new(4, 3), 4, 0, 1);
+
+    assert!(square.is_perfect());
+    assert!(hex.is_perfect());
+}
+
+#[test]
+fn loop_is_not_perfect() {
+    let mut grid = PassageGrid::new(SquareTopology::new(2, 2));
+    grid.open_passage(0, 1);
+    grid.open_passage(1, 3);
+    grid.open_passage(3, 2);
+    grid.open_passage(2, 0);
+
+    assert!(grid.is_connected());
+    assert!(!grid.is_perfect());
+
+    grid.close_passage(2, 0);
+    assert!(grid.is_perfect());
+}
+
+#[test]
+fn distances_follow_open_passages() {
+    let grid = comb(
+        SquareTopology::new(3, 2),
+        3,
+        SquareTopology::EAST,
+        SquareTopology::SOUTH,
+    );
+
+    assert_eq!(
+        grid.distances(0),
+        vec![Some(0), Some(1), Some(2), Some(1), Some(2), Some(3)]
+    );
+}
+
+#[test]
+fn wall4_round_trip() {
+    let grid = comb(
+        SquareTopology::new(4, 3),
+        4,
+        SquareTopology::EAST,
+        SquareTopology::SOUTH,
+    );
+    let walls = Wall4Grid::from(&grid);
+
+    assert_eq!(PassageGrid::from(&walls), grid);
+    assert_eq!(walls.stats().dead_ends, 3);
+}
+
+#[test]
+fn wall6_round_trip() {
+    let grid = comb(HexTopology::new(4, 3), 4, 0, 1);
+    let walls = Wall6Grid::from(&grid);
+
+    assert_eq!(PassageGrid::from(&walls), grid);
+}
+
+#[test]
+#[should_panic(expected = "not adjacent")]
+fn opening_non_adjacent_cells_panics() {
+    PassageGrid::new(SquareTopology::new(3, 3)).open_passage(0, 8);
+}

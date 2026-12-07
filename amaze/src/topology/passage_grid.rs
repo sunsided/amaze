@@ -1,0 +1,194 @@
+//! Open and closed passages between the cells of any [`Topology`].
+
+mod conversions;
+
+use super::{CellId, MAX_SLOTS, Topology};
+use std::collections::VecDeque;
+
+/// A maze on an arbitrary [`Topology`]: for every cell, which of its slots are open.
+///
+/// A new grid has every passage closed. Passages are always kept symmetric: opening the slot
+/// from `a` to `b` also opens the slot from `b` to `a`.
+///
+/// # Examples
+///
+/// ```
+/// use amaze::topology::{HexTopology, PassageGrid, Topology};
+///
+/// let mut grid = PassageGrid::new(HexTopology::new(2, 1));
+/// grid.open_passage(0, 1);
+///
+/// assert!(grid.is_perfect());
+/// assert_eq!(grid.open_neighbours(1).collect::<Vec<_>>(), vec![0]);
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct PassageGrid<T> {
+    /// The grid the passages live on.
+    topology: T,
+    /// Open slots per cell, bit `s` set when slot `s` is open. One entry per cell.
+    open: Vec<u32>,
+}
+
+impl<T: Topology> PassageGrid<T> {
+    /// Creates a grid on `topology` with every passage closed.
+    ///
+    /// # Panics
+    ///
+    /// Panics when a cell of `topology` has more than [`MAX_SLOTS`] slots.
+    #[must_use]
+    pub fn new(topology: T) -> Self {
+        assert!(
+            topology
+                .cells()
+                .all(|cell| topology.slot_count(cell) <= MAX_SLOTS),
+            "topology cells may have at most {MAX_SLOTS} slots"
+        );
+        let open = vec![0; topology.cell_count()];
+
+        Self { topology, open }
+    }
+
+    /// Returns the topology the passages live on.
+    #[must_use]
+    pub const fn topology(&self) -> &T {
+        &self.topology
+    }
+
+    /// Returns whether `slot` of `cell` is an open passage.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `cell` is out of range.
+    #[must_use]
+    pub fn is_open(&self, cell: CellId, slot: usize) -> bool {
+        slot < MAX_SLOTS && self.open[cell] & (1 << slot) != 0
+    }
+
+    /// Opens the passage between the adjacent cells `a` and `b`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `a` and `b` are not adjacent.
+    pub fn open_passage(&mut self, a: CellId, b: CellId) {
+        let slot = self.slot_between(a, b);
+        self.set_slot(a, slot, true);
+    }
+
+    /// Closes the passage between the adjacent cells `a` and `b`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `a` and `b` are not adjacent.
+    pub fn close_passage(&mut self, a: CellId, b: CellId) {
+        let slot = self.slot_between(a, b);
+        self.set_slot(a, slot, false);
+    }
+
+    /// Opens or closes `slot` of `cell` and the matching slot of its neighbour.
+    ///
+    /// Boundary slots have no neighbour and are left unchanged.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `cell` is out of range.
+    pub fn set_slot(&mut self, cell: CellId, slot: usize, open: bool) {
+        let Some(other) = self.topology.neighbour(cell, slot) else {
+            return;
+        };
+        let back = self
+            .topology
+            .opposite_slot(cell, slot)
+            .expect("topology neighbourhood is symmetric");
+
+        Self::set_bit(&mut self.open[cell], slot, open);
+        Self::set_bit(&mut self.open[other], back, open);
+    }
+
+    /// Iterates over the neighbours of `cell` reachable through open passages, in slot order.
+    pub fn open_neighbours(&self, cell: CellId) -> impl Iterator<Item = CellId> + '_ {
+        (0..self.topology.slot_count(cell))
+            .filter(move |&slot| self.is_open(cell, slot))
+            .filter_map(move |slot| self.topology.neighbour(cell, slot))
+    }
+
+    /// Returns the number of open passages of `cell`.
+    #[must_use]
+    pub fn degree(&self, cell: CellId) -> usize {
+        self.open[cell].count_ones() as usize
+    }
+
+    /// Returns the number of open passages in the whole grid.
+    ///
+    /// Topologies where two slots of a cell join the same pair of cells count each slot pair
+    /// as its own passage.
+    #[must_use]
+    pub fn passage_count(&self) -> usize {
+        self.open
+            .iter()
+            .map(|bits| bits.count_ones() as usize)
+            .sum::<usize>()
+            / 2
+    }
+
+    /// Returns the breadth-first distance from `start` to every cell through open passages,
+    /// or `None` for unreachable cells.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `start` is out of range.
+    #[must_use]
+    pub fn distances(&self, start: CellId) -> Vec<Option<usize>> {
+        let mut distances = vec![None; self.open.len()];
+        let mut queue = VecDeque::from([start]);
+        distances[start] = Some(0);
+
+        while let Some(cell) = queue.pop_front() {
+            let next = distances[cell].map(|d| d + 1);
+            for neighbour in self.open_neighbours(cell) {
+                if distances[neighbour].is_none() {
+                    distances[neighbour] = next;
+                    queue.push_back(neighbour);
+                }
+            }
+        }
+
+        distances
+    }
+
+    /// Returns whether every cell is reachable from every other cell.
+    ///
+    /// An empty grid counts as connected.
+    #[must_use]
+    pub fn is_connected(&self) -> bool {
+        self.open.is_empty() || self.distances(0).iter().all(Option::is_some)
+    }
+
+    /// Returns whether the passages form a spanning tree: connected and without loops.
+    #[must_use]
+    pub fn is_perfect(&self) -> bool {
+        let expected_passages = self.open.len().saturating_sub(1);
+
+        self.passage_count() == expected_passages && self.is_connected()
+    }
+
+    /// Returns the slot of `a` leading to `b`.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `a` and `b` are not adjacent.
+    fn slot_between(&self, a: CellId, b: CellId) -> usize {
+        self.topology
+            .slot_towards(a, b)
+            .unwrap_or_else(|| panic!("cells {a} and {b} are not adjacent"))
+    }
+
+    /// Sets or clears bit `slot` of `bits`.
+    fn set_bit(bits: &mut u32, slot: usize, open: bool) {
+        if open {
+            *bits |= 1 << slot;
+        } else {
+            *bits &= !(1 << slot);
+        }
+    }
+}

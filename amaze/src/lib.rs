@@ -101,6 +101,7 @@ pub mod stats;
     feature = "file-io"
 ))]
 pub mod storage;
+pub mod topology;
 mod visit_map_2d;
 mod wall4_grid;
 mod wall6_grid;
@@ -124,6 +125,7 @@ pub mod preamble {
     #[cfg(feature = "solvers")]
     pub use crate::solvers::{AStarSolver, BfsSolver, DeadEndFillingSolver, DfsSolver, MazeSolver};
     pub use crate::stats::MazeStats;
+    pub use crate::topology::{CellId, HexTopology, PassageGrid, Point2, SquareTopology, Topology};
     pub use crate::wall4_grid::Wall4Grid;
     pub use crate::wall6_grid::{Wall6, Wall6Grid};
 }
