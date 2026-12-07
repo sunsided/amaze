@@ -1,6 +1,6 @@
 //! Tests of the generator registry.
 
-use super::{Category, Map, ParamKind, QueryError, Value, all, find};
+use super::{Category, Generator, Map, ParamKind, QueryError, Value, all, find};
 use crate::topology::Topology;
 use std::collections::HashSet;
 
@@ -234,5 +234,77 @@ fn step_counts() {
                 trace.dungeon_steps().len()
             );
         }
+    }
+}
+
+/// Marks the start of the generated generator table in `ALGORITHMS.md`.
+const TABLE_START: &str = "<!-- registry:start -->";
+
+/// Marks the end of the generated generator table in `ALGORITHMS.md`.
+const TABLE_END: &str = "<!-- registry:end -->";
+
+/// Returns the line `ALGORITHMS.md` lists `generator` with.
+fn table_row(generator: &Generator) -> String {
+    let kind = match generator.category {
+        Category::Maze => "Maze",
+        Category::Dungeon => "Dungeon or cave",
+        Category::City => "City",
+    };
+
+    format!(
+        "| {} | `{}` | {kind} | {} |",
+        generator.name, generator.id, generator.description
+    )
+}
+
+/// Returns the whole generated table, header included.
+fn table() -> String {
+    let rows: Vec<String> = all().iter().map(table_row).collect();
+
+    format!(
+        "{TABLE_START}\n| Generator | Id | Kind | What it does |\n| --- | --- | --- | --- |\n{}\n{TABLE_END}",
+        rows.join("\n")
+    )
+}
+
+/// `ALGORITHMS.md` lists every registered generator, as the registry describes it.
+///
+/// With every feature on, the table must match the registry exactly, so a stale or
+/// extra row fails; CI runs this check with `--all-features`. With fewer features,
+/// every generator built in must still have its row. `UPDATE_ALGORITHMS=1 cargo test -p amaze
+/// --all-features algorithms_md` rewrites the table. Packaged crates have no
+/// `ALGORITHMS.md` and skip the check.
+#[test]
+fn algorithms_md_lists_every_generator() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../ALGORITHMS.md");
+    let Ok(doc) = std::fs::read_to_string(path) else {
+        return;
+    };
+
+    let complete = cfg!(all(feature = "evolve", feature = "circuit"));
+    let (Some(start), Some(end)) = (doc.find(TABLE_START), doc.find(TABLE_END)) else {
+        panic!("ALGORITHMS.md has no {TABLE_START} … {TABLE_END} section");
+    };
+    let section = &doc[start..end + TABLE_END.len()];
+    if complete && std::env::var_os("UPDATE_ALGORITHMS").is_some() {
+        std::fs::write(path, doc.replace(section, &table())).unwrap();
+        return;
+    }
+
+    for generator in all() {
+        let row = table_row(generator);
+        assert!(
+            section.contains(&row),
+            "ALGORITHMS.md misses or misdescribes {}; run UPDATE_ALGORITHMS=1 cargo test -p amaze --all-features algorithms_md",
+            generator.id
+        );
+    }
+
+    if complete {
+        assert_eq!(
+            section,
+            table(),
+            "ALGORITHMS.md lists generators the registry lacks"
+        );
     }
 }
