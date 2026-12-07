@@ -72,7 +72,7 @@ those rows.
 | Cyclic dungeon | `cyclic-dungeon` | Dungeon or cave | Rooms on cycles grown by rewrite rules, with locked shortcuts and the goal behind a lock. |
 | Template level | `template-level` | Dungeon or cave | A path of 10 × 8 template rooms from top to bottom row, Spelunky style. |
 | Automaton maze | `automaton-maze` | Dungeon or cave | Life-like rules grow maze walls from random noise, then the fewest walls that join every region are removed. |
-| Overlapping WFC | `overlapping-wfc` | Dungeon or cave | Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 48 × 48. |
+| Overlapping WFC | `overlapping-wfc` | Dungeon or cave | Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 64 × 64. |
 | Rewrite rules | `rewrite-rules` | Dungeon or cave | MarkovJunior-style pattern rules rewrite rock into a maze or a blob until none applies; at most 64 × 64. |
 | Chiseled path | `chiseled-path` | Dungeon or cave | Closes random cells while the corners stay joined, leaving one path that never touches itself; at most 64 × 64. |
 | Block city | `block-city` | City | Splits the map into blocks along roads, widest first, into a grid city. |
