@@ -8,6 +8,7 @@ pub mod accretion;
 pub mod autotile;
 mod bsp;
 mod carving;
+mod cyclic;
 mod dungeon_grid;
 mod dungeon_type;
 mod dyn_dungeon_grid;
@@ -23,6 +24,7 @@ pub mod tunnelers;
 
 pub use accretion::{RoomAccretion, RoomShape};
 pub use bsp::BspDungeon;
+pub use cyclic::{CyclicDungeon, CyclicLayout, LockedDoor};
 pub use dungeon_grid::DungeonGrid;
 pub use dungeon_type::DungeonType;
 pub use dyn_dungeon_grid::DynDungeonGrid;

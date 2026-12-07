@@ -105,6 +105,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Tunnelers
 `Tunnelers` (after [Josh Ge's Cogmind generator](https://www.gridsagegames.com/blog/2014/06/mapgen-tunneling-algorithm/)): agents dig straight corridors 3 or 1 tiles wide, turn now and then, spawn child tunnelers sideways with half their remaining lifetime, and attach rooms to the corridor's side. Digging stops when all agents are spent or a share of the map is floor. Every dug tile touches earlier digging, so the map is connected.
 
+### Cyclic dungeons
+`CyclicDungeon` (after [Boris the Brave on Unexplored](https://www.boristhebrave.com/2021/04/10/dungeon-generation-in-unexplored/) and Joris Dormans' mission graphs): a mission graph grows on a grid of macro cells, starting from one cycle through the entrance. Rewrite rules extend a cycle with a detour, add a locked shortcut beside a detour, or hang a dead-end room off a room. The goal room is attached behind a lock far from the entrance, and each key is placed in a room reachable with the keys of lower-numbered locks only, so the puzzle is always solvable. Each macro cell then gets a room and each link a corridor whose door lies on the cell boundary, the one tile where it crosses. The result, `CyclicLayout`, carries the rooms, the locked doors and the key rooms.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
