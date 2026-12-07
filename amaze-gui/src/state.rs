@@ -182,6 +182,18 @@ impl Choice {
         }
     }
 
+    /// Returns the id used in links: the registry id, or the name in kebab case for the
+    /// classic generators.
+    pub(crate) fn id(&self) -> String {
+        match self {
+            Self::Registry(generator) => generator.id.to_owned(),
+            _ => self
+                .name()
+                .to_lowercase()
+                .replace(|c: char| !c.is_ascii_alphanumeric(), "-"),
+        }
+    }
+
     /// Returns one sentence on what the generator does.
     pub(crate) const fn description(&self) -> &'static str {
         match self {
@@ -310,6 +322,14 @@ pub(crate) struct MyApp {
     pub(crate) is_animating: bool,
     /// Whether the next frame fits the map to the canvas.
     pub(crate) auto_fit_pending: bool,
+    /// Whether the view is still as the last fit left it; such a view refits when the
+    /// canvas changes size, and panning or zooming ends that.
+    pub(crate) view_fitted: bool,
+    /// The link last shown in the address bar, to update it only on change.
+    pub(crate) link: String,
+    /// Whether the browser scrolls the selected generator into view on its next frame,
+    /// as after opening a link.
+    pub(crate) reveal_choice: bool,
 }
 
 impl Default for MyApp {
@@ -346,7 +366,33 @@ impl Default for MyApp {
             animation_index: 0,
             is_animating: false,
             auto_fit_pending: true,
+            view_fitted: true,
+            link: String::new(),
+            reveal_choice: false,
         };
+        crate::regenerate(&mut app);
+
+        app
+    }
+}
+
+impl MyApp {
+    /// Opens the app on the map `link` describes, or on the default map when it names no
+    /// known generator; applies the link's theme to `ctx`.
+    pub(crate) fn from_link(ctx: &egui::Context, link: Option<&str>) -> Self {
+        let mut app = Self::default();
+        let Some(link) = link.and_then(|l| crate::link::decode(l, app.settings.seed)) else {
+            return app;
+        };
+
+        if let Some(theme) = link.theme {
+            ctx.set_theme(theme);
+        }
+
+        app.choice = link.choice;
+        app.seed_input = link.settings.seed.to_string();
+        app.settings = link.settings;
+        app.reveal_choice = true;
         crate::regenerate(&mut app);
 
         app

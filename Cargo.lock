@@ -190,6 +190,7 @@ dependencies = [
  "getrandom 0.4.2",
  "rand",
  "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

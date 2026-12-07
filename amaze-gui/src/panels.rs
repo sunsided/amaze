@@ -46,6 +46,7 @@ pub(crate) fn browser(app: &mut MyApp, ui: &mut egui::Ui) {
             }
         }
     });
+    app.reveal_choice = false;
 }
 
 /// Draws one collapsible group of the browser.
@@ -58,6 +59,10 @@ fn group_list(app: &mut MyApp, ui: &mut egui::Ui, title: &str, group: Vec<Choice
                 let response = ui
                     .selectable_label(selected, choice.name())
                     .on_hover_text(choice.description());
+                if selected && app.reveal_choice {
+                    response.scroll_to_me(Some(egui::Align::Center));
+                }
+
                 if response.clicked() && !selected {
                     crate::select(app, choice);
                 }
@@ -218,6 +223,15 @@ fn actions(app: &mut MyApp, ui: &mut egui::Ui) {
                 .clicked()
         {
             start_animation(app, algorithm);
+        }
+
+        if ui
+            .button(format!("{} Copy link", icons::LINK))
+            .on_hover_text("Copy a link that opens this map with these settings")
+            .clicked()
+        {
+            let link = crate::link::encode(app, ui.ctx().theme());
+            ui.ctx().copy_text(crate::link::url(&link));
         }
 
         if ui

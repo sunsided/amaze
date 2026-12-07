@@ -23,3 +23,5 @@ rand.workspace = true
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4", features = ["wasm_js"] }
 wasm-bindgen-futures = "0.4"
+## Same version as eframe's; adds the history API for the shareable link in the address bar
+web-sys = { version = "0.3", features = ["History"] }
