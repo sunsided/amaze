@@ -9,6 +9,7 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 - `SquareTopology`: 4-connected squares; converts to and from `Wall4Grid`.
 - `HexTopology`: 6-connected pointy-top hexagons in axial coordinates; converts to and from `Wall6Grid`.
 - `Square8Topology`: 8-connected squares with diagonal passages (Pullen's "zeta" mazes). Two diagonals through the same corner never both open (`Topology::crossing`).
+- `OctagonSquareTopology`: truncated square tiling (Pullen's "upsilon" mazes); octagons with 8 neighbours alternate with 45°-rotated squares with 4.
 
 ## Maze Generators
 

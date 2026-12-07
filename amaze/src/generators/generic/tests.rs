@@ -2,7 +2,9 @@
 
 use super::*;
 use crate::generators::{MixedCell, NewestCell, OldestCell, RandomCell};
-use crate::topology::{HexTopology, PassageGrid, Square8Topology, SquareTopology, Topology};
+use crate::topology::{
+    HexTopology, OctagonSquareTopology, PassageGrid, Square8Topology, SquareTopology, Topology,
+};
 
 /// Seeds every generator is checked with.
 const SEEDS: [u64; 4] = [1, 2, 42, 0xDEAD_BEEF];
@@ -20,6 +22,8 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
             assert!(hex.0.is_perfect(), "hex {width}x{height} seed {seed}");
             assert!(zeta.is_perfect(), "zeta {width}x{height} seed {seed}");
             assert_no_crossings(&zeta);
+            let upsilon = make(seed).generate(OctagonSquareTopology::new(width, height));
+            assert!(upsilon.is_perfect(), "upsilon {width}x{height} seed {seed}");
             assert_eq!(square.1.last(), Some(&CellStep::Complete));
             assert_eq!(
                 make(seed).generate(SquareTopology::new(width, height)),

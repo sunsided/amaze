@@ -208,3 +208,18 @@ fn crossing_diagonal_cannot_be_opened() {
     assert!(!grid.can_open_between(0, 3));
     assert!(grid.can_open_between(0, 1));
 }
+
+#[test]
+fn octagon_square_topology_is_symmetric_and_planar() {
+    assert_symmetric_with_shared_sides(&OctagonSquareTopology::new(4, 3));
+}
+
+#[test]
+fn octagon_square_counts_and_degrees() {
+    let topology = OctagonSquareTopology::new(4, 3);
+
+    assert_eq!(topology.cell_count(), 12 + 6);
+    assert!(topology.is_octagon(5));
+    assert_eq!(topology.neighbours(5).count(), 8);
+    assert_eq!(topology.neighbours(12).count(), 4);
+}
