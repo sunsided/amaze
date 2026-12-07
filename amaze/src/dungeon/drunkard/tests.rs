@@ -92,3 +92,12 @@ fn same_seed_gives_same_cave() {
     assert_eq!(tiles(8), tiles(8));
     assert_ne!(tiles(8), tiles(9));
 }
+
+#[test]
+fn a_huge_brush_stays_inside_the_map() {
+    let dungeon = DrunkardsWalk::new(1)
+        .with_brush(usize::MAX)
+        .generate(20, 12);
+
+    assert_eq!(dungeon.floor_count(), 18 * 10);
+}

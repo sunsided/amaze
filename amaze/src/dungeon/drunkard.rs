@@ -119,8 +119,9 @@ impl DrunkardsWalk {
         self
     }
 
-    /// Sets the share of the map to dig; values outside `0..=1` are clamped. Digging also
-    /// stops when the walkers make no progress for a long time.
+    /// Sets the share of the map's inner tiles that become floor, mirror images included;
+    /// values outside `0..=1` are clamped. Digging also stops when the walkers make no
+    /// progress for a long time.
     ///
     /// # Panics
     ///
@@ -224,8 +225,8 @@ impl DrunkardsWalk {
     /// new floors in `dug`.
     fn paint(&self, dungeon: &mut DungeonGrid, at: GridCoord2D, dug: &mut Vec<GridCoord2D>) {
         let (width, height) = (dungeon.width(), dungeon.height());
-        for y in at.y..at.y + self.brush {
-            for x in at.x..at.x + self.brush {
+        for y in at.y..at.y.saturating_add(self.brush).min(height) {
+            for x in at.x..at.x.saturating_add(self.brush).min(width) {
                 for (mx, my) in mirrors(self.symmetry, x, y, width, height) {
                     let coord = GridCoord2D::new(mx, my);
                     let inside = mx >= 1 && my >= 1 && mx + 1 < width && my + 1 < height;
