@@ -5,6 +5,7 @@
 //! tiles with optional metadata (exit markers, edge masks for rendering).
 
 pub mod autotile;
+mod bsp;
 mod dungeon_grid;
 mod dungeon_type;
 mod dyn_dungeon_grid;
@@ -15,6 +16,7 @@ pub mod rooms_and_mazes;
 pub mod solvers;
 mod tile_type;
 
+pub use bsp::BspDungeon;
 pub use dungeon_grid::DungeonGrid;
 pub use dungeon_type::DungeonType;
 pub use dyn_dungeon_grid::DynDungeonGrid;

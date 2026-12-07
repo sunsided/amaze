@@ -90,6 +90,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Rooms and Mazes
 `RoomsAndMazes` (Bob Nystrom, [Rooms and Mazes](https://journal.stuffwithstuff.com/2014/12/21/rooms-and-mazes/)): rooms scattered with a gap, a winding recursive-backtracker maze between them, doors chosen Kruskal-style plus a few extra for loops, then every dead end removed. Works in maze cells (`RoomMaze`, `sparsify`) and draws the result as tiles (`tiles_from_passages`: cells on odd coordinates, walls between, rooms without pillars). The exit is the floor farthest from the first room.
 
+### BSP
+`BspDungeon` ([RogueBasin](https://www.roguebasin.com/index.php/Basic_BSP_Dungeon_generation)): splits the map across its longer side until leaves reach the minimum size, places a room with a wall margin in every leaf, joins the two halves of every split with an L-shaped corridor between their closest rooms (bottom-up, so the whole map connects), then removes corridor stubs.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
