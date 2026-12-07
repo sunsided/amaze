@@ -358,9 +358,18 @@ fn flood_lake<V: DungeonGenerationVisitor>(
     };
 
     let blob = RoomShape::Cave.tiles(rng);
+    let centre_x = as_signed(blob.iter().map(|t| t.x).max().unwrap_or(0) / 2);
+    let centre_y = as_signed(blob.iter().map(|t| t.y).max().unwrap_or(0) / 2);
     let lake: Vec<GridCoord2D> = blob
         .iter()
-        .filter_map(|t| step(dungeon, anchor, (as_signed(t.x) - 4, as_signed(t.y) - 3), 1))
+        .filter_map(|t| {
+            step(
+                dungeon,
+                anchor,
+                (as_signed(t.x) - centre_x, as_signed(t.y) - centre_y),
+                1,
+            )
+        })
         .filter(|&coord| dungeon.get(coord) == Some(TileType::Floor))
         .collect();
     if lake.is_empty() || lake.len() * 10 > floors.len() {

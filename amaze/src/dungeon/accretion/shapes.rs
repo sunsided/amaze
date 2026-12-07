@@ -85,5 +85,16 @@ fn cave(rng: &mut StdRng) -> Vec<GridCoord2D> {
         return circle(2);
     }
 
+    to_origin(tiles)
+}
+
+/// Shifts `tiles` so their bounding box starts at `(0, 0)`.
+fn to_origin(tiles: Vec<GridCoord2D>) -> Vec<GridCoord2D> {
+    let min_x = tiles.iter().map(|t| t.x).min().unwrap_or(0);
+    let min_y = tiles.iter().map(|t| t.y).min().unwrap_or(0);
+
     tiles
+        .into_iter()
+        .map(|t| GridCoord2D::new(t.x - min_x, t.y - min_y))
+        .collect()
 }

@@ -13,7 +13,8 @@ fn shapes_are_non_empty_and_start_at_the_origin() {
         for shape in RoomShape::ALL {
             let tiles = shape.tiles(&mut rng);
             assert!(!tiles.is_empty());
-            assert!(tiles.iter().any(|t| t.x == 0) || shape == RoomShape::Cave);
+            assert_eq!(tiles.iter().map(|t| t.x).min(), Some(0), "{shape:?}");
+            assert_eq!(tiles.iter().map(|t| t.y).min(), Some(0), "{shape:?}");
         }
     }
 }
