@@ -114,7 +114,8 @@ impl VoronoiHive {
         self.generate_with(width, height, &mut ())
     }
 
-    /// Generates a hive and reports the floors row by row, the doors, walls, the exit and
+    /// Generates a hive and reports the cell floors row by row, then the doors (also as
+    /// [`PlaceFloor`](super::DungeonGenerationStep::PlaceFloor)), the walls, the exit and
     /// completion to `visitor`.
     pub fn generate_with<V: DungeonGenerationVisitor>(
         &self,
