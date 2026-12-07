@@ -495,7 +495,7 @@ fn townscaper_grid_is_all_clockwise_quads() {
         assert_eq!(grid.slot_count(cell), 4);
         assert!(
             doubled_area(&grid.cell_polygon(cell)) > 0.0,
-            "cell {cell} is clockwise"
+            "cell {cell} is not clockwise"
         );
     }
 }
@@ -529,4 +529,15 @@ fn mesh_links_faces_through_shared_edges() {
     assert_eq!(mesh.neighbour(1, 3), Some(0));
     assert_eq!(mesh.neighbour(0, 0), None);
     assert_symmetric_with_shared_sides(&mesh);
+}
+
+#[test]
+#[should_panic(expected = "repeats a vertex")]
+fn mesh_rejects_faces_with_repeated_vertices() {
+    let vertices = vec![
+        Point2::new(0.0, 0.0),
+        Point2::new(1.0, 0.0),
+        Point2::new(0.0, 1.0),
+    ];
+    let _ = MeshTopology::new(vertices, vec![vec![0, 1, 1, 2]]);
 }

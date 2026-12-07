@@ -163,12 +163,13 @@ fn subdivide(vertices: &mut Vec<Point2>, faces: &[Vec<usize>]) -> Vec<Vec<usize>
     quads
 }
 
-/// Returns the average of `points`.
+/// Returns the average of `points`, which must not be empty.
 fn centroid(points: impl Iterator<Item = Point2>) -> Point2 {
-    let (sum, count) = points.fold((Point2::default(), 0_u16), |(sum, count), p| {
+    let (sum, count) = points.fold((Point2::default(), 0_usize), |(sum, count), p| {
         (Point2::new(sum.x + p.x, sum.y + p.y), count + 1)
     });
-    let count = f32::from(count);
+    debug_assert!(count > 0, "centroid of no points");
+    let count = lattice(count);
 
     Point2::new(sum.x / count, sum.y / count)
 }

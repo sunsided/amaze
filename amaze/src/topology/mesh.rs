@@ -2,7 +2,7 @@
 
 mod townscaper;
 
-use super::{CellId, Point2, Topology};
+use super::{CellId, MAX_SLOTS, Point2, Topology};
 use std::collections::HashMap;
 
 /// A grid of arbitrary polygons: each face of a mesh is a cell, and two cells are
@@ -26,17 +26,21 @@ impl MeshTopology {
     ///
     /// # Panics
     ///
-    /// Panics when a face has fewer than three vertices, names a vertex that does not exist,
-    /// or two faces run along the same edge in the same direction (a non-manifold mesh or
-    /// inconsistent winding).
+    /// Panics when a face has fewer than three or more than [`MAX_SLOTS`] vertices, repeats a
+    /// vertex, names a vertex that does not exist, or two faces run along the same edge in
+    /// the same direction (a non-manifold mesh or inconsistent winding).
     #[must_use]
     pub fn new(vertices: Vec<Point2>, faces: Vec<Vec<usize>>) -> Self {
         let mut edges = HashMap::new();
         for (face, polygon) in faces.iter().enumerate() {
             assert!(
-                polygon.len() >= 3,
-                "face {face} has fewer than three vertices"
+                (3..=MAX_SLOTS).contains(&polygon.len()),
+                "face {face} must have 3 to {MAX_SLOTS} vertices"
             );
+            let mut sorted = polygon.clone();
+            sorted.sort_unstable();
+            sorted.dedup();
+            assert_eq!(sorted.len(), polygon.len(), "face {face} repeats a vertex");
             for (from, to) in polygon_edges(polygon) {
                 assert!(
                     from < vertices.len() && to < vertices.len(),
