@@ -3,7 +3,7 @@
 use super::*;
 use crate::generators::{MixedCell, NewestCell, OldestCell, RandomCell};
 use crate::topology::{
-    HexTopology, OctagonSquareTopology, PassageGrid, PolarTopology, Square8Topology,
+    CairoTopology, HexTopology, OctagonSquareTopology, PassageGrid, PolarTopology, Square8Topology,
     SquareTopology, Topology, TriangleTopology,
 };
 
@@ -39,6 +39,13 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
             );
             let theta = make(seed).generate(PolarTopology::new(height));
             assert!(theta.is_perfect(), "theta {height} rings seed {seed}");
+            // A lattice one square wide or high falls apart into pairs.
+            let (cairo_width, cairo_height) = (width.max(2), height.max(2));
+            let cairo = make(seed).generate(CairoTopology::new(cairo_width, cairo_height));
+            assert!(
+                cairo.is_perfect(),
+                "cairo {cairo_width}x{cairo_height} seed {seed}"
+            );
             assert_eq!(square.1.last(), Some(&CellStep::Complete));
             assert_eq!(
                 make(seed).generate(SquareTopology::new(width, height)),

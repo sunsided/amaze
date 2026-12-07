@@ -270,3 +270,44 @@ fn polar_single_cell_has_no_neighbours() {
     assert_eq!(topology.cell_count(), 1);
     assert_eq!(topology.neighbours(0).count(), 0);
 }
+
+#[test]
+fn cairo_topology_is_symmetric_and_planar() {
+    assert_symmetric_with_shared_sides(&CairoTopology::new(5, 4));
+}
+
+#[test]
+fn cairo_pentagons_are_equilateral_with_five_neighbours() {
+    let topology = CairoTopology::new(6, 6);
+    let first = topology.side(0, 0).expect("side");
+    let length = (first.1.x - first.0.x).hypot(first.1.y - first.0.y);
+
+    for cell in topology.cells() {
+        for slot in 0..5 {
+            let (a, b) = topology.side(cell, slot).expect("side");
+            assert!(((b.x - a.x).hypot(b.y - a.y) - length).abs() < EPSILON);
+        }
+    }
+
+    let interior = topology
+        .cells()
+        .filter(|&c| topology.neighbours(c).count() == 5);
+    assert!(interior.count() > 0);
+    assert_eq!(topology.cell_count(), 5 * 6 + 6 * 5);
+}
+
+#[test]
+fn cairo_lattices_of_two_or_more_squares_are_connected() {
+    for (width, height) in [(2, 2), (2, 7), (7, 2), (5, 5)] {
+        let mut grid = PassageGrid::new(CairoTopology::new(width, height));
+        for cell in grid.topology().cells() {
+            for slot in 0..5 {
+                if grid.topology().neighbour(cell, slot).is_some() {
+                    grid.set_slot(cell, slot, true);
+                }
+            }
+        }
+
+        assert!(grid.is_connected(), "{width}x{height}");
+    }
+}

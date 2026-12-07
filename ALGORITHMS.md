@@ -12,6 +12,7 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 - `OctagonSquareTopology`: truncated square tiling (Pullen's "upsilon" mazes); octagons with 8 neighbours alternate with 45°-rotated squares with 4.
 - `TriangleTopology`: equilateral triangles alternating up and down (Pullen's "delta" mazes), 3 neighbours each.
 - `PolarTopology`: concentric rings around a centre cell, subdivided to keep cells square-ish (Pullen's "theta" mazes, Buck ch. 7).
+- `CairoTopology`: Cairo pentagonal tiling, 5 neighbours per cell, one equilateral pentagon per interior edge of a square lattice.
 
 ## Maze Generators
 

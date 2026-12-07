@@ -18,6 +18,7 @@
 //!     S8[Square8Topology] --> T
 //!     D[TriangleTopology] --> T
 //!     PL[PolarTopology] --> T
+//!     C[CairoTopology] --> T
 //!     O[OctagonSquareTopology] --> T
 //!     P <-->|From| W4[Wall4Grid]
 //!     P <-->|From| W6[Wall6Grid]
@@ -40,6 +41,7 @@
 //! assert!(!grid.is_connected());
 //! ```
 
+mod cairo;
 mod hex;
 mod octagon_square;
 mod passage_grid;
@@ -48,6 +50,7 @@ mod square;
 mod square8;
 mod triangle;
 
+pub use cairo::CairoTopology;
 pub use hex::HexTopology;
 pub use octagon_square::OctagonSquareTopology;
 pub use passage_grid::PassageGrid;
