@@ -1,7 +1,7 @@
 //! Tests of tensor-field streets.
 
 use super::TensorStreets;
-use crate::city::{CityGrid, RoadClass};
+use crate::city::{CityGrid, CityTile, RoadClass};
 use crate::grid_coord_2d::GridCoord2D;
 use std::collections::{HashSet, VecDeque};
 
@@ -58,7 +58,7 @@ fn tighter_spacing_traces_more_streets() {
             .with_spacing(12.0, minor)
             .generate(96, 64)
             .iter()
-            .filter(|(_, t)| t.road().is_some())
+            .filter(|&(_, t)| t == CityTile::Road(RoadClass::Street))
             .count()
     };
 

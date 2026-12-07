@@ -2,6 +2,9 @@
 
 use crate::city::geometry::Point;
 
+/// Share of the summed weights below which the blended tensor counts as degenerate.
+const DEGENERATE: f64 = 0.05;
+
 /// One basis field: a preferred direction around a centre.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum Basis {
@@ -52,21 +55,27 @@ impl TensorField {
     }
 
     /// Returns the unit direction of the major (`minor == false`) or minor eigenvector at
-    /// `point`, or `None` where the bases cancel out.
+    /// `point`, or `None` near a degenerate point, where the bases (nearly) cancel out.
     pub(super) fn direction(&self, point: Point, minor: bool) -> Option<(f64, f64)> {
         // A symmetric traceless tensor is (cos 2θ, sin 2θ) scaled; summing them blends the
         // directions without caring about their sign.
-        let (a, b) = self.bases.iter().fold((0.0_f64, 0.0_f64), |(a, b), basis| {
-            let distance = basis.centre().distance(point) / self.reach;
-            let weight = (-distance * distance).exp();
-            let twice = 2.0 * basis.angle_at(point);
-            (
-                weight.mul_add(twice.cos(), a),
-                weight.mul_add(twice.sin(), b),
-            )
-        });
+        let (a, b, total) =
+            self.bases
+                .iter()
+                .fold((0.0_f64, 0.0_f64, 0.0_f64), |(a, b, total), basis| {
+                    let distance = basis.centre().distance(point) / self.reach;
+                    let weight = (-distance * distance).exp();
+                    let twice = 2.0 * basis.angle_at(point);
+                    (
+                        weight.mul_add(twice.cos(), a),
+                        weight.mul_add(twice.sin(), b),
+                        total + weight,
+                    )
+                });
 
-        if a.hypot(b) < 1e-9 {
+        // Near a degenerate point the blend cancels and its angle can jump by 90°; lines
+        // end there instead of kinking.
+        if a.hypot(b) <= DEGENERATE * total || total < 1e-12 {
             return None;
         }
 

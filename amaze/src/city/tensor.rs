@@ -122,9 +122,7 @@ impl TensorStreets {
                 rng.random_range(1.0..coordinate(height - 2)),
             );
             let line = tracer.trace(seed, family, spacing);
-            if line.len() >= 6 {
-                draw(&mut city, &line, family);
-            }
+            draw(&mut city, &line, family);
         }
 
         keep_largest_network(&mut city);
@@ -197,7 +195,8 @@ impl<'f> Tracer<'f> {
     }
 
     /// Traces a streamline of `family` through `seed` both ways and returns its points in
-    /// order, or nothing when the seed is too close to a line of its family.
+    /// order, claiming their tiles; returns nothing, and claims nothing, when the seed is too
+    /// close to a line of its family or the line is shorter than [`MIN_POINTS`].
     fn trace(&mut self, seed: Point, family: Family, spacing: f64) -> Vec<Point> {
         let id = self.next_id;
         self.next_id += 1;
@@ -218,7 +217,6 @@ impl<'f> Tracer<'f> {
                     break;
                 }
 
-                self.claim(next.0, family, id);
                 (at, heading) = (next.0, Some(next.1));
                 if backwards {
                     line.push_front(at)
@@ -228,7 +226,14 @@ impl<'f> Tracer<'f> {
             }
         }
 
-        self.claim(seed, family, id);
+        if line.len() < MIN_POINTS {
+            return Vec::new();
+        }
+
+        for &point in &line {
+            self.claim(point, family, id);
+        }
+
         line.into()
     }
 
@@ -285,7 +290,7 @@ impl<'f> Tracer<'f> {
             (centre.x.saturating_sub(reach)..=(centre.x + reach).min(self.width - 1))
                 .map(move |x| (x, y))
         })
-        .filter(|&(x, y)| Point::of_tile(GridCoord2D::new(x, y)).distance(point) < spacing)
+        .filter(|&(x, y)| Point::of_tile(GridCoord2D::new(x, y)).distance(point) <= spacing)
         .any(|(x, y)| owners[y * self.width + x].is_some_and(|owner| owner != id))
     }
 
@@ -296,6 +301,9 @@ impl<'f> Tracer<'f> {
         }
     }
 }
+
+/// Streamlines with fewer points are dropped as stubs.
+const MIN_POINTS: usize = 6;
 
 /// Rasterises `line` as 4-connected road of `family`'s class; arterials win over streets.
 fn draw(city: &mut CityGrid, line: &[Point], family: Family) {
