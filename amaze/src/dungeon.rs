@@ -18,6 +18,7 @@ pub mod room_corridor;
 pub mod rooms_and_mazes;
 #[cfg(all(feature = "representations", feature = "solvers"))]
 pub mod solvers;
+mod spelunky;
 mod tile_type;
 pub mod tinykeep;
 pub mod tunnelers;
@@ -37,6 +38,7 @@ pub use room_corridor::{RoomCorridorGenerator, RoomTag};
 pub use rooms_and_mazes::RoomsAndMazes;
 #[cfg(all(feature = "representations", feature = "solvers"))]
 pub use solvers::{solve_astar, solve_bfs};
+pub use spelunky::TemplateLevel;
 pub use tile_type::TileType;
 pub use tinykeep::TinyKeep;
 pub use tunnelers::Tunnelers;

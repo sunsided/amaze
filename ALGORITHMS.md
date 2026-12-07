@@ -108,6 +108,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Cyclic dungeons
 `CyclicDungeon` (after [Boris the Brave on Unexplored](https://www.boristhebrave.com/2021/04/10/dungeon-generation-in-unexplored/) and Joris Dormans' mission graphs): a mission graph grows on a grid of macro cells, starting from one cycle through the entrance. Rewrite rules extend a cycle with a detour, add a locked shortcut beside a detour, or hang a dead-end room off a room. The goal room is attached behind a lock far from the entrance, and each key is placed in a room reachable with the keys of lower-numbered locks only, so the puzzle is always solvable. Each macro cell then gets a room and each link a corridor whose door lies on the cell boundary, the one tile where it crosses. The result, `CyclicLayout`, carries the rooms, the locked doors and the key rooms.
 
+### Template-path levels
+`TemplateLevel` (after Derek Yu's Spelunky, as explained by [Darius Kazemi](http://tinysubversions.com/spelunkyGen/)): a grid of 10 × 8 rooms (4 × 4 by default) and a solution path that starts in the top row, runs left or right, and drops a row with chance 1/5 or at the edge until it leaves the bottom row. Each room gets an ASCII template whose exit markers cover the sides it needs; rooms off the path open random sides. Random chunks turn solid only where the room stays connected, and floors the entrance cannot reach are removed.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
