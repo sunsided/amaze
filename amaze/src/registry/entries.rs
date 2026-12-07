@@ -701,7 +701,7 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "overlapping-wfc",
         name: "Overlapping WFC",
-        description: "Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 64 × 64.",
+        description: "Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 128 × 128.",
         category: Category::Dungeon,
         default_size: (40, 24),
         params: &[
@@ -709,7 +709,7 @@ pub(super) static ALL: &[Generator] = &[
             int("pattern", "Pattern size", 2, 4, 3),
         ],
         build: |s, _| {
-            let s = &capped(s, 64);
+            let s = &capped(s, 128);
             let (width, height) = (s.width, s.height);
             let sample = [samples::DUNGEON, samples::CAVE][pick(s, 0)];
             let rows = OverlappingModel::learn(sample, uint(s, 1))

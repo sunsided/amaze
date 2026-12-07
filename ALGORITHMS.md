@@ -72,7 +72,7 @@ those rows.
 | Cyclic dungeon | `cyclic-dungeon` | Dungeon or cave | Rooms on cycles grown by rewrite rules, with locked shortcuts and the goal behind a lock. |
 | Template level | `template-level` | Dungeon or cave | A path of 10 × 8 template rooms from top to bottom row, Spelunky style. |
 | Automaton maze | `automaton-maze` | Dungeon or cave | Life-like rules grow maze walls from random noise, then the fewest walls that join every region are removed. |
-| Overlapping WFC | `overlapping-wfc` | Dungeon or cave | Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 64 × 64. |
+| Overlapping WFC | `overlapping-wfc` | Dungeon or cave | Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 128 × 128. |
 | Rewrite rules | `rewrite-rules` | Dungeon or cave | MarkovJunior-style pattern rules rewrite rock into a maze or a blob until none applies; at most 64 × 64. |
 | Chiseled path | `chiseled-path` | Dungeon or cave | Closes random cells while the corners stay joined, leaving one path that never touches itself; at most 64 × 64. |
 | Block city | `block-city` | City | Splits the map into blocks along roads, widest first, into a grid city. |
@@ -329,7 +329,7 @@ City generators build a `city::CityGrid` of square tiles (`CityTile`: empty grou
 
 ## Constraint-based generation
 
-None of these needs a cargo feature. The registry runs each on a fixed preset: `block-synthesis` solves the road tileset `wfc::samples::roads` (single-run `Wfc` is library only: it keeps a snapshot of every domain per choice, so its time grows faster than quadratically with the map), `overlapping-wfc` the dungeon and cave samples, `rewrite-rules` the programs in `rewrite::examples`, `chiseled-path` a path between opposite corners and `sketch-path` the sketch `chisel::WINDING`. The evolved WFC entry also wraps `OverlappingModel` (see [Evolutionary search](#evolutionary-search)).
+None of these needs a cargo feature. The registry runs each on a fixed preset: `block-synthesis` solves the road tileset `wfc::samples::roads` (single-run `Wfc` is library only), `overlapping-wfc` the dungeon and cave samples, `rewrite-rules` the programs in `rewrite::examples`, `chiseled-path` a path between opposite corners and `sketch-path` the sketch `chisel::WINDING`. The evolved WFC entry also wraps `OverlappingModel` (see [Evolutionary search](#evolutionary-search)).
 
 ### Wave Function Collapse
 
@@ -337,7 +337,7 @@ None of these needs a cargo feature. The registry runs each on a fixed preset: `
 
 ### Overlapping Wave Function Collapse
 
-`wfc::OverlappingModel` (square) learns every N × N window of an ASCII sample (periodic, with up to eight rotations and reflections) as a pattern weighted by its count; two patterns may neighbour when they agree on their overlap. Generation collapses pattern positions by lowest entropy and propagates bans with support counts (AC-4), restarting with the next seed on a contradiction. Every N × N window of the output is a learned pattern. `wfc::samples` ships dungeon, cave and city samples.
+`wfc::OverlappingModel` (square) learns every N × N window of an ASCII sample (periodic, with up to eight rotations and reflections) as a pattern weighted by its count; two patterns may neighbour when they agree on their overlap. Generation collapses pattern positions by lowest entropy and propagates bans with support counts (AC-4). A contradiction undoes the latest choice and bans its pattern there; failures that keep coming back undo twice as many choices each time, and a run that spends its backtrack budget restarts with the next seed. Every N × N window of the output is a learned pattern. `wfc::samples` ships dungeon, cave and city samples.
 
 ### Block-wise model synthesis
 
