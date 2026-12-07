@@ -23,7 +23,8 @@ pub struct Scenario {
     /// Goal tile as `(x, y)`.
     pub goal: (usize, usize),
     /// Length of a shortest 8-connected path that never cuts a blocked corner, with
-    /// straight steps costing 1 and diagonal steps √2.
+    /// straight steps costing 1 and diagonal steps √2, rounded to the eight decimals a
+    /// `.scen` file keeps, so written scenarios read back equal.
     pub optimal: f64,
 }
 
@@ -139,7 +140,7 @@ impl MovingAiMap {
             height: self.height,
             start: (start % self.width, start / self.width),
             goal: (goal % self.width, goal / self.width),
-            optimal,
+            optimal: (optimal * 1e8).round() / 1e8,
         }
     }
 
