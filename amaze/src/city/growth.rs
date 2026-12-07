@@ -4,12 +4,10 @@
 #[cfg(test)]
 mod tests;
 
-mod geometry;
-
+use super::geometry::{Point, Segment, coordinate};
 use super::{CityGrid, CityTile, RoadClass};
 use crate::grid_coord_2d::line4;
 use crate::noise::Noise;
-use geometry::{Point, Segment, coordinate};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use std::cmp::Reverse;

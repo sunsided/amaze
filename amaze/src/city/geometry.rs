@@ -1,4 +1,4 @@
-//! Plane geometry for road segments.
+//! Plane geometry for road segments and streamlines.
 
 use crate::grid_coord_2d::GridCoord2D;
 

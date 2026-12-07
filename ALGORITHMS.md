@@ -147,6 +147,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Agent-based road growth
 `city::RoadGrowth` simplifies [Parish & Müller 2001](https://doi.org/10.1145/383259.383292): a priority queue holds proposed segments by delay. Local constraints drop segments that leave the map, cut them at the first crossing (moved onto the crossed road's raster so the two connect) or snap them onto a nearby road end. Accepted, unconstrained segments propose more by global goals: highways follow the densest of a few headings and branch rarely; streets branch off sideways and continue while a Perlin population density, falling off from the centre, is high enough. Streets wait in the queue, so highways grow first. The segments are rasterised as 4-connected lines, with the wider class winning where roads overlap.
 
+### Tensor-field streets
+`city::TensorStreets` after [Chen et al. 2008](https://www.sci.utah.edu/~chengu/street_sig08/street_project.htm): grid and radial basis fields at random places are blended into one tensor field, each weighted by a Gaussian of the distance to its centre. RK4 streamlines along the major eigenvector become arterials, along the minor eigenvector streets. A streamline stops at the map's edge, where the field vanishes, or within the separation distance of another line of its family. Grids give parallel blocks, radial centres spokes and rings, and the blend bends one into the other. Dangling pieces outside the largest network are removed.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

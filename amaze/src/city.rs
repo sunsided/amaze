@@ -6,13 +6,16 @@ mod tests;
 
 mod blocks;
 mod cycles;
+mod geometry;
 mod graph;
 mod growth;
+mod tensor;
 
 pub use blocks::BlockCity;
 pub use cycles::LightCycles;
 pub use graph::{RoadEdge, RoadGraph};
 pub use growth::RoadGrowth;
+pub use tensor::TensorStreets;
 
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use std::fmt::Write as _;
