@@ -60,10 +60,9 @@ fn roads_are_connected_and_ranked() {
     let classes: HashSet<RoadClass> = roads.iter().map(|&(_, class)| class).collect();
 
     assert_eq!(
-        reach(roads[0].0, 80, 60, |c| city
-            .get(c)
-            .and_then(CityTile::road)
-            .is_some()),
+        reach(roads.first().expect("the city has roads").0, 80, 60, |c| {
+            city.get(c).and_then(CityTile::road).is_some()
+        }),
         roads.len()
     );
     assert_eq!(classes.len(), 3);
@@ -122,7 +121,8 @@ fn roads_stay_connected_along_a_diagonal_shore() {
             roads.iter().all(|c| !blocked[c.y * 60 + c.x]),
             "seed {seed}"
         );
-        assert_eq!(reach(roads[0], 60, 60, road), roads.len(), "seed {seed}");
+        let first = *roads.first().expect("the shore city has roads");
+        assert_eq!(reach(first, 60, 60, road), roads.len(), "seed {seed}");
     }
 }
 

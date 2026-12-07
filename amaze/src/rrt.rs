@@ -260,7 +260,9 @@ impl<F: Fn(&Point) -> bool> ValidityChecker<Euclidean<2>> for Recorder<F> {
     }
 
     fn check_motion(&self, _: &Euclidean<2>, from: &Point, to: &Point) -> Validity {
-        if !samples(*from, *to, 0.25).all(|point| (self.free)(&point)) {
+        let open = |tile: GridCoord2D| (self.free)(&centre_of(tile));
+        if !samples(*from, *to, 0.25).all(|point| (self.free)(&point)) || squeezes(*from, *to, open)
+        {
             return Validity::Invalid;
         }
 
@@ -287,6 +289,26 @@ fn samples(a: Point, b: Point, spacing: f64) -> impl Iterator<Item = Point> {
     })
 }
 
+/// Returns whether the segment from `a` to `b` steps diagonally between two blocked
+/// corner tiles, where no 4-connected line of open tiles can follow it.
+fn squeezes(a: Point, b: Point, open: impl Fn(GridCoord2D) -> bool) -> bool {
+    let tiles: Vec<GridCoord2D> = samples(a, b, 0.25).map(tile_of).collect();
+
+    tiles.windows(2).any(|step| {
+        let (before, here) = (step[0], step[1]);
+        before.x != here.x
+            && before.y != here.y
+            && !open(GridCoord2D::new(here.x, before.y))
+            && !open(GridCoord2D::new(before.x, here.y))
+    })
+}
+
+/// Returns the centre of `tile` as a point.
+#[expect(clippy::cast_precision_loss, reason = "map sizes are far below 2^52")]
+fn centre_of(tile: GridCoord2D) -> Point {
+    [tile.x as f64 + 0.5, tile.y as f64 + 0.5]
+}
+
 /// Returns the tiles within `radius` of the segment from `a` to `b` that lie on the map,
 /// always including a 4-connected line of tiles along it, so thin branches stay
 /// connected. On a diagonal step the corner tile is the open one of the two, by `open`.
@@ -304,8 +326,8 @@ fn stamp(
         let here = tile_of([x, y]);
         if let Some(before) = previous.filter(|b| b.x != here.x && b.y != here.y) {
             // A diagonal step: add a corner tile so the line stays 4-connected. The tree
-            // only grows through free space, so when one corner is blocked the other is
-            // open, unless the segment squeezes between two blocked corners.
+            // rejects motions that squeeze between two blocked corners, so when one
+            // corner is blocked the other is open.
             let corner = GridCoord2D::new(here.x, before.y);
             tiles.push(if open(corner) {
                 corner
