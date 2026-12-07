@@ -383,8 +383,25 @@ impl MyApp {
         app.seed_input = link.settings.seed.to_string();
         app.settings = link.settings;
         app.reveal_choice = true;
+        // The default map drawn above was never the user's: undo must not lead back to it.
+        app.history = History::default();
         crate::regenerate(&mut app);
 
         app
+    }
+}
+
+/// Tests of opening the app.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Opening a link starts a fresh history: undo does not jump to the default map.
+    #[test]
+    fn a_link_opens_without_undo() {
+        let app = MyApp::from_link(&egui::Context::default(), Some("#g=bsp-dungeon&seed=9"));
+
+        assert_eq!(app.settings.seed, 9);
+        assert!(!app.history.can_undo());
     }
 }
