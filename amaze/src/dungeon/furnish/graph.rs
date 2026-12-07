@@ -1,5 +1,6 @@
 //! The floor tiles of a dungeon as a graph: breadth-first distances and articulation points.
 
+use crate::chokepoints::Chokepoints;
 use crate::dungeon::{DungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use std::collections::{HashMap, VecDeque};
@@ -73,52 +74,8 @@ impl FloorGraph {
     }
 
     /// Returns which tiles are articulation points (chokepoints): removing one splits the
-    /// floor apart. Iterative Tarjan, so large caves do not overflow the stack.
+    /// floor apart.
     pub fn articulation_points(&self) -> Vec<bool> {
-        let n = self.tiles.len();
-        let (mut order, mut low) = (vec![usize::MAX; n], vec![0; n]);
-        let mut cut = vec![false; n];
-        let mut time = 0;
-        for root in 0..n {
-            if order[root] != usize::MAX {
-                continue;
-            }
-
-            order[root] = time;
-            low[root] = time;
-            time += 1;
-            let mut root_children = 0;
-            let mut stack = vec![(root, usize::MAX, 0)];
-            while let Some(&mut (tile, parent, ref mut next)) = stack.last_mut() {
-                if let Some(&child) = self.neighbours[tile].get(*next) {
-                    *next += 1;
-                    if order[child] == usize::MAX {
-                        order[child] = time;
-                        low[child] = time;
-                        time += 1;
-                        stack.push((child, tile, 0));
-                    } else if child != parent {
-                        low[tile] = low[tile].min(order[child]);
-                    }
-                    continue;
-                }
-
-                stack.pop();
-                if parent == usize::MAX {
-                    continue;
-                }
-
-                low[parent] = low[parent].min(low[tile]);
-                if parent == root {
-                    root_children += 1;
-                } else if low[tile] >= order[parent] {
-                    cut[parent] = true;
-                }
-            }
-
-            cut[root] = root_children > 1;
-        }
-
-        cut
+        Chokepoints::of(&self.neighbours).articulation
     }
 }

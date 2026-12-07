@@ -183,6 +183,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Texture metrics
 `stats::Texture` measures a maze on any topology with [Pullen](https://www.astrolog.org/labyrnth/algrithm.htm)'s texture ratios: dead-end ratio, branching (cells with three or more passages), river (mean length of corridor runs of two-passage cells), horizontal/vertical bias (from the cells' centres), solution ratio and turns per step along the solution. By default the solution runs between the two farthest cells, from `PassageGrid::diameter`.
 
+### Chokepoints
+`chokepoints::Chokepoints::of(adjacency)` finds articulation points and bridges with an iterative Tarjan search: no recursion, so large maps are safe, and parallel links count as two. `PassageGrid::chokepoints` and `DungeonGrid::floor_chokepoints` apply it to mazes on any topology and to dungeon floors. Articulation points suit doors, locks and ambushes. Keeping lakes and decorations off them keeps a map connected. The dungeon furnisher uses the same search for its lock placement.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
