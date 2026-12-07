@@ -13,10 +13,10 @@ use crate::theme::TITLE;
 pub(crate) fn browser(app: &mut MyApp, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         ui.heading("Generators");
-        ui.with_layout(
-            egui::Layout::right_to_left(egui::Align::Center),
-            theme_switch,
-        );
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            theme_switch(ui);
+            source_link(ui);
+        });
     });
     ui.add(
         egui::TextEdit::singleline(&mut app.search)
@@ -413,6 +413,16 @@ pub(crate) fn fit_view(app: &mut MyApp) {
     {
         app.hex_start_cell = None;
         app.hex_end_cell = None;
+    }
+}
+
+/// Address of the source repository, which the demo links back to.
+const REPOSITORY: &str = "https://github.com/sunsided/amaze";
+
+/// Draws a button that opens the source repository in a new tab.
+fn source_link(ui: &mut egui::Ui) {
+    if icons::button(ui, icons::GITHUB_LOGO, "Source code on GitHub").clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(REPOSITORY));
     }
 }
 
