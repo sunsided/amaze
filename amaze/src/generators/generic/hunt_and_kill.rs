@@ -79,7 +79,7 @@ impl Hunt {
             cell,
             &mut self.rng,
             &mut self.buffer,
-            |n| !visited[n],
+            |slot, n| !visited[n] && grid.can_open(cell, slot),
         )?;
 
         self.connect(grid, cell, next, visitor);
@@ -108,7 +108,7 @@ impl Hunt {
                 cell,
                 &mut self.rng,
                 &mut self.buffer,
-                |n| visited[n],
+                |slot, n| visited[n] && grid.can_open(cell, slot),
             );
 
             if let Some(anchor) = anchor {

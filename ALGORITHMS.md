@@ -2,7 +2,19 @@
 
 This document summarizes generation and solving algorithms shipped in `amaze`.
 
+## Grid Topologies
+
+Generic generators work on any `Topology` (cells with numbered neighbour slots) and carve into a `PassageGrid`:
+
+- `SquareTopology`: 4-connected squares; converts to and from `Wall4Grid`.
+- `HexTopology`: 6-connected pointy-top hexagons in axial coordinates; converts to and from `Wall6Grid`.
+- `Square8Topology`: 8-connected squares with diagonal passages (Pullen's "zeta" mazes). Two diagonals through the same corner never both open (`Topology::crossing`).
+
 ## Maze Generators
+
+Generic, any topology (`MazeGenerator`): `RecursiveBacktracker`, `GrowingTree<S>`, `Kruskal`, `Prim`, `Wilson`, `AldousBroder`, `HuntAndKill`. On grids with crossing diagonals, Wilson and Aldous-Broder are no longer exactly uniform.
+
+Grid-specific types (the generic ones above delegate for the `*4`/`*6` variants):
 
 - `RecursiveBacktracker4`: depth-first style, long corridors.
 - `GrowingTree4<S>`: configurable frontier selector (`NewestCell`, `OldestCell`, `RandomCell`, `MixedCell`).

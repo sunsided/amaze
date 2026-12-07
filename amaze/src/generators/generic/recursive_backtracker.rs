@@ -32,10 +32,13 @@ impl MazeGenerator for RecursiveBacktracker {
         visitor.on_step(CellStep::Visit { cell: current });
 
         loop {
-            let next =
-                random_neighbour_where(grid.topology(), current, &mut rng, &mut buffer, |n| {
-                    !visited[n]
-                });
+            let next = random_neighbour_where(
+                grid.topology(),
+                current,
+                &mut rng,
+                &mut buffer,
+                |slot, n| !visited[n] && grid.can_open(current, slot),
+            );
 
             if let Some(next) = next {
                 path.push(current);

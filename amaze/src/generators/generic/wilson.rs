@@ -1,6 +1,6 @@
 //! Wilson's algorithm (loop-erased random walks) on any topology.
 
-use super::neighbours::random_neighbour;
+use super::neighbours::random_neighbour_where;
 use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
 use crate::topology::{CellId, PassageGrid, Topology};
 use rand::RngExt;
@@ -30,16 +30,18 @@ impl MazeGenerator for Wilson {
         in_maze[root] = true;
         visitor.on_step(CellStep::Visit { cell: root });
 
-        for start in grid.topology().cells() {
-            if in_maze[start] {
-                continue;
-            }
+        // Crossing diagonals can cut a walk short, so sweep until no cell can be added.
+        let mut progress = true;
+        while progress {
+            progress = false;
+            for start in grid.topology().cells() {
+                if in_maze[start] || !walk_until_maze(grid, start, &in_maze, &mut next, &mut rng) {
+                    continue;
+                }
 
-            if !walk_until_maze(grid.topology(), start, &in_maze, &mut next, &mut rng) {
-                continue;
+                add_walk(grid, start, &mut in_maze, &next, visitor);
+                progress = true;
             }
-
-            add_walk(grid, start, &mut in_maze, &next, visitor);
         }
     }
 
@@ -53,11 +55,12 @@ impl MazeGenerator for Wilson {
 }
 
 /// Random-walks from `start` until reaching the maze, recording in `next` the exit taken
-/// from each cell last time it was left, which erases loops implicitly.
+/// from each cell last time it was left, which erases loops implicitly. The walk only uses
+/// passages that would not cross an open one.
 ///
-/// Returns `false` when `start` has no neighbours and cannot reach the maze.
+/// Returns `false` when `start` has no usable neighbours and cannot reach the maze.
 fn walk_until_maze<T: Topology>(
-    topology: &T,
+    grid: &PassageGrid<T>,
     start: CellId,
     in_maze: &[bool],
     next: &mut [CellId],
@@ -67,7 +70,11 @@ fn walk_until_maze<T: Topology>(
     let mut cell = start;
 
     while !in_maze[cell] {
-        let Some(step) = random_neighbour(topology, cell, rng, &mut buffer) else {
+        let from = cell;
+        let step = random_neighbour_where(grid.topology(), cell, rng, &mut buffer, |slot, _| {
+            grid.can_open(from, slot)
+        });
+        let Some(step) = step else {
             return false;
         };
         next[cell] = step;
@@ -78,6 +85,10 @@ fn walk_until_maze<T: Topology>(
 }
 
 /// Adds the loop-erased walk from `start`, following `next`, to the maze.
+///
+/// The path is added from its maze end backwards, so every added cell stays connected to the
+/// maze. When a step would cross a passage this walk opened before, the remaining cells near
+/// `start` stay outside the maze and are picked up by a later walk.
 fn add_walk<T: Topology, V: CellVisitor>(
     grid: &mut PassageGrid<T>,
     start: CellId,
@@ -85,17 +96,23 @@ fn add_walk<T: Topology, V: CellVisitor>(
     next: &[CellId],
     visitor: &mut V,
 ) {
-    let mut cell = start;
+    let mut path = vec![start];
+    while !in_maze[path[path.len() - 1]] {
+        path.push(next[path[path.len() - 1]]);
+    }
 
-    while !in_maze[cell] {
-        let step = next[cell];
+    for pair in path.windows(2).rev() {
+        let (cell, step) = (pair[0], pair[1]);
+        if !grid.can_open_between(cell, step) {
+            return;
+        }
+
         in_maze[cell] = true;
         visitor.on_step(CellStep::Visit { cell });
-        grid.open_passage(cell, step);
+        grid.open_passage(step, cell);
         visitor.on_step(CellStep::Carve {
-            from: cell,
-            to: step,
+            from: step,
+            to: cell,
         });
-        cell = step;
     }
 }

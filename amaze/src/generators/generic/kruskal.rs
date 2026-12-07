@@ -23,7 +23,7 @@ impl MazeGenerator for Kruskal {
         edges.shuffle(&mut rng);
 
         for (a, b) in edges {
-            if regions.union(a, b) {
+            if grid.can_open_between(a, b) && regions.union(a, b) {
                 grid.open_passage(a, b);
                 visitor.on_step(CellStep::Carve { from: a, to: b });
             }
