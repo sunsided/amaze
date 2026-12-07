@@ -34,8 +34,10 @@ pub struct PolarTopology {
 }
 
 impl PolarTopology {
-    /// Creates a grid of `rings` rings, counting the centre cell as ring 0. A value of `0`
-    /// gives a grid with just the centre cell.
+    /// Creates a grid of `rings` rings, counting the centre cell as ring 0.
+    ///
+    /// The centre cell always exists, so `0` and `1` both give a grid with just the centre
+    /// cell.
     #[must_use]
     pub fn new(rings: usize) -> Self {
         let mut counts = vec![1];
