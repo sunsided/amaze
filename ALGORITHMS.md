@@ -114,6 +114,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Prefabs
 `Prefab` and `decorate` (after [Josh Ge's map prefabs](https://www.gridsagegames.com/blog/2017/01/map-prefabs-in-depth/)): hand-made ASCII pieces (`#` wall, `.` floor, `~` water, `?` or space a wildcard) are stamped into a finished dungeon in any of their up to eight rotations and mirror images. A prefab fits where every non-wildcard tile lands on floor other than the exit; a stamp that would split the floor apart is undone, so the dungeon stays connected.
 
+### Furnishing
+`Furnisher` (the content step of [Green, Khalifa et al., *Two-step Constructive Approaches for Dungeon Generation*](https://arxiv.org/abs/1906.04660)): places entities in any finished layout. Start and goal are the ends of a longest shortest walk (double breadth-first sweep). Locks go on chokepoints that separate start from goal (articulation points on the main walk that no loop bypasses), spread evenly, and each key lies as far from the start as possible in the part reachable with the earlier keys, so the dungeon can always be completed. Rewards fill the dead ends farthest from the main walk; enemies go to random tiles away from the start and from each other.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

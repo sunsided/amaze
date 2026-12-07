@@ -27,6 +27,11 @@ pub enum DungeonGenerationStep {
     PlaceWater { coord: GridCoord2D },
     /// Exit position was set
     SetExit { coord: GridCoord2D },
+    /// An entity was placed by a furnishing pass
+    PlaceEntity {
+        coord: GridCoord2D,
+        entity: crate::dungeon::Entity,
+    },
     /// Generation complete
     Complete,
 }

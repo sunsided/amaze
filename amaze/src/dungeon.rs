@@ -12,6 +12,7 @@ mod cyclic;
 mod dungeon_grid;
 mod dungeon_type;
 mod dyn_dungeon_grid;
+mod furnish;
 pub mod generators;
 pub mod grid_dungeon;
 mod prefab;
@@ -30,6 +31,7 @@ pub use cyclic::{CyclicDungeon, CyclicLayout, LockedDoor};
 pub use dungeon_grid::DungeonGrid;
 pub use dungeon_type::DungeonType;
 pub use dyn_dungeon_grid::DynDungeonGrid;
+pub use furnish::{Entity, Furnisher, Placement};
 pub use generators::{
     DungeonGenerationStep, DungeonGenerationSteps, DungeonGenerationVisitor, DungeonGenerator,
     DungeonWalkGenerator, VecDungeonGenerationVisitor,
