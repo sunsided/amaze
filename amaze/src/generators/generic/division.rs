@@ -5,6 +5,7 @@
 //! is divided again until it is a single cell or small enough to stay a room. Joining pieces
 //! with a spanning tree, not just one gap, keeps the result perfect on every topology.
 
+use super::forest::join_leftovers;
 use super::{CellStep, CellVisitor};
 use crate::generators::helpers::union_find::UnionFind;
 use crate::topology::{CellId, PassageGrid, Point2, Topology};
@@ -95,42 +96,6 @@ pub(super) fn divide<T: Topology, V: CellVisitor>(
     }
 
     join_leftovers(grid, rng, visitor);
-}
-
-/// Joins whatever the division left apart, with random permitted passages that do not close
-/// a loop.
-///
-/// A piece can hang together only through links that never open, such as a weave tunnel on
-/// a grid one cell wide, so its inside stays split; this pass repairs that. It changes
-/// nothing when the division already built a tree per component.
-fn join_leftovers<T: Topology, V: CellVisitor>(
-    grid: &mut PassageGrid<T>,
-    rng: &mut StdRng,
-    visitor: &mut V,
-) {
-    let topology = grid.topology();
-    let mut joined = UnionFind::new(topology.cell_count());
-    let mut closed = Vec::new();
-    for cell in topology.cells() {
-        for (slot, neighbour) in topology.neighbour_slots(cell) {
-            if grid.is_open(cell, slot) {
-                joined.union(cell, neighbour);
-            } else if cell < neighbour {
-                closed.push((cell, slot, neighbour));
-            }
-        }
-    }
-
-    closed.shuffle(rng);
-    for (cell, slot, neighbour) in closed {
-        if grid.can_open(cell, slot) && joined.union(cell, neighbour) {
-            grid.set_slot(cell, slot, true);
-            visitor.on_step(CellStep::Carve {
-                from: cell,
-                to: neighbour,
-            });
-        }
-    }
 }
 
 /// Bookkeeping of a division run.

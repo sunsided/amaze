@@ -41,7 +41,7 @@ pub use eller4::Eller4;
 pub use generic::{
     AldousBroder, BlobbyDivision, CellStep, CellVisitor, GrowingTree, Houston, HuntAndKill,
     Kruskal, LiveOriginShift, MazeGenerator, OriginShift, Prim, RecursiveBacktracker,
-    RecursiveDivision, Shift, Wilson,
+    RecursiveDivision, ReverseAldousBroder, Shift, Wilson,
 };
 pub use growing_tree4::GrowingTree4;
 pub use houston4::Houston4;

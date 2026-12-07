@@ -366,3 +366,54 @@ fn live_origin_shift_on_an_empty_grid_does_nothing() {
 
     assert_eq!(maze.shift(), None);
 }
+
+#[test]
+fn reverse_aldous_broder_is_perfect() {
+    assert_generates_perfect_mazes(ReverseAldousBroder::new);
+    assert_generates_spanning_forests(ReverseAldousBroder::new);
+    assert_carves_match_grid(&ReverseAldousBroder::new(3));
+}
+
+/// Asserts that `make` samples the 192 spanning trees of a 3x3 grid uniformly: every tree
+/// appears, and each count stays within six standard deviations of the mean.
+fn assert_uniform_on_3x3<G: MazeGenerator>(make: impl Fn(u64) -> G) {
+    const TREES: usize = 192;
+    const PER_TREE: usize = 100;
+
+    let mut counts = std::collections::HashMap::new();
+    for seed in 1..=(TREES * PER_TREE) as u64 {
+        let grid = make(seed).generate(SquareTopology::new(3, 3));
+        let key: Vec<bool> = (0..9)
+            .flat_map(|cell| (0..4).map(move |slot| (cell, slot)))
+            .map(|(c, s)| grid.is_open(c, s))
+            .collect();
+        *counts.entry(key).or_insert(0_usize) += 1;
+    }
+
+    assert_eq!(counts.len(), TREES, "every spanning tree appears");
+    for &count in counts.values() {
+        assert!(
+            (40..=160).contains(&count),
+            "count {count} is far from {PER_TREE}"
+        );
+    }
+}
+
+#[test]
+fn reverse_aldous_broder_is_uniform() {
+    assert_uniform_on_3x3(ReverseAldousBroder::new);
+}
+
+#[test]
+fn wilson_and_aldous_broder_are_uniform() {
+    assert_uniform_on_3x3(Wilson::new);
+    assert_uniform_on_3x3(AldousBroder::new);
+    assert_uniform_on_3x3(Houston::new);
+}
+
+#[test]
+#[should_panic(expected = "every spanning tree appears")]
+fn uniformity_check_rejects_a_biased_generator() {
+    // Depth-first trees from a fixed start cannot reach every spanning tree.
+    assert_uniform_on_3x3(RecursiveBacktracker::new);
+}

@@ -27,6 +27,7 @@ mod origin_shift;
 mod prim;
 mod recursive_backtracker;
 mod recursive_division;
+mod reverse_aldous_broder;
 mod wilson;
 
 pub use aldous_broder::AldousBroder;
@@ -39,6 +40,7 @@ pub use origin_shift::{LiveOriginShift, OriginShift, Shift};
 pub use prim::Prim;
 pub use recursive_backtracker::RecursiveBacktracker;
 pub use recursive_division::RecursiveDivision;
+pub use reverse_aldous_broder::ReverseAldousBroder;
 pub use wilson::Wilson;
 
 use crate::topology::{CellId, PassageGrid, Topology};
