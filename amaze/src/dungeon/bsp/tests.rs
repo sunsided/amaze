@@ -51,22 +51,44 @@ fn floors_are_sealed_and_corridors_have_no_stubs() {
         let floors = dungeon
             .neighbour_mask4(coord, |t| t == Some(TileType::Floor))
             .count_ones();
-        assert!(floors >= 1);
-        assert_ne!(dungeon.neighbour_mask8(coord, |t| t.is_none()), 0xFF);
+        assert!(floors >= 2, "stub at {coord:?}");
+        assert_eq!(
+            dungeon.neighbour_mask8(coord, |t| t.is_none_or(|t| t == TileType::Empty)),
+            0,
+            "unsealed floor at {coord:?}"
+        );
     }
 }
 
 #[test]
 fn same_seed_gives_same_dungeon() {
     let tiles = |seed| {
-        let mut floors: Vec<_> = BspDungeon::new(seed)
-            .generate(40, 30)
-            .floor_iter()
-            .collect();
+        let dungeon = BspDungeon::new(seed).generate(40, 30);
+        let mut floors: Vec<_> = dungeon.floor_iter().collect();
         floors.sort_unstable_by_key(|c| (c.y, c.x));
-        floors
+        (floors, dungeon.exit())
     };
 
     assert_eq!(tiles(6), tiles(6));
     assert_ne!(tiles(6), tiles(7));
+}
+
+#[test]
+fn replaying_the_steps_rebuilds_the_floors() {
+    let mut steps = Vec::new();
+    let dungeon = BspDungeon::new(5).generate_with(60, 40, &mut steps);
+    let mut floors = std::collections::HashSet::new();
+    for step in &steps {
+        match *step {
+            crate::dungeon::DungeonGenerationStep::PlaceRoom { rect } => {
+                floors.extend(rect.coords())
+            }
+            crate::dungeon::DungeonGenerationStep::PlaceFloor { coord } => {
+                floors.insert(coord);
+            }
+            _ => {}
+        }
+    }
+
+    assert_eq!(floors, dungeon.floor_iter().collect());
 }

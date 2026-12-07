@@ -83,8 +83,12 @@ impl BspDungeon {
         self.generate_with(width, height, &mut ())
     }
 
-    /// Generates a dungeon and reports its rooms, corridor segments, walls, exit and
-    /// completion to `visitor`.
+    /// Generates a dungeon and reports its rooms, then the corridor floors that survive
+    /// dead-end removal (flooding out from the first room), walls, exit and completion to
+    /// `visitor`; replaying the steps rebuilds the returned grid.
+    ///
+    /// A map too small to split (both inner sides below twice the smallest leaf) holds one
+    /// room in its only leaf, and a square leaf gives the same room for every seed.
     pub fn generate_with<V: DungeonGenerationVisitor>(
         &self,
         width: usize,
@@ -99,17 +103,12 @@ impl BspDungeon {
             self.partition(area, &mut rng, &mut layout);
         }
 
-        for &rect in &layout.rooms {
+        for &rect in layout.rooms.iter().chain(&layout.corridors) {
             fill(&mut dungeon, rect);
-            visitor.on_step(&DungeonGenerationStep::PlaceRoom { rect });
-        }
-
-        for &rect in &layout.corridors {
-            fill(&mut dungeon, rect);
-            visitor.on_step(&DungeonGenerationStep::PlaceCorridor { rect });
         }
 
         remove_dead_ends(&mut dungeon, &layout.rooms);
+        report_floors(&dungeon, &layout.rooms, visitor);
         finish(&mut dungeon, &layout.rooms, visitor);
 
         dungeon
@@ -295,4 +294,26 @@ fn finish<V: DungeonGenerationVisitor>(
     }
 
     visitor.on_step(&DungeonGenerationStep::Complete);
+}
+
+/// Reports every room, then the corridor floors outside rooms in flood order from the first
+/// room.
+fn report_floors<V: DungeonGenerationVisitor>(
+    dungeon: &DungeonGrid,
+    rooms: &[GridRect],
+    visitor: &mut V,
+) {
+    for &rect in rooms {
+        visitor.on_step(&DungeonGenerationStep::PlaceRoom { rect });
+    }
+
+    let order = rooms
+        .first()
+        .map(|&room| flood(dungeon, centre(room)))
+        .unwrap_or_default();
+    for coord in order {
+        if !rooms.iter().any(|room| room.contains(coord)) {
+            visitor.on_step(&DungeonGenerationStep::PlaceFloor { coord });
+        }
+    }
 }
