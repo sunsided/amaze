@@ -93,6 +93,13 @@ pub(crate) fn inspector(app: &mut MyApp, ui: &mut egui::Ui) {
         ui.add_space(12.0);
         actions(app, ui);
         ui.add_space(12.0);
+        if let Some((notice, until)) = &app.notice
+            && now < *until
+        {
+            ui.add_space(8.0);
+            ui.label(egui::RichText::new(notice).small());
+        }
+
         let hint = if app.mode == Mode::City {
             "Drag to pan, scroll or pinch to zoom."
         } else {
@@ -258,6 +265,8 @@ fn actions(app: &mut MyApp, ui: &mut egui::Ui) {
             crate::timeline::start(app);
         }
 
+        export_menu(app, ui);
+
         if ui
             .button(format!("{} Copy link", icons::LINK))
             .on_hover_text("Copy a link that opens this map with these settings")
@@ -275,6 +284,30 @@ fn actions(app: &mut MyApp, ui: &mut egui::Ui) {
             fit_view(app);
         }
     });
+}
+
+/// Draws the Export menu, one entry per format, and the result of the last export.
+fn export_menu(app: &mut MyApp, ui: &mut egui::Ui) {
+    let response = ui.menu_button(format!("{} Export", icons::DOWNLOAD), |ui| {
+        for format in crate::export::Format::ALL {
+            let reason = format.unavailable(app);
+            let item = ui
+                .add_enabled(reason.is_none(), egui::Button::new(format.label()))
+                .on_hover_text(format.hint())
+                .on_disabled_hover_text(reason.unwrap_or_default());
+            if item.clicked() {
+                let now = ui.input(|i| i.time);
+                app.notice = Some((
+                    crate::export::export(app, format, ui.ctx().theme()),
+                    now + 4.0,
+                ));
+                ui.close();
+            }
+        }
+    });
+    response
+        .response
+        .on_hover_text("Save the map as an image, drawing or data");
 }
 
 /// Fits the map to the canvas on the next frame and clears the picked cells.

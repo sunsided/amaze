@@ -188,7 +188,11 @@ dependencies = [
  "eframe",
  "egui",
  "getrandom 0.4.2",
+ "js-sys",
+ "png",
  "rand",
+ "serde_json",
+ "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
 ]

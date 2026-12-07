@@ -145,6 +145,20 @@ pub(crate) fn progress(painter: &egui::Painter, app: &crate::MyApp) {
     }
 }
 
+/// Returns the map on the canvas as the image its renderer draws when zoomed out: a texel
+/// per tile, or per maze cell, wall and corner. Hex mazes have none.
+pub(crate) fn map_image(app: &crate::MyApp) -> Option<ColorImage> {
+    use crate::state::Mode;
+
+    match app.mode {
+        #[cfg(feature = "generators-hex")]
+        Mode::Maze if app.choice.is_hex() => None,
+        Mode::Maze => Some(maze::draw_blocks(&app.maze.lock().unwrap())),
+        Mode::Dungeon => Some(dungeon::draw_tiles(&app.dungeon.lock().unwrap())),
+        Mode::City => Some(city::draw_tiles(&app.city)),
+    }
+}
+
 /// Makes `clicked` the start when none is picked or both are, and the goal otherwise.
 pub(crate) fn pick<T>(start: &mut Option<T>, goal: &mut Option<T>, clicked: T) {
     if start.is_none() || goal.is_some() {

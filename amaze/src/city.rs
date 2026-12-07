@@ -32,6 +32,7 @@ use std::fmt::Write as _;
 
 /// The class of a road tile, from widest and fastest to narrowest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum RoadClass {
     /// A multi-lane highway.
     Highway,
@@ -45,6 +46,7 @@ pub enum RoadClass {
 
 /// One tile of a [`CityGrid`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum CityTile {
     /// Nothing yet.
     #[default]
@@ -146,6 +148,7 @@ pub(crate) const SLOTS: usize = 4;
 /// assert_eq!(city.road_graph().edges.len(), 4);
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct CityGrid {
     /// Width in tiles.
     width: usize,

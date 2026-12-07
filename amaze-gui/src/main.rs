@@ -6,6 +6,7 @@
 mod analysis;
 mod app;
 mod camera;
+mod export;
 mod generate;
 mod icons;
 mod link;

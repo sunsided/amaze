@@ -78,7 +78,7 @@ pub(crate) fn render_dungeon(painter: &Painter, response: &Response, app: &mut M
 }
 
 /// Draws the dungeon with one texel per tile.
-fn draw_tiles(dungeon: &DungeonGrid) -> ColorImage {
+pub(super) fn draw_tiles(dungeon: &DungeonGrid) -> ColorImage {
     let (width, height) = (dungeon.width(), dungeon.height());
     let pixels = (0..height)
         .flat_map(|y| (0..width).map(move |x| GridCoord2D::new(x, y)))

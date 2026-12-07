@@ -15,13 +15,19 @@ all-generators = ["amaze/evolve", "amaze/circuit"]
 generators-hex= ["amaze/generators-hex"]
 
 [dependencies]
-amaze.workspace = true
+amaze = { workspace = true, features = ["moving-ai", "serde"] }
 eframe.workspace = true
 egui.workspace = true
+## PNG export; the version eframe already pulls in
+png = "0.18"
 rand.workspace = true
+serde_json.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4", features = ["wasm_js"] }
 wasm-bindgen-futures = "0.4"
 ## Same version as eframe's; adds the history API for the shareable link in the address bar
-web-sys = { version = "0.3", features = ["History"] }
+## Blob, Url and the anchor element download exported maps
+web-sys = { version = "0.3", features = ["Blob", "BlobPropertyBag", "Document", "HtmlAnchorElement", "History", "Url", "Window"] }
+js-sys = "0.3"
+wasm-bindgen = "0.2"
