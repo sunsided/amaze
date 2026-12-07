@@ -96,6 +96,7 @@ impl<'m> Wave<'m> {
                 let (total, weighted_log) = weights.fold((0.0, 0.0), |(sum, log), w: f64| {
                     (sum + w, w.mul_add(w.ln(), log))
                 });
+                // ln(Σw) − Σ(w ln w)/Σw equals −Σ p ln p for p = w/Σw.
                 (
                     total.ln() - weighted_log / total + rng.random_range(0.0..1e-6),
                     p,

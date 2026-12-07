@@ -1,6 +1,6 @@
 //! Small ASCII samples for the [`OverlappingModel`](super::OverlappingModel).
 
-/// Rooms joined by corridors: `#` wall, `.` floor.
+/// Four rooms joined by doorways in their dividing walls: `#` wall, `.` floor.
 pub const DUNGEON: &str = "\
 ##########
 #....#...#

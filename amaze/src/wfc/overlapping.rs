@@ -147,7 +147,9 @@ impl OverlappingModel {
     }
 
     /// Generates `height` rows of `width` characters; outputs smaller than a pattern are
-    /// grown to its size.
+    /// grown to its size. The wave keeps 17 bytes per position and pattern, so memory grows
+    /// with `width × height × pattern_count()`: about 170 MB for 1000 × 1000 cells and 10
+    /// patterns.
     ///
     /// # Errors
     ///
