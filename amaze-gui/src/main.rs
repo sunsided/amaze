@@ -3,6 +3,7 @@
 //! Natively, the first argument may be a link fragment copied from the app, such as
 //! `'#g=bsp&seed=7&w=80&h=50'`, to open that map.
 
+mod analysis;
 mod app;
 mod camera;
 mod generate;

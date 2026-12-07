@@ -11,6 +11,7 @@ mod dungeon;
 mod hex;
 mod maze;
 mod minimap;
+mod overlay;
 
 use std::ops::Range;
 
@@ -24,6 +25,7 @@ pub(crate) use dungeon::render_dungeon;
 pub(crate) use hex::{hex_extent, render_hex_maze};
 pub(crate) use maze::render_maze;
 pub(crate) use minimap::{Thumbnail, minimap};
+pub(crate) use overlay::{AnalysisCache, Overlays, overlays};
 
 /// Returns the columns and rows of a `width × height` grid of unit cells that the camera
 /// shows, clamped to the grid.
