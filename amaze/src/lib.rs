@@ -93,6 +93,8 @@ pub mod labyrinth;
 pub mod moving_ai;
 pub mod noise;
 pub mod path;
+#[cfg(feature = "heuristic-search")]
+pub mod planning;
 pub mod postprocess;
 pub mod registry;
 #[cfg(feature = "representations")]

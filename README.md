@@ -24,6 +24,7 @@ or run it locally with `cargo run -p amaze-gui` (native) or `task web:serve` (we
 - **GUI**: Interactive visualization with pan/zoom, pathfinding overlay, and mode switching
 - **CLI**: Command-line generation with ASCII and image output
 - **Animation**: Progressive rendering support for both mazes and dungeons
+- **Search**: A*, bidirectional Dijkstra and an LRTA* real-time agent that learns an unknown maze, on any topology, via [`heuristic-search`](https://sunsided.github.io/planning-and-search/crates/heuristic-search/) (`heuristic-search` feature; see `cargo run -p amaze --example real_time_agent --features heuristic-search`)
 - **Benchmarks**: Moving AI `.map` and `.scen` export and import (`moving-ai` feature), so any generated map can serve as a pathfinding or MAPF benchmark
 
 ## Example Usage

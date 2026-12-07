@@ -93,6 +93,8 @@ serde = ["dep:serde"]
 circuit = ["dep:connector-routing"]
 ## Moving AI `.map` and `.scen` benchmark export and import
 moving-ai = []
+## A*, bidirectional and real-time (LRTA*) search on any topology via `heuristic-search`
+heuristic-search = ["dep:heuristic-search"]
 
 [dependencies]
 rand.workspace = true
@@ -100,6 +102,7 @@ serde = { workspace = true, optional = true }
 petgraph = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 connector-routing = { version = "0.1.1", optional = true }
+heuristic-search = { version = "0.4.0", optional = true }
 
 [dev-dependencies]
 indoc.workspace = true
@@ -117,3 +120,7 @@ required-features = ["solvers"]
 [[bench]]
 name = "stats"
 harness = false
+
+[[example]]
+name = "real_time_agent"
+required-features = ["heuristic-search"]

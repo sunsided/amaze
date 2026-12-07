@@ -160,6 +160,7 @@ version = "0.4.1"
 dependencies = [
  "connector-routing",
  "criterion",
+ "heuristic-search 0.4.0",
  "indoc",
  "petgraph",
  "rand",
@@ -821,7 +822,7 @@ version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f7505e0c877da55512ee763d8a8ff2e9ca3ae8214667c57b84330abc283901a4"
 dependencies = [
- "heuristic-search",
+ "heuristic-search 0.2.2",
 ]
 
 [[package]]
@@ -1649,6 +1650,16 @@ name = "heuristic-search"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "52575304073dcffbd9df884b704d95d65dc5f8efc4abc8b235d424c86ff21260"
+dependencies = [
+ "hashbrown 0.17.0",
+ "search-core",
+]
+
+[[package]]
+name = "heuristic-search"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a6fa2843e32bdc67c7602184e5b3cc736b269831ab1046b2f9f28e5d4ef2f188"
 dependencies = [
  "hashbrown 0.17.0",
  "search-core",
