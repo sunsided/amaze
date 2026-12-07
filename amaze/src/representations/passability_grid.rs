@@ -1,3 +1,4 @@
+use crate::city::CityGrid;
 use crate::dungeon::DungeonGrid;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
 use crate::wall4_grid::Wall4Grid;
@@ -194,9 +195,57 @@ impl From<&DungeonGrid> for PassabilityGrid {
     }
 }
 
+impl From<&CityGrid> for PassabilityGrid {
+    /// Converts a city tile for tile: roads, sidewalks, parks and plazas are passable
+    /// ([`crate::city::CityTile::is_walkable`]), buildings, water and walls are not. The
+    /// entrance is the first walkable tile in row-major order and the exit the last; both
+    /// are `(0, 0)` in a city without walkable tiles.
+    fn from(city: &CityGrid) -> Self {
+        let (width, height) = (city.width(), city.height());
+        let cells: Vec<bool> = (0..width * height)
+            .map(|i| {
+                city.get(GridCoord2D::new(i % width, i / width))
+                    .is_some_and(|tile| tile.is_walkable())
+            })
+            .collect();
+        let at = |i: usize| (i % width, i / width);
+        let entrance = cells.iter().position(|&open| open).map_or((0, 0), at);
+        let exit = cells.iter().rposition(|&open| open).map_or((0, 0), at);
+
+        Self {
+            width,
+            height,
+            cells,
+            entrance,
+            exit,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A city converts tile for tile: roads and sidewalks are passable, empty ground is
+    /// not, and the entrance and exit are the first and last walkable tiles.
+    #[test]
+    fn city_walkable_tiles_are_passable() {
+        use crate::city::{CityTile, RoadClass};
+
+        let mut city = CityGrid::new(3, 2);
+        city.set(GridCoord2D::new(1, 0), CityTile::Road(RoadClass::Street));
+        city.set(GridCoord2D::new(2, 1), CityTile::Sidewalk);
+        let grid = PassabilityGrid::from(&city);
+
+        assert_eq!(
+            (0..6)
+                .map(|i| grid.is_passable(i % 3, i / 3))
+                .collect::<Vec<_>>(),
+            [false, true, false, false, false, true]
+        );
+        assert_eq!(grid.entrance_position(), (1, 0));
+        assert_eq!(grid.exit_position(), (2, 1));
+    }
     use crate::direction4::Direction4;
     use crate::generators::RecursiveBacktracker4;
 
