@@ -6,20 +6,58 @@ use std::ops::{Index, IndexMut};
 pub type Wall6 = Direction6;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(try_from = "RawWall6Grid")
+)]
 pub struct Wall6Grid {
     width: usize,
     height: usize,
     walls: Vec<Wall6>,
 }
 
+/// A [`Wall6Grid`] as read by serde, before its wall count is checked.
+#[cfg(feature = "serde")]
+#[derive(serde::Deserialize)]
+struct RawWall6Grid {
+    /// The width in cells.
+    width: usize,
+    /// The height in cells.
+    height: usize,
+    /// The walls of each cell, row by row.
+    walls: Vec<Wall6>,
+}
+
+#[cfg(feature = "serde")]
+impl TryFrom<RawWall6Grid> for Wall6Grid {
+    type Error = &'static str;
+
+    fn try_from(raw: RawWall6Grid) -> Result<Self, Self::Error> {
+        Self::from_walls(raw.width, raw.height, raw.walls)
+            .ok_or("the wall count does not match width × height")
+    }
+}
+
 impl Wall6Grid {
     pub fn new(width: usize, height: usize) -> Self {
+        let cells = width.checked_mul(height).expect("the grid size overflows");
         Self {
             width,
             height,
-            walls: vec![Wall6::ALL; width * height],
+            walls: vec![Wall6::ALL; cells],
         }
+    }
+
+    /// Builds a grid from its walls, row by row, or `None` when there are not
+    /// `width × height` of them.
+    #[cfg(any(feature = "serde", feature = "binary-format", feature = "json-format"))]
+    pub(crate) fn from_walls(width: usize, height: usize, walls: Vec<Wall6>) -> Option<Self> {
+        (width.checked_mul(height) == Some(walls.len())).then_some(Self {
+            width,
+            height,
+            walls,
+        })
     }
 
     pub fn get(&self, coord: HexCoord) -> Option<&Wall6> {

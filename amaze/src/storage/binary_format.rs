@@ -1,13 +1,12 @@
-use crate::direction4::Direction4;
-use crate::direction6::Direction6;
+use super::cells::{WallCells, decode_cells};
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;
-use std::io::{self, Write};
+use std::io;
 
 const MAGIC: [u8; 4] = *b"AMZE";
 const VERSION: u8 = 1;
-const TYPE_SQUARE: u8 = 0;
-const TYPE_HEX: u8 = 1;
+/// The magic bytes, the version, the maze type and the two `u16` sides.
+const HEADER_LEN: usize = 10;
 
 #[derive(Debug)]
 pub enum BinaryError {
@@ -51,114 +50,73 @@ pub trait FromBinary: Sized {
 
 impl ToBinary for Wall4Grid {
     fn to_binary(&self) -> Result<Vec<u8>, BinaryError> {
-        let mut buf = Vec::with_capacity(8 + self.width() * self.height());
-        buf.write_all(&MAGIC)?;
-        buf.write_all(&[VERSION, TYPE_SQUARE])?;
-        buf.write_all(&(self.width() as u16).to_le_bytes())?;
-        buf.write_all(&(self.height() as u16).to_le_bytes())?;
-        for cell in self.coords() {
-            buf.push(*self[cell]);
-        }
-        Ok(buf)
+        encode(self)
     }
 }
 
 impl FromBinary for Wall4Grid {
     fn from_binary(data: &[u8]) -> Result<Self, BinaryError> {
-        if data.len() < 8 {
-            return Err(BinaryError::InvalidHeader("data too short".into()));
-        }
-        if data[0..4] != MAGIC {
-            return Err(BinaryError::InvalidHeader("invalid magic bytes".into()));
-        }
-        if data[4] != VERSION {
-            return Err(BinaryError::InvalidHeader(format!(
-                "unsupported version {}",
-                data[4]
-            )));
-        }
-        if data[5] != TYPE_SQUARE {
-            return Err(BinaryError::InvalidHeader("not a square maze".into()));
-        }
-
-        let width = u16::from_le_bytes([data[6], data[7]]) as usize;
-        let height = u16::from_le_bytes([data[8], data[9]]) as usize;
-        let expected = 10 + width * height;
-        if data.len() < expected {
-            return Err(BinaryError::InvalidData(format!(
-                "expected {expected} bytes, got {}",
-                data.len()
-            )));
-        }
-
-        let mut grid = Wall4Grid::new(width, height);
-        for (i, cell) in grid.coords().collect::<Vec<_>>().into_iter().enumerate() {
-            let byte = data[10 + i];
-            if byte & !0b00001111 != 0 {
-                return Err(BinaryError::InvalidData(format!(
-                    "invalid wall byte 0b{byte:08b}"
-                )));
-            }
-            grid[cell] = Direction4::from_bits(byte);
-        }
-        Ok(grid)
+        decode(data)
     }
 }
 
 impl ToBinary for Wall6Grid {
     fn to_binary(&self) -> Result<Vec<u8>, BinaryError> {
-        let mut buf = Vec::with_capacity(8 + self.width() * self.height());
-        buf.write_all(&MAGIC)?;
-        buf.write_all(&[VERSION, TYPE_HEX])?;
-        buf.write_all(&(self.width() as u16).to_le_bytes())?;
-        buf.write_all(&(self.height() as u16).to_le_bytes())?;
-        for cell in self.coords() {
-            buf.push(*self[cell]);
-        }
-        Ok(buf)
+        encode(self)
     }
 }
 
 impl FromBinary for Wall6Grid {
     fn from_binary(data: &[u8]) -> Result<Self, BinaryError> {
-        if data.len() < 8 {
-            return Err(BinaryError::InvalidHeader("data too short".into()));
-        }
-        if data[0..4] != MAGIC {
-            return Err(BinaryError::InvalidHeader("invalid magic bytes".into()));
-        }
-        if data[4] != VERSION {
-            return Err(BinaryError::InvalidHeader(format!(
-                "unsupported version {}",
-                data[4]
-            )));
-        }
-        if data[5] != TYPE_HEX {
-            return Err(BinaryError::InvalidHeader("not a hex maze".into()));
-        }
-
-        let width = u16::from_le_bytes([data[6], data[7]]) as usize;
-        let height = u16::from_le_bytes([data[8], data[9]]) as usize;
-        let expected = 10 + width * height;
-        if data.len() < expected {
-            return Err(BinaryError::InvalidData(format!(
-                "expected {expected} bytes, got {}",
-                data.len()
-            )));
-        }
-
-        let mut grid = Wall6Grid::new(width, height);
-        for (i, cell) in grid.coords().collect::<Vec<_>>().into_iter().enumerate() {
-            let byte = data[10 + i];
-            if byte & !0b00111111 != 0 {
-                return Err(BinaryError::InvalidData(format!(
-                    "invalid wall byte 0b{byte:08b}"
-                )));
-            }
-            grid[cell] = Direction6::from_bits(byte);
-        }
-        Ok(grid)
+        decode(data)
     }
+}
+
+/// Writes the header and the wall bytes of `grid`; each side must fit in a `u16`.
+fn encode<T: WallCells>(grid: &T) -> Result<Vec<u8>, BinaryError> {
+    let side = |cells: usize| {
+        u16::try_from(cells).map_err(|_| {
+            BinaryError::InvalidData(format!("a side of {cells} cells does not fit in 16 bits"))
+        })
+    };
+    let (width, height) = grid.size();
+    let (width, height) = (side(width)?, side(height)?);
+
+    let cells = grid.cells();
+    let mut buf = Vec::with_capacity(HEADER_LEN + cells.len());
+    buf.extend_from_slice(&MAGIC);
+    buf.extend_from_slice(&[VERSION, T::CODE]);
+    buf.extend_from_slice(&width.to_le_bytes());
+    buf.extend_from_slice(&height.to_le_bytes());
+    buf.extend_from_slice(&cells);
+    Ok(buf)
+}
+
+/// Reads a grid of type `T`, refusing a wrong header or anything but one byte per cell.
+fn decode<T: WallCells>(data: &[u8]) -> Result<T, BinaryError> {
+    let Some((header, cells)) = data.split_first_chunk::<HEADER_LEN>() else {
+        return Err(BinaryError::InvalidHeader("data too short".into()));
+    };
+    if header[0..4] != MAGIC {
+        return Err(BinaryError::InvalidHeader("invalid magic bytes".into()));
+    }
+    if header[4] != VERSION {
+        return Err(BinaryError::InvalidHeader(format!(
+            "unsupported version {}",
+            header[4]
+        )));
+    }
+    if header[5] != T::CODE {
+        return Err(BinaryError::InvalidHeader(format!(
+            "not a {} maze",
+            T::NAME
+        )));
+    }
+
+    let width = u16::from_le_bytes([header[6], header[7]]);
+    let height = u16::from_le_bytes([header[8], header[9]]);
+    decode_cells(width.into(), height.into(), cells)
+        .map_err(|e| BinaryError::InvalidData(e.to_string()))
 }
 
 #[cfg(test)]
@@ -188,6 +146,25 @@ mod tests {
     #[test]
     fn too_short_returns_error() {
         assert!(Wall4Grid::from_binary(b"AMZE").is_err());
+    }
+
+    #[test]
+    fn header_without_height_returns_error() {
+        assert!(Wall4Grid::from_binary(b"AMZE\x01\x00\x05\x00").is_err());
+        assert!(Wall6Grid::from_binary(b"AMZE\x01\x01\x05\x00\x01").is_err());
+    }
+
+    #[test]
+    fn trailing_bytes_return_error() {
+        let mut bytes = Wall4Grid::new(2, 2).to_binary().unwrap();
+        bytes.push(0);
+        assert!(Wall4Grid::from_binary(&bytes).is_err());
+    }
+
+    #[test]
+    fn side_beyond_u16_is_refused_on_save() {
+        let grid = Wall4Grid::new(usize::from(u16::MAX) + 2, 1);
+        assert!(matches!(grid.to_binary(), Err(BinaryError::InvalidData(_))));
     }
 
     #[test]
