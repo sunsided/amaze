@@ -128,6 +128,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Cathedral
 `Cathedral` (after [Boris the Brave on Diablo 1](https://www.boristhebrave.com/2019/07/14/dungeon-generation-in-diablo-1/)): a central room, or with a coin flip a spine of three rooms joined by a three-tile hall, then rooms bud off every room's sides, each generation on the other axis, kept where they fit behind a one-tile wall with a door in its middle. Composable `FixUp` passes reshape the result: `Pillars` raises pillar grids in large rooms, `FillNooks` smooths notches in walls; both keep every floor reachable.
 
+### Evolutionary level repair
+`evolve::LevelRepair` (feature `evolve`): a genetic algorithm after Bhaumik et al. (arXiv 2506.19359) evolves which tiles to flip between floor and rock so the floor becomes one region with the fewest edits. It starts from both deterministic repairs (tunnel through the fewest walls; keep the largest region), mutates by growing, shrinking or dropping flips, and ends with a pass that undoes every unneeded flip. Because it may fill a small pocket instead of digging to it, it ties or beats tunnelling.
+
 ### Mission elites
 `evolve::MissionExplorer` (feature `evolve`): MAP-Elites over lock-and-key dungeons, after Viana, Pereira and Toledo (arXiv 2202.09301). A genome of reals in 0..1 grows a tree of rooms on macro cells; each room may get a locked door whose key lies in an earlier room, so every dungeon can be completed. The archive spreads dungeons along two of rooms, locks per room and linearity (share of rooms on the way to the goal), keeping per cell the one closest to a target room count, and lays them out like the cyclic dungeon.
 
