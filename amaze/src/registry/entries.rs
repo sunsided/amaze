@@ -75,9 +75,9 @@ pub(super) static ALL: &[Generator] = &[
     maze(
         "fast-forward-aldous-broder",
         "Fast-forward Aldous-Broder",
-        "Aldous-Broder that jumps straight to the next new cell once its walk dawdles; at most 128 × 128.",
+        "Aldous-Broder that jumps straight to the next new cell once its walk dawdles; at most 64 × 64.",
         |s, t| {
-            let s = &capped(s, 128);
+            let s = &capped(s, 64);
             braided(
                 s,
                 FastForwardAldousBroder::new(s.seed).generate_with(square(s), t),

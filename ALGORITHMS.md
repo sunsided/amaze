@@ -36,7 +36,7 @@ those rows.
 | Wilson | `wilson` | Maze | A uniform spanning tree from loop-erased random walks. |
 | Aldous-Broder | `aldous-broder` | Maze | A uniform spanning tree from one random walk. |
 | Reverse Aldous-Broder | `reverse-aldous-broder` | Maze | A uniform spanning tree that finishes faster than Aldous-Broder. |
-| Fast-forward Aldous-Broder | `fast-forward-aldous-broder` | Maze | Aldous-Broder that jumps straight to the next new cell once its walk dawdles; at most 128 × 128. |
+| Fast-forward Aldous-Broder | `fast-forward-aldous-broder` | Maze | Aldous-Broder that jumps straight to the next new cell once its walk dawdles; at most 64 × 64. |
 | Houston | `houston` | Maze | Aldous-Broder until a third is visited, then Wilson. |
 | Kruskal | `kruskal` | Maze | Joins random walls between separate regions; many short dead ends. |
 | Prim | `prim` | Maze | Grows from one cell through random frontier cells; radial texture; at most 128 × 128 with a direction bias. |
