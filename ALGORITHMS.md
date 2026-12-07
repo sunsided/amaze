@@ -117,6 +117,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Furnishing
 `Furnisher` (the content step of [Green, Khalifa et al., *Two-step Constructive Approaches for Dungeon Generation*](https://arxiv.org/abs/1906.04660)): places entities in any finished layout. Start and goal are the ends of a longest shortest walk (double breadth-first sweep). Locks go on chokepoints that separate start from goal (articulation points on the main walk that no loop bypasses), spread evenly, and each key lies as far from the start as possible in the part reachable with the earlier keys, so the dungeon can always be completed. Rewards fill the dead ends farthest from the main walk; enemies go to random tiles away from the start and from each other.
 
+### Cathedral
+`Cathedral` (after [Boris the Brave on Diablo 1](https://www.boristhebrave.com/2019/07/14/dungeon-generation-in-diablo-1/)): a central room, or with a coin flip a spine of three rooms joined by a three-tile hall, then rooms bud off every room's sides, each generation on the other axis, kept where they fit behind a one-tile wall with a door in its middle. Composable `FixUp` passes reshape the result: `Pillars` raises pillar grids in large rooms, `FillNooks` smooths notches in walls; both keep every floor reachable.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
