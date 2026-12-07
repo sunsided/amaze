@@ -1,6 +1,10 @@
 # A maze and dungeon generator
 
+[![web demo](https://github.com/sunsided/amaze/actions/workflows/pages.yml/badge.svg)](https://sunsided.github.io/amaze/)
+
 A playground for maze and procedural dungeon generation.
+Try it in the browser at **[sunsided.github.io/amaze](https://sunsided.github.io/amaze/)**,
+or run it locally with `cargo run -p amaze-gui` (native) or `task web:serve` (web).
 
 ### Maze Mode
 
