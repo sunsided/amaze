@@ -26,7 +26,7 @@ pub struct RoadElite {
     /// every road can close without cutting anyone off.
     pub redundancy: f64,
     /// Mean ratio of road distance to straight grid distance between destination pairs,
-    /// at least 1, or more than [`UNREACHED`] when some are cut off.
+    /// at least 1, or more than 10 when some are cut off.
     pub detour: f64,
 }
 
@@ -45,7 +45,7 @@ impl RoadElite {
 /// roads are built. Roads that only lead to dead ends away from a destination are pruned
 /// before scoring. The archive spreads networks along length and redundancy, and keeps
 /// per cell the one with the shortest detours between random destinations; a network
-/// that leaves a destination unreached costs [`UNREACHED`] per destination.
+/// that leaves a destination unreached costs 10 per destination.
 ///
 /// Needs the `evolve` feature.
 ///

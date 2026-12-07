@@ -107,7 +107,7 @@ crowds = ["dep:mapf-search"]
 ## MAP-Elites over generator settings via `evolutionary-planning`; with `crowds`, also
 ## by how hard maps are for multi-agent pathfinding
 evolve = ["dep:evolutionary-planning"]
-## Cave and road networks grown as RRT and RRT* trees via `sampling-planning`
+## Cave and road networks grown as RRT trees via `sampling-planning`
 rrt = ["dep:sampling-planning"]
 
 [dependencies]

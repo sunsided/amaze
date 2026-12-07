@@ -22,7 +22,7 @@
 //!   towns on a [`city::CityGrid`].
 //! - **Pathfinding solvers**: BFS, DFS, A\*, and dead-end filling,
 //!   all implementing the shared [`preamble::MazeSolver`] trait.
-//! - **Renderers**: Unicode box-drawing characters and PGM images,
+//! - **Renderers**: Unicode box-drawing characters, PGM images and SVG drawings,
 //!   plus statistics via [`preamble::MazeStats`].
 //! - **Graph representations**: adjacency lists, edge lists, passability
 //!   grids (with hex variants), and optional `petgraph` integration.
@@ -56,7 +56,10 @@
 //! | `generators` | All 4-connected grid maze generation algorithms |
 //! | `generators-hex` | All hexagonal (6-connected) maze generation algorithms |
 //! | `solvers` | All maze solving algorithms (BFS, DFS, A\*, dead-end filling) |
-//! | `renderers` | All rendering backends (Unicode + PGM) |
+//! | `renderers` | All rendering backends (Unicode, PGM and SVG) |
+//! | `unicode-renderer` | Unicode box-drawing renderer |
+//! | `pgm-renderer` | PGM image renderer |
+//! | `svg-renderer` | SVG drawings of mazes on any topology and of tile maps |
 //! | `representations` | Standard 4-connected graph representations |
 //! | `hex-representations` | Hexagonal maze representations |
 //! | `dungeon-representations` | Dungeon/cave representations |
@@ -65,6 +68,14 @@
 //! | `file-io` | File I/O combining binary and JSON formats |
 //! | `petgraph` | `petgraph` integration for graph operations |
 //! | `serde` | Serde serialization support |
+//! | `moving-ai` | Moving AI `.map` and `.scen` benchmark export and import |
+//! | `circuit` | Circuit-board trace networks routed with `connector-routing` (Rust 1.86) |
+//! | `routing` | Dungeon corridors routed together with `connector-routing` (Rust 1.86) |
+//! | `heuristic-search` | A\*, bidirectional and real-time (LRTA\*) search on any topology |
+//! | `puzzles` | Number-path puzzles with unique solutions, via `constraint-search` |
+//! | `crowds` | Collision-free crowds and traffic on dungeons and cities, via `mapf-search` |
+//! | `evolve` | MAP-Elites over generator settings, via `evolutionary-planning` |
+//! | `rrt` | Cave and road networks grown as RRT trees, via `sampling-planning` |
 //!
 //! Fine-grained sub-flags (e.g. `generator-kruskal`, `solver-bfs`) are
 //! documented in `Cargo.toml` and on docs.rs.
@@ -114,7 +125,11 @@ pub mod registry;
 #[cfg(feature = "representations")]
 pub mod representations;
 
-#[cfg(any(feature = "unicode-renderer", feature = "pgm-renderer"))]
+#[cfg(any(
+    feature = "unicode-renderer",
+    feature = "pgm-renderer",
+    feature = "svg-renderer"
+))]
 pub mod renderers;
 pub mod rewrite;
 pub mod room4;
