@@ -81,6 +81,8 @@ pub mod automaton;
 pub mod chisel;
 pub mod chokepoints;
 pub mod city;
+#[cfg(feature = "crowds")]
+pub mod crowds;
 pub mod direction4;
 pub mod direction6;
 pub mod dungeon;
