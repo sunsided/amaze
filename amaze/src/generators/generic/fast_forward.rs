@@ -195,11 +195,17 @@ impl Walk {
         source[index[current]] = 1.0;
         let z = system.solve(&source);
 
-        let weights: Vec<f64> = carved
+        let mut weights: Vec<f64> = carved
             .iter()
             .zip(&z)
             .map(|(&c, &z)| z.max(0.0) * to_f64(exits(c).count()))
             .collect();
+        let total: f64 = weights.iter().sum();
+        if !(total.is_finite() && total > 0.0) {
+            // A solve that went wrong numerically: fall back to a uniform choice of exit.
+            weights = carved.iter().map(|&c| to_f64(exits(c).count())).collect();
+        }
+
         let from = carved[pick(&weights, rng)];
         let choices: Vec<CellId> = exits(from).collect();
 
@@ -241,7 +247,12 @@ impl Laplacian {
             }
 
             let lp = self.apply(&p);
-            let alpha = rr / dot(&p, &lp);
+            let curvature = dot(&p, &lp);
+            if !(curvature.is_finite() && curvature > 0.0) {
+                break;
+            }
+
+            let alpha = rr / curvature;
             for i in 0..z.len() {
                 z[i] += alpha * p[i];
                 r[i] -= alpha * lp[i];
