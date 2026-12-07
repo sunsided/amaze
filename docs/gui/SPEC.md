@@ -87,13 +87,13 @@ can always take the whole window.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ ▣ amaze   Recursive backtracker · 40 × 30 · seed 1874   ⌘K  ◐  ⤓    │  top bar (36 px)
+│ ▣ amaze   Recursive backtracker · 22 × 19 · seed 1874   ⌘K  ◐  ⤓    │  top bar (36 px)
 ├────────────┬─────────────────────────────────────────┬───────────────┤
 │ Generators │                                         │ Inspector     │
 │ ┌────────┐ │                                         │ Recursive     │
 │ │thumb   │ │                                         │ backtracker   │
-│ └────────┘ │               CANVAS                    │ Width   [40]  │
-│ Mazes      │        (map theme, pan, zoom)           │ Height  [30]  │
+│ └────────┘ │               CANVAS                    │ Width   [22]  │
+│ Mazes      │        (map theme, pan, zoom)           │ Height  [19]  │
 │  Backtrack │                                         │ Seed  [1874]⟳ │
 │  Wilson    │                          ┌───────────┐  │ Topology [□]  │
 │ Dungeons   │                          │ HUD       │  │ ─────────     │
