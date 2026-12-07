@@ -112,6 +112,7 @@ pub(crate) fn generate_hex_maze(
 /// Regenerates the map from the current choice and settings, and stops the animation and
 /// clears the picked cells, since both belong to the old map.
 pub(crate) fn regenerate(app: &mut MyApp) {
+    app.history.record((app.choice, app.settings.clone()));
     app.regenerate_at = None;
     app.timeline = None;
     app.start_cell = None;

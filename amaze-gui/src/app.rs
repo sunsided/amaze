@@ -12,6 +12,7 @@ impl App for MyApp {
         let ctx = ui.ctx().clone();
         regenerate_when_due(self, ctx.input(|i| i.time));
         crate::timeline::tick(self, f64::from(ctx.input(|i| i.stable_dt).min(0.1)));
+        crate::command::show(self, &ctx);
 
         let panel = egui::Frame::side_top_panel(ui.style()).inner_margin(12);
         egui::Panel::left("browser")
