@@ -1,3 +1,7 @@
+mod texture;
+
+pub use texture::Texture;
+
 use crate::grid_coord_2d::{GridCoord2D, LinearizeCoords2D};
 use crate::hex_coord::HexCoord;
 use crate::wall4_grid::Wall4Grid;

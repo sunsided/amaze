@@ -180,6 +180,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Distance maps
 `PassageGrid::distances_from(sources)` and `DungeonGrid::floor_distances(sources)` are multi-source breadth-first [Dijkstra maps](https://www.roguebasin.com/index.php/The_Incredible_Power_of_Dijkstra_Maps): each cell's step count to the nearest source. `PassageGrid::diameter` and `DungeonGrid::floor_diameter` find the farthest pair by two sweeps: the cell farthest from any start, then the cell farthest from that one. This is exact on perfect mazes and a lower bound with loops, and gives the best entrance and exit.
 
+### Texture metrics
+`stats::Texture` measures a maze on any topology with [Pullen](https://www.astrolog.org/labyrnth/algrithm.htm)'s texture ratios: dead-end ratio, branching (cells with three or more passages), river (mean length of corridor runs of two-passage cells), horizontal/vertical bias (from the cells' centres), solution ratio and turns per step along the solution. By default the solution runs between the two farthest cells, from `PassageGrid::diameter`.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
