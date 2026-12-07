@@ -2,7 +2,7 @@
 
 use super::Texture;
 use crate::generators::{MazeGenerator, RecursiveBacktracker, Wilson};
-use crate::topology::{HexTopology, PassageGrid, SquareTopology};
+use crate::topology::{HexTopology, Layered, PassageGrid, SquareTopology, Topology};
 
 /// Returns a 5 × 1 corridor.
 fn corridor() -> PassageGrid<SquareTopology> {
@@ -76,4 +76,19 @@ fn disconnected_endpoints_and_empty_grids_measure_zero() {
         Texture::measure(&PassageGrid::new(SquareTopology::new(0, 0))),
         Texture::default()
     );
+}
+
+#[test]
+fn a_turn_across_stairs_still_counts() {
+    let topology = Layered::new(SquareTopology::new(2, 2), 2);
+    let mut grid = PassageGrid::new(topology);
+    // East on the bottom level, up the stairs, then south on the top level.
+    for (a, b) in [(0, 1), (1, 5), (5, 7)] {
+        grid.open_passage(a, b);
+    }
+
+    let texture = Texture::measure_between(&grid, 0, 7);
+
+    assert_eq!(grid.topology().cell_count(), 8);
+    assert!((texture.turns_per_step - 1.0 / 3.0).abs() < 1e-9);
 }

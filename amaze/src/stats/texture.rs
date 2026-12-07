@@ -169,13 +169,20 @@ fn bias<T: Topology>(grid: &PassageGrid<T>) -> f64 {
 }
 
 /// Returns the turns per step along `path`: a turn is a change of direction by more than
-/// a few degrees between consecutive steps.
+/// a few degrees between consecutive steps. Steps between cells with the same centre,
+/// such as stairs in a [`Layered`](crate::topology::Layered) grid, have no direction:
+/// they count as steps but never as turns.
 fn turns<T: Topology>(topology: &T, path: &[CellId]) -> f64 {
     let steps: Vec<(f32, f32)> = path
         .windows(2)
         .map(|pair| delta(topology.cell_centre(pair[0]), topology.cell_centre(pair[1])))
         .collect();
-    let turns = steps
+    let planar: Vec<(f32, f32)> = steps
+        .iter()
+        .copied()
+        .filter(|&(x, y)| x.hypot(y) > 0.0)
+        .collect();
+    let turns = planar
         .windows(2)
         .filter(|pair| {
             let ((ax, ay), (bx, by)) = (pair[0], pair[1]);
