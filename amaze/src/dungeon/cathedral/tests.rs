@@ -98,3 +98,29 @@ fn same_seed_gives_same_level() {
     assert_eq!(tiles(5), tiles(5));
     assert_ne!(tiles(5), tiles(6));
 }
+
+#[test]
+fn every_wall_is_reported_once() {
+    let mut steps: Vec<DungeonGenerationStep> = Vec::new();
+    let dungeon = Cathedral::new(5)
+        .with_fix_ups(&[FixUp::Pillars])
+        .generate_with(80, 60, &mut steps);
+    let mut walls: Vec<GridCoord2D> = steps
+        .iter()
+        .filter_map(|step| match step {
+            DungeonGenerationStep::PlaceWall { coord } => Some(*coord),
+            _ => None,
+        })
+        .collect();
+
+    let count = walls.len();
+    walls.sort_unstable_by_key(|c| (c.y, c.x));
+    walls.dedup();
+    let on_map = (0..dungeon.height())
+        .flat_map(|y| (0..dungeon.width()).map(move |x| GridCoord2D::new(x, y)))
+        .filter(|&c| dungeon.get(c) == Some(TileType::Wall))
+        .count();
+
+    assert_eq!(walls.len(), count);
+    assert_eq!(count, on_map);
+}

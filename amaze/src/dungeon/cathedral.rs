@@ -209,6 +209,14 @@ impl<V: DungeonGenerationVisitor> Level<'_, V> {
                 .all(|coord| self.dungeon.get(coord) == Some(TileType::Empty))
     }
 
+    /// Returns every tile of the map, row by row.
+    fn tiles(&self) -> impl Iterator<Item = GridCoord2D> + use<V> {
+        let width = self.dungeon.width();
+
+        (0..self.dungeon.height())
+            .flat_map(move |y| (0..width).map(move |x| GridCoord2D::new(x, y)))
+    }
+
     /// Carves `rect` as a room and records it.
     fn carve_room(&mut self, rect: GridRect) {
         rect.coords()
@@ -229,17 +237,19 @@ impl<V: DungeonGenerationVisitor> Level<'_, V> {
         }
     }
 
-    /// Places walls, reports them, sets the exit to the floor farthest from the central
-    /// room's first floor (its centre may hold a pillar) and reports completion.
+    /// Places walls, reports the new ones (pillars were reported when raised), sets the
+    /// exit to the floor farthest from the central room's first floor (its centre may hold
+    /// a pillar) and reports completion.
     fn finish(&mut self) {
+        let raised: Vec<bool> = self
+            .tiles()
+            .map(|c| self.dungeon.get(c) == Some(TileType::Wall))
+            .collect();
         self.dungeon.place_walls8();
-        for y in 0..self.dungeon.height() {
-            for x in 0..self.dungeon.width() {
-                let coord = GridCoord2D::new(x, y);
-                if self.dungeon.get(coord) == Some(TileType::Wall) {
-                    self.visitor
-                        .on_step(&DungeonGenerationStep::PlaceWall { coord });
-                }
+        for (coord, raised) in self.tiles().zip(raised) {
+            if !raised && self.dungeon.get(coord) == Some(TileType::Wall) {
+                self.visitor
+                    .on_step(&DungeonGenerationStep::PlaceWall { coord });
             }
         }
 
