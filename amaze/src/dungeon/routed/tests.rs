@@ -30,6 +30,7 @@ fn every_room_is_reachable() {
     for (seed, (width, height)) in (0..24).zip([(80, 50), (60, 30), (120, 40)].into_iter().cycle())
     {
         let dungeon = RoutedRooms::new(seed).generate(width, height);
+        assert!(dungeon.floor_count() > 0, "seed {seed} carved nothing");
         let start = dungeon
             .floor_iter()
             .min_by_key(|c| (c.y, c.x))

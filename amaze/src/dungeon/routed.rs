@@ -7,7 +7,7 @@ mod tests;
 use super::tinykeep::delaunay::delaunay_edges;
 use super::{DungeonGrid, TileType};
 use crate::generators::helpers::union_find::UnionFind;
-use crate::grid_coord_2d::{GridCoord2D, line4};
+use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, line4};
 use connector_routing::{Connector, DirSet, Point, Port, PortId, Rect, Scene, global, nudge};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
@@ -346,19 +346,16 @@ fn carve_room(dungeon: &mut DungeonGrid, room: &Room) {
     }
 }
 
-/// Carves an orthogonal polyline as a one-tile corridor.
+/// Carves an orthogonal polyline as a one-tile corridor. Points off the map are clamped
+/// onto its edge, so a trace that the router or the nudging pushed against the frame still
+/// joins its doors.
 fn carve_trace(dungeon: &mut DungeonGrid, trace: &[Point]) {
-    let tile = |p: &Point| {
-        Some(GridCoord2D::new(
-            usize::try_from(p.x).ok()?,
-            usize::try_from(p.y).ok()?,
-        ))
-    };
+    let (width, height) = (dungeon.width(), dungeon.height());
+    let clamp = |value: i32, size: usize| usize::try_from(value).unwrap_or(0).min(size - 1);
+    let tile = |p: &Point| GridCoord2D::new(clamp(p.x, width), clamp(p.y, height));
     for pair in trace.windows(2) {
-        if let (Some(a), Some(b)) = (tile(&pair[0]), tile(&pair[1])) {
-            for coord in line4(a, b) {
-                dungeon.set(coord, TileType::Floor);
-            }
+        for coord in line4(tile(&pair[0]), tile(&pair[1])) {
+            dungeon.set(coord, TileType::Floor);
         }
     }
 }
