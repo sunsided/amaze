@@ -95,6 +95,7 @@ pub mod representations;
 
 #[cfg(any(feature = "unicode-renderer", feature = "pgm-renderer"))]
 pub mod renderers;
+pub mod rewrite;
 pub mod room4;
 pub mod room4_list;
 #[cfg(feature = "solvers")]
