@@ -49,9 +49,9 @@ impl PolarTopology {
         Self::from_counts(counts)
     }
 
-    /// Creates a grid of `rings` rings (counting the centre cell as ring 0) that all have
-    /// `cells_per_ring` cells, so cells widen outwards and cell `i` of every ring covers the
-    /// same angles. Classical labyrinths use this.
+    /// Creates a grid of `rings` rings, counting the centre cell as ring 0, in which every
+    /// ring around the centre has `cells_per_ring` cells. Cells widen outwards, and cell `i`
+    /// of every ring covers the same angles. Classical labyrinths use this.
     ///
     /// # Panics
     ///
@@ -61,7 +61,7 @@ impl PolarTopology {
     pub fn uniform(rings: usize, cells_per_ring: usize) -> Self {
         assert!(
             (3..=MAX_SLOTS).contains(&cells_per_ring),
-            "rings need 3 to {MAX_SLOTS} cells"
+            "cells_per_ring must be 3 to {MAX_SLOTS}, got {cells_per_ring}"
         );
 
         let counts: Vec<usize> = std::iter::once(1)
