@@ -148,8 +148,9 @@ impl Crowd {
 
     /// Returns how much the agents slow each other down: the moves and waits of all agents
     /// until each reaches its goal (the sum of costs), divided by the sum of their shortest
-    /// path lengths when alone. 1 means nobody had to wait or detour; as a measure of how
-    /// hard a map is for multi-agent pathfinding it grows with chokepoints and dead ends.
+    /// path lengths when alone, for the draw of starts and goals that the planner solved.
+    /// 1 means nobody had to wait or detour; as a measure of how hard a map is for
+    /// multi-agent pathfinding it grows with chokepoints and dead ends.
     #[must_use]
     #[expect(clippy::cast_precision_loss, reason = "step counts are small")]
     pub fn delay(&self) -> f64 {
@@ -224,7 +225,10 @@ fn plan_draw(
             goal: grid.vertex(pair[1].x, pair[1].y),
         })
         .collect();
-    let free_flow = agents.iter().map(|a| distance(grid, a.start, a.goal)).sum();
+    let free_flow = agents
+        .iter()
+        .map(|a| distance(grid, a.start, a.goal))
+        .sum::<Option<usize>>()?;
     let instance = Instance::new(grid.clone(), agents).ok()?;
     let result = solve(&instance, planner);
     let to_coord = |&v: &usize| {
@@ -241,15 +245,15 @@ fn plan_draw(
     Some((paths, free_flow))
 }
 
-/// Returns the number of steps on a shortest path from `from` to `to`, or 0 when `to`
-/// cannot be reached.
-fn distance(grid: &Grid, from: usize, to: usize) -> usize {
+/// Returns the number of steps on a shortest path from `from` to `to`, or `None` when
+/// `to` cannot be reached.
+fn distance(grid: &Grid, from: usize, to: usize) -> Option<usize> {
     let mut steps = vec![usize::MAX; grid.vertex_count()];
     steps[from] = 0;
     let mut queue = VecDeque::from([from]);
     while let Some(at) = queue.pop_front() {
         if at == to {
-            return steps[at];
+            return Some(steps[at]);
         }
 
         grid.neighbors(at, |next| {
@@ -260,7 +264,7 @@ fn distance(grid: &Grid, from: usize, to: usize) -> usize {
         });
     }
 
-    0
+    None
 }
 
 /// Runs `planner` on `instance` with a budget that keeps it interactive.

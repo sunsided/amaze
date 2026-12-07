@@ -56,7 +56,8 @@ fn braided_mazes_crowd_less_than_perfect_ones() {
     let maze = find("recursive-backtracker").unwrap();
     let mut settings = maze.default_settings();
     let perfect = OpenTiles::of(&maze.generate(&settings)).measure(Measure::Delay);
-    settings.values[0] = Value::Float(1.0);
+    let braid = maze.params.iter().position(|p| p.id == "braid").unwrap();
+    settings.values[braid] = Value::Float(1.0);
     let braided = OpenTiles::of(&maze.generate(&settings)).measure(Measure::Delay);
 
     assert!((0.0..1.0).contains(&braided));

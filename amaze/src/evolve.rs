@@ -320,7 +320,7 @@ impl OpenTiles {
 
         let open = |c: GridCoord2D| self.open[c.y * self.width + c.x];
         Crowd::plan(self.width, self.height, open, 16, 0, Planner::Pibt)
-            .map_or(1.0, |crowd| 1.0 - 1.0 / crowd.delay())
+            .map_or(1.0, |crowd| 1.0 - 1.0 / crowd.delay().max(1.0))
     }
 
     /// Returns the share of open tiles outside the largest 4-connected region; 1 for a
