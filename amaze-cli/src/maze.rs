@@ -1,5 +1,6 @@
 //! The `gen` subcommand: mazes printed as Unicode art or as a PPM or PBM image.
 
+use crate::catalogue;
 #[cfg(feature = "generators-hex")]
 use amaze::generators::{AldousBroder6, GrowingTree6, MazeGenerator6D, RecursiveBacktracker6};
 use amaze::generators::{
@@ -9,6 +10,7 @@ use amaze::generators::{
 use amaze::preamble::Wall4Grid;
 #[cfg(feature = "generators-hex")]
 use amaze::preamble::{HexCoord, Wall6Grid};
+use amaze::registry::{Category, Map};
 use amaze::renderers::{ImageRenderer, RenderStyle, UnicodeRenderer};
 use clap::builder::ValueParser;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
@@ -23,24 +25,10 @@ pub fn command() -> Command {
             Arg::new("algorithm")
                 .short('a')
                 .long("algorithm")
-                .help("selects the algorithm to use")
+                .help("selects the algorithm to use: a classic name or a maze id from `list`")
                 .display_order(0)
                 .default_value("recursive-backtracker")
-                .value_parser([
-                    "recursive-backtracker",
-                    "growing-tree",
-                    "growing-tree-mixed",
-                    "kruskal",
-                    "eller",
-                    "wilson",
-                    "hunt-and-kill",
-                    "sidewinder",
-                    "binary-tree",
-                    "prim",
-                    "hex-recursive-backtracker",
-                    "hex-growing-tree",
-                    "hex-aldous-broder",
-                ])
+                .value_parser(algorithms())
                 .action(ArgAction::Set),
         )
         .arg(number_arg(
@@ -75,6 +63,38 @@ pub fn command() -> Command {
         )
 }
 
+/// The classic square maze generators, kept under their old names.
+const SQUARE: [&str; 10] = [
+    "recursive-backtracker",
+    "growing-tree",
+    "growing-tree-mixed",
+    "kruskal",
+    "eller",
+    "wilson",
+    "hunt-and-kill",
+    "sidewinder",
+    "binary-tree",
+    "prim",
+];
+
+/// The classic hexagonal maze generators, kept under their old names.
+#[cfg(feature = "generators-hex")]
+const HEX: [&str; 3] = [
+    "hex-recursive-backtracker",
+    "hex-growing-tree",
+    "hex-aldous-broder",
+];
+
+/// Returns every algorithm `gen` accepts: the classic names, then the registered mazes.
+pub fn algorithms() -> Vec<&'static str> {
+    #[cfg(feature = "generators-hex")]
+    let classic = [&SQUARE[..], &HEX[..]].concat();
+    #[cfg(not(feature = "generators-hex"))]
+    let classic = SQUARE;
+
+    catalogue::choices(&classic, Category::Maze)
+}
+
 /// Returns an optional numeric argument with a short and a long flag.
 fn number_arg(
     id: &'static str,
@@ -100,6 +120,8 @@ pub fn run(args: &ArgMatches) {
     let algorithm = args.get_one::<String>("algorithm").expect("defaulted");
     let style = args.get_one::<RenderStyle>("style").expect("defaulted");
 
+    // Classic names shadow registry ids of the same name, which draw the same maze for a
+    // nonzero seed, so that seed 0 stays random and the hex variants keep their output.
     if let Some(grid) = square_maze(algorithm, seed, width, height) {
         render_grid(&grid, *style);
         return;
@@ -111,11 +133,15 @@ pub fn run(args: &ArgMatches) {
         return;
     }
 
-    unreachable!("validated by clap");
+    let seed = catalogue::seed_or_random(seed);
+    match catalogue::generate(algorithm, seed, width, height) {
+        Map::Maze(grid) => render_grid(&Wall4Grid::from(&grid), *style),
+        _ => catalogue::fail(&format!("{algorithm} does not draw a square maze")),
+    }
 }
 
-/// Generates a square maze with the generator named `algorithm`, or returns `None` when
-/// no square generator has that name.
+/// Generates a square maze with the classic generator named `algorithm`, or returns
+/// `None` when no classic square generator has that name.
 fn square_maze(algorithm: &str, seed: u64, width: usize, height: usize) -> Option<Wall4Grid> {
     let grid = match algorithm {
         "recursive-backtracker" => {
@@ -150,8 +176,8 @@ fn square_maze(algorithm: &str, seed: u64, width: usize, height: usize) -> Optio
     Some(grid)
 }
 
-/// Generates a hexagonal maze with the generator named `algorithm`, or returns `None`
-/// when no hexagonal generator has that name.
+/// Generates a hexagonal maze with the classic generator named `algorithm`, or returns
+/// `None` when no classic hexagonal generator has that name.
 #[cfg(feature = "generators-hex")]
 fn hex_maze(algorithm: &str, seed: u64, width: usize, height: usize) -> Option<Wall6Grid> {
     let grid = match algorithm {

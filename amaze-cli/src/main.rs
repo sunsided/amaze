@@ -40,11 +40,40 @@ fn cli() -> Command {
 
 #[cfg(test)]
 mod tests {
-    use super::cli;
+    use super::{cli, maze};
 
     /// The command line definition passes clap's own consistency checks.
     #[test]
     fn cli_is_consistent() {
         cli().debug_assert();
+    }
+
+    /// Every classic name and documented value still parses, beside new registry ids.
+    #[test]
+    fn classic_and_registered_values_parse() {
+        let accepted = [
+            ["gen", "-a", "growing-tree-mixed"],
+            ["gen", "-a", "aldous-broder"],
+            ["gen", "-a", "houston"],
+            ["gen-dungeon", "--type", "chambers"],
+            ["gen-dungeon", "--type", "caverns"],
+            ["gen-dungeon", "--type", "bsp-dungeon"],
+            ["range", "-a", "true-prim"],
+            ["range", "-a", "houston"],
+        ];
+        for args in accepted {
+            let argv = ["amaze-cli"].into_iter().chain(args);
+            assert!(cli().try_get_matches_from(argv).is_ok(), "{args:?}");
+        }
+
+        for args in [
+            ["gen", "-a", "bsp-dungeon"],
+            ["gen-dungeon", "--type", "wilson"],
+        ] {
+            let argv = ["amaze-cli"].into_iter().chain(args);
+            assert!(cli().try_get_matches_from(argv).is_err(), "{args:?}");
+        }
+
+        assert_eq!(maze::algorithms()[0], "recursive-backtracker");
     }
 }

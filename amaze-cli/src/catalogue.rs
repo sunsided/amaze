@@ -2,7 +2,7 @@
 
 use amaze::moving_ai::{MovingAiMap, Scenario};
 use amaze::preamble::PassabilityGrid;
-use amaze::registry::{self, Map, ParamKind, Value};
+use amaze::registry::{self, Category, Map, ParamKind, Settings, Value};
 use clap::{Arg, Command, value_parser};
 
 /// Returns the definition of the `movingai` subcommand.
@@ -113,5 +113,60 @@ pub fn print_moving_ai(args: &clap::ArgMatches) {
         }
 
         eprintln!("Wrote {} scenarios to {path}", scenarios.len());
+    }
+}
+
+/// Returns the values a subcommand accepts: its `classic` names, then the id of every
+/// registered generator of `category` that is not among them.
+pub fn choices(classic: &[&'static str], category: Category) -> Vec<&'static str> {
+    let registered = registry::all()
+        .iter()
+        .filter(|g| g.category == category && !classic.contains(&g.id))
+        .map(|g| g.id);
+
+    classic.iter().copied().chain(registered).collect()
+}
+
+/// Returns `seed`, or a random seed for 0, the way the classic generators read a seed.
+pub fn seed_or_random(seed: u64) -> u64 {
+    use std::hash::BuildHasher;
+
+    if seed == 0 {
+        std::collections::hash_map::RandomState::new().hash_one(0)
+    } else {
+        seed
+    }
+}
+
+/// Generates a map with the registered generator `id`, every parameter at its default.
+pub fn generate(id: &str, seed: u64, width: usize, height: usize) -> Map {
+    let generator = registry::find(id).expect("validated by clap");
+
+    generator.generate(&Settings {
+        seed,
+        width,
+        height,
+        ..generator.default_settings()
+    })
+}
+
+/// Prints `message` as an error and exits with status 2, as for a bad argument.
+pub fn fail(message: &str) -> ! {
+    eprintln!("error: {message}");
+    std::process::exit(2);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Classic names come first and registered ids are added once, only of the category.
+    #[test]
+    fn choices_add_each_registered_id_once() {
+        let ids = choices(&["wilson", "classic"], Category::Maze);
+        assert_eq!(ids[..2], ["wilson", "classic"]);
+        assert_eq!(ids.iter().filter(|&&id| id == "wilson").count(), 1);
+        assert!(ids.contains(&"houston"));
+        assert!(!ids.contains(&"bsp-dungeon"));
     }
 }

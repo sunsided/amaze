@@ -1,23 +1,10 @@
 //! The `range` subcommand: texture metrics of many seeds as CSV.
 
-use amaze::generators::{
-    AldousBroder, HuntAndKill, Kruskal, MazeGenerator, Prim, RecursiveBacktracker, TruePrim, Wilson,
-};
+use crate::catalogue;
+use amaze::registry::{Category, Map};
 use amaze::stats::Texture;
-use amaze::topology::SquareTopology;
 use clap::builder::RangedU64ValueParser;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-
-/// The generators the `range` subcommand can sample.
-const RANGE_ALGORITHMS: [&str; 7] = [
-    "recursive-backtracker",
-    "wilson",
-    "kruskal",
-    "prim",
-    "true-prim",
-    "hunt-and-kill",
-    "aldous-broder",
-];
 
 /// Returns the definition of the `range` subcommand.
 pub fn command() -> Command {
@@ -27,9 +14,9 @@ pub fn command() -> Command {
             Arg::new("algorithm")
                 .short('a')
                 .long("algorithm")
-                .help("selects the algorithm to sample")
+                .help("selects the algorithm to sample: a maze id from `list`")
                 .default_value("recursive-backtracker")
-                .value_parser(RANGE_ALGORITHMS)
+                .value_parser(catalogue::choices(&[], Category::Maze))
                 .action(ArgAction::Set),
         )
         .arg(
@@ -83,15 +70,8 @@ pub fn run(args: &ArgMatches) {
 fn print_range(algorithm: &str, first: u64, count: u64, width: usize, height: usize) {
     println!("seed,{}", Texture::CSV_HEADER);
     for seed in first..first.saturating_add(count) {
-        let topology = SquareTopology::new(width, height);
-        let maze = match algorithm {
-            "wilson" => Wilson::new(seed).generate(topology),
-            "kruskal" => Kruskal::new(seed).generate(topology),
-            "prim" => Prim::new(seed).generate(topology),
-            "true-prim" => TruePrim::new(seed).generate(topology),
-            "hunt-and-kill" => HuntAndKill::new(seed).generate(topology),
-            "aldous-broder" => AldousBroder::new(seed).generate(topology),
-            _ => RecursiveBacktracker::new(seed).generate(topology),
+        let Map::Maze(maze) = catalogue::generate(algorithm, seed, width, height) else {
+            catalogue::fail(&format!("{algorithm} does not draw a square maze"));
         };
         println!("{seed},{}", Texture::measure(&maze).to_csv_row());
     }

@@ -1,10 +1,15 @@
 //! The `gen-dungeon` subcommand: tile dungeons printed as ASCII.
 
+use crate::catalogue;
 use amaze::dungeon::{
     DungeonGrid, DungeonType, DungeonWalkGenerator, RoomCorridorGenerator, TileType,
 };
 use amaze::preamble::{GetCoordinateBounds2D, GridCoord2D};
+use amaze::registry::{Category, Map};
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
+
+/// The classic dungeon types, which are not in the registry.
+const CLASSIC: [&str; 4] = ["caverns", "rooms", "winding", "chambers"];
 
 /// Returns the definition of the `gen-dungeon` subcommand.
 pub fn command() -> Command {
@@ -14,10 +19,10 @@ pub fn command() -> Command {
             Arg::new("type")
                 .short('t')
                 .long("type")
-                .help("selects the dungeon type")
+                .help("selects the dungeon type: a classic type or a dungeon id from `list`")
                 .display_order(0)
                 .default_value("rooms")
-                .value_parser(["caverns", "rooms", "winding", "chambers"])
+                .value_parser(catalogue::choices(&CLASSIC, Category::Dungeon))
                 .action(ArgAction::Set),
         )
         .arg(
@@ -106,23 +111,27 @@ pub fn run(args: &ArgMatches) {
     let dungeon_type = args.get_one::<String>("type").expect("defaulted");
 
     // Chambers uses the placement-based RoomCorridorGenerator; the other
-    // types use the walk-based DungeonWalkGenerator.
-    let dungeon = if dungeon_type == "chambers" {
-        RoomCorridorGenerator::new_from_seed(seed)
+    // classic types use the walk-based DungeonWalkGenerator.
+    let dungeon = match dungeon_type.as_str() {
+        "chambers" => RoomCorridorGenerator::new_from_seed(seed)
             .with_trim_padding(size("trim-padding"))
-            .generate(size("width"), size("height"))
-    } else {
-        let dungeon_type = match dungeon_type.as_str() {
-            "caverns" => DungeonType::Caverns,
-            "rooms" => DungeonType::Rooms,
-            "winding" => DungeonType::Winding,
-            _ => unreachable!(),
-        };
-
-        walk_dungeon(args, dungeon_type, seed)
+            .generate(size("width"), size("height")),
+        "caverns" => walk_dungeon(args, DungeonType::Caverns, seed),
+        "rooms" => walk_dungeon(args, DungeonType::Rooms, seed),
+        "winding" => walk_dungeon(args, DungeonType::Winding, seed),
+        id => registered_dungeon(id, seed, size("width"), size("height")),
     };
 
     println!("{}", render_dungeon(&dungeon));
+}
+
+/// Generates a dungeon with the registered generator `id`, every parameter at its default.
+fn registered_dungeon(id: &str, seed: u64, width: usize, height: usize) -> DungeonGrid {
+    let seed = catalogue::seed_or_random(seed);
+    match catalogue::generate(id, seed, width, height) {
+        Map::Dungeon(dungeon) => dungeon,
+        _ => catalogue::fail(&format!("{id} does not draw a tile dungeon")),
+    }
 }
 
 /// Generates a walk-based dungeon of `dungeon_type` as the arguments configure it.
