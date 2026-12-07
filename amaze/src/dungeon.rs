@@ -4,6 +4,7 @@
 //! distinct from perfect-maze generators. Dungeons consist of floor and wall
 //! tiles with optional metadata (exit markers, edge masks for rendering).
 
+pub mod accretion;
 pub mod autotile;
 mod bsp;
 mod carving;
@@ -18,6 +19,7 @@ pub mod rooms_and_mazes;
 pub mod solvers;
 mod tile_type;
 
+pub use accretion::{RoomAccretion, RoomShape};
 pub use bsp::BspDungeon;
 pub use dungeon_grid::DungeonGrid;
 pub use dungeon_type::DungeonType;

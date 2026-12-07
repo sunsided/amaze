@@ -971,6 +971,7 @@ fn render_dungeon(ui: &mut egui::Ui, app: &mut MyApp, ctx: &egui::Context) {
                     }
                 }
                 TileType::Empty => Color32::from_rgb(10, 10, 10), // Almost black
+                TileType::Water => Color32::from_rgb(60, 110, 170),
             };
 
             painter.rect_filled(

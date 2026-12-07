@@ -96,6 +96,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Grid-based
 `GridDungeon` ([RogueBasin](https://roguebasin.com/index.php/Grid_Based_Dungeon_Generator)): the map is split into macro cells; a maze from any generator over the macro grid (plus optional extra links) decides which neighbouring cells connect; each cell holds a room (with a set probability) or a corridor junction, joined by L-shaped corridors. Floors no room reaches and corridor stubs are removed.
 
+### Room accretion
+`RoomAccretion` ([RogueBasin](https://www.roguebasin.com/index.php/Dungeon-Building_Algorithm), shapes and passes after [Brogue](https://anderoonies.github.io/2020/03/17/brogue-generation.html)): starts with a room in the middle and repeatedly attaches a random `RoomShape` (rectangle, cross, circle, cave blob from the cellular automaton) through a one-tile door in a straight wall, keeping it only where it fits with a wall all round. Then loops open walls between floors whose walk around exceeds a minimum detour, and lakes (`TileType::Water`) flood blobs of floor unless they would split the map or drown more than a tenth of it.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

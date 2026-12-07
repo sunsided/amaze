@@ -23,6 +23,8 @@ pub enum DungeonGenerationStep {
     PlaceCorridor { rect: GridRect },
     /// A wall was placed
     PlaceWall { coord: GridCoord2D },
+    /// A floor tile was flooded with water (a lake)
+    PlaceWater { coord: GridCoord2D },
     /// Exit position was set
     SetExit { coord: GridCoord2D },
     /// Generation complete

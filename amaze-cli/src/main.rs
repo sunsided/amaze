@@ -409,6 +409,7 @@ fn render_dungeon(dungeon: &DungeonGrid) -> String {
                     }
                 }
                 TileType::Empty => ' ',
+                TileType::Water => '~',
             };
             output.push(ch);
         }

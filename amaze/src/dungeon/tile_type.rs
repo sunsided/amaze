@@ -9,6 +9,8 @@ pub enum TileType {
     Floor,
     /// Wall tile (impassable)
     Wall,
+    /// Water, such as a lake: impassable, but open to the eye, unlike a wall.
+    Water,
 }
 
 impl TileType {
@@ -22,6 +24,12 @@ impl TileType {
     #[inline]
     pub fn is_wall(self) -> bool {
         matches!(self, TileType::Wall)
+    }
+
+    /// Returns true if this tile is water.
+    #[inline]
+    pub fn is_water(self) -> bool {
+        matches!(self, TileType::Water)
     }
 
     /// Returns true if this tile is empty.
