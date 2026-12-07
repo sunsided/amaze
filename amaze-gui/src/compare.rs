@@ -371,7 +371,9 @@ fn refresh(app: &mut MyApp, ctx: &egui::Context, i: usize) {
             }
         }
         slot => {
-            let (map, metrics) = generate(choice, &key.1);
+            let Some((map, metrics)) = generate(choice, &key.1) else {
+                return;
+            };
             let texture = ctx.load_texture(
                 format!("compare-{i}"),
                 image(&map, theme.palette()),
@@ -402,9 +404,10 @@ fn pane_settings(app: &MyApp, i: usize, choice: Choice) -> Settings {
     }
 }
 
-/// Generates `choice` with `settings` and returns the map and its first metrics.
-fn generate(choice: Choice, settings: &Settings) -> (FlatMap, Vec<Metric>) {
-    let map = crate::flat_map(choice, settings);
+/// Generates `choice` with `settings` and returns the map and its first metrics, or `None`
+/// for a hex maze.
+fn generate(choice: Choice, settings: &Settings) -> Option<(FlatMap, Vec<Metric>)> {
+    let map = crate::flat_map(choice, settings)?;
     let mut metrics = match &map {
         FlatMap::Maze(maze) => Analysis::of_maze(maze, None).metrics,
         FlatMap::Dungeon(dungeon) => Analysis::of_dungeon(dungeon, None).metrics,
@@ -412,7 +415,7 @@ fn generate(choice: Choice, settings: &Settings) -> (FlatMap, Vec<Metric>) {
     };
     metrics.truncate(SHOWN_METRICS);
 
-    (map, metrics)
+    Some((map, metrics))
 }
 
 /// Paints `map` in `palette`, one texel per tile or block.
@@ -480,7 +483,8 @@ mod tests {
                 height: 16,
                 ..choice.default_settings(3)
             };
-            let (map, _) = generate(choice, &settings);
+            let (map, _) =
+                generate(choice, &settings).expect("comparable generators draw flat maps");
             let painted = image(&map, MapTheme::default().palette());
             assert!(painted.size[0] > 0, "{}", choice.name());
         }
