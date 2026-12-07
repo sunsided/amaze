@@ -1,19 +1,8 @@
 //! Tests of Wave Function Collapse.
 
+use super::samples::roads;
 use super::{Tile, Tileset, TilesetError, Wfc, WfcError, WfcStep};
 use crate::topology::{HexTopology, SquareTopology, Topology, Wrap, WrappedSquareTopology};
-
-/// Returns the 16 road pieces of a square grid: socket 1 where a road leaves the tile.
-fn roads() -> Tileset {
-    let tiles = (0..16_u32).map(|mask| {
-        Tile::new(
-            if mask == 0 { 4.0 } else { 1.0 },
-            (0..4).map(|bit| (mask >> bit) & 1).collect(),
-        )
-    });
-
-    Tileset::new(tiles.collect()).unwrap()
-}
 
 /// Asserts that every pair of neighbours in `tiles` touches with equal sockets.
 fn assert_fits(topology: &impl Topology, tileset: &Tileset, tiles: &[usize]) {

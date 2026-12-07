@@ -1,17 +1,6 @@
 //! Tests of sketch-guided paths.
 
-use super::{SketchError, SketchPath};
-
-/// A winding sketch from the top-left to the bottom-right.
-const WINDING: &str = "\
-S###....
-...#....
-...####.
-......#.
-..#####.
-..#.....
-..#####G
-";
+use super::{SketchError, SketchPath, WINDING};
 
 /// Asserts that the road masks form one simple path from start to goal: neighbours agree,
 /// the endpoints have one exit, every other road cell two.
