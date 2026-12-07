@@ -252,8 +252,7 @@ fn place_beyond(
     fits.then_some(placed)
 }
 
-/// Returns the floors row by row: [`DungeonGrid::floor_iter`] follows a hash set, whose
-/// order changes from run to run, which would break seeding.
+/// Returns the floors row by row; [`DungeonGrid::floor_iter`] runs column by column.
 fn sorted_floors(dungeon: &DungeonGrid) -> Vec<GridCoord2D> {
     let mut floors: Vec<GridCoord2D> = dungeon.floor_iter().collect();
     floors.sort_unstable_by_key(|coord| (coord.y, coord.x));

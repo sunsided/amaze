@@ -1,6 +1,6 @@
 use crate::dungeon::TileType;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::ops::Index;
 
 /// Grid representation for procedurally generated dungeons.
@@ -13,8 +13,8 @@ pub struct DungeonGrid {
     width: usize,
     height: usize,
     tiles: Vec<TileType>,
-    /// Fast lookup set for floor tiles
-    floor_positions: HashSet<GridCoord2D>,
+    /// Floor tiles, ordered so iteration and serialization repeat for a fixed seed
+    floor_positions: BTreeSet<GridCoord2D>,
     /// Exit position (typically last walker position)
     exit: Option<GridCoord2D>,
     /// Edge bitmask for each wall tile (for rounded corner rendering).
@@ -33,7 +33,7 @@ impl DungeonGrid {
             width,
             height,
             tiles: vec![TileType::Empty; size],
-            floor_positions: HashSet::new(),
+            floor_positions: BTreeSet::new(),
             exit: None,
             edge_masks: vec![0; size],
         }
@@ -70,7 +70,7 @@ impl DungeonGrid {
         self.floor_positions.contains(&coord)
     }
 
-    /// Returns an iterator over all floor tile positions.
+    /// Returns an iterator over all floor tile positions, ordered by `x`, then `y`.
     pub fn floor_iter(&self) -> impl Iterator<Item = GridCoord2D> + '_ {
         self.floor_positions.iter().copied()
     }

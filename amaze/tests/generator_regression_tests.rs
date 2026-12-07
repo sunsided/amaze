@@ -59,6 +59,7 @@ fn test_long_walk_range_validation() {
     assert!(dungeon.floor_count() >= 150);
 }
 
+/// Generating twice from one seed yields the same floors in the same order.
 #[test]
 fn test_determinism() {
     let generator1 = DungeonWalkGenerator::new_from_seed(DungeonType::Caverns, 12345);
@@ -71,11 +72,8 @@ fn test_determinism() {
     let floors1: Vec<_> = d1.floor_iter().collect();
     let floors2: Vec<_> = d2.floor_iter().collect();
 
-    assert_eq!(floors1.len(), floors2.len());
-    // Note: HashSet iteration order is not deterministic, but the sets should be equal
-    for coord in floors1 {
-        assert!(d2.is_floor(coord), "Floor mismatch at {:?}", coord);
-    }
+    // Same seed, same floors in the same order: the order reaches serialized output.
+    assert_eq!(floors1, floors2);
 }
 
 #[test]
