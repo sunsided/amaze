@@ -3,8 +3,8 @@
 use super::mission::Mission;
 use super::{CyclicDungeon, CyclicLayout};
 use crate::dungeon::TileType;
-use crate::grid_coord_2d::GridCoord2D;
 use crate::dungeon::carving::centre;
+use crate::grid_coord_2d::GridCoord2D;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use std::collections::HashSet;
@@ -14,7 +14,12 @@ use std::collections::HashSet;
 fn completes(layout: &CyclicLayout) -> bool {
     let mut held = HashSet::new();
     loop {
-        let blocked: HashSet<GridCoord2D> = layout.doors.iter().filter(|d| !held.contains(&d.lock)).map(|d| d.coord).collect();
+        let blocked: HashSet<GridCoord2D> = layout
+            .doors
+            .iter()
+            .filter(|d| !held.contains(&d.lock))
+            .map(|d| d.coord)
+            .collect();
         let reach: HashSet<GridCoord2D> = walk(layout, &blocked);
         if reach.contains(&centre(layout.rooms[layout.goal])) {
             return true;
@@ -39,9 +44,17 @@ fn walk(layout: &CyclicLayout, blocked: &HashSet<GridCoord2D>) -> HashSet<GridCo
     let mut seen = HashSet::from([start]);
     let mut stack = vec![start];
     while let Some(c) = stack.pop() {
-        for (x, y) in [(c.x.wrapping_sub(1), c.y), (c.x + 1, c.y), (c.x, c.y.wrapping_sub(1)), (c.x, c.y + 1)] {
+        for (x, y) in [
+            (c.x.wrapping_sub(1), c.y),
+            (c.x + 1, c.y),
+            (c.x, c.y.wrapping_sub(1)),
+            (c.x, c.y + 1),
+        ] {
             let next = GridCoord2D::new(x, y);
-            if layout.grid.get(next) == Some(TileType::Floor) && !blocked.contains(&next) && seen.insert(next) {
+            if layout.grid.get(next) == Some(TileType::Floor)
+                && !blocked.contains(&next)
+                && seen.insert(next)
+            {
                 stack.push(next);
             }
         }
@@ -72,6 +85,22 @@ fn every_dungeon_can_be_completed() {
 }
 
 #[test]
+fn crowded_missions_with_many_locks_can_be_completed() {
+    let mut locks = 0;
+    for seed in 0..40 {
+        let layout = CyclicDungeon::new(seed)
+            .with_rewrites(30)
+            .with_cell_size(6)
+            .generate(8, 7);
+        locks += layout.doors.len();
+
+        assert!(completes(&layout), "seed {seed}");
+    }
+
+    assert!(locks >= 80, "only {locks} locks");
+}
+
+#[test]
 fn the_goal_needs_its_key() {
     for seed in 0..40 {
         let layout = CyclicDungeon::new(seed).generate(6, 5);
@@ -80,7 +109,10 @@ fn the_goal_needs_its_key() {
         }
 
         let all: HashSet<GridCoord2D> = layout.doors.iter().map(|d| d.coord).collect();
-        assert!(!walk(&layout, &all).contains(&centre(layout.rooms[layout.goal])), "seed {seed}");
+        assert!(
+            !walk(&layout, &all).contains(&centre(layout.rooms[layout.goal])),
+            "seed {seed}"
+        );
     }
 }
 

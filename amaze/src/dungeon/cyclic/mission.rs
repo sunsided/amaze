@@ -76,8 +76,14 @@ impl Mission {
     /// Returns the first cycle: the border of a random rectangle of 2 to 4 by 2 to 4 macro
     /// cells, with the entrance at its top-left corner.
     fn ring(cols: usize, rows: usize, rng: &mut StdRng) -> Self {
-        let (width, height) = (rng.random_range(2..=cols.min(4)), rng.random_range(2..=rows.min(4)));
-        let (x0, y0) = (rng.random_range(0..=cols - width), rng.random_range(0..=rows - height));
+        let (width, height) = (
+            rng.random_range(2..=cols.min(4)),
+            rng.random_range(2..=rows.min(4)),
+        );
+        let (x0, y0) = (
+            rng.random_range(0..=cols - width),
+            rng.random_range(0..=rows - height),
+        );
         let mut ring: Vec<(usize, usize)> = (x0..x0 + width).map(|x| (x, y0)).collect();
         ring.extend((y0 + 1..y0 + height).map(|y| (x0 + width - 1, y)));
         ring.extend((x0..x0 + width - 1).rev().map(|x| (x, y0 + height - 1)));
@@ -120,7 +126,11 @@ impl Mission {
         let index = rng.random_range(0..self.links.len());
         let Link { a, b, lock } = self.links[index];
         let side = if a.abs_diff(b) == 1 { (0, 1) } else { (1, 0) };
-        let side = if rng.random_bool(0.5) { side } else { (-side.0, -side.1) };
+        let side = if rng.random_bool(0.5) {
+            side
+        } else {
+            (-side.0, -side.1)
+        };
         let (Some(c), Some(d)) = (self.free(a, side), self.free(b, side)) else {
             return false;
         };
@@ -136,13 +146,16 @@ impl Mission {
 
         self.occupy(c);
         self.occupy(d);
-        self.links.extend([(a, c), (c, d), (d, b)].map(|(a, b)| Link { a, b, lock: None }));
+        self.links
+            .extend([(a, c), (c, d), (d, b)].map(|(a, b)| Link { a, b, lock: None }));
         true
     }
 
     /// Hangs a new room off a random room. Returns whether it applied.
     fn branch(&mut self, rng: &mut StdRng) -> bool {
-        let rooms: Vec<usize> = (0..self.occupied.len()).filter(|&c| self.occupied[c]).collect();
+        let rooms: Vec<usize> = (0..self.occupied.len())
+            .filter(|&c| self.occupied[c])
+            .collect();
         let from = rooms[rng.random_range(0..rooms.len())];
         let side = [(0, -1), (1, 0), (0, 1), (-1, 0)][rng.random_range(0..4)];
         let Some(to) = self.free(from, side) else {
@@ -150,7 +163,11 @@ impl Mission {
         };
 
         self.occupy(to);
-        self.links.push(Link { a: from, b: to, lock: None });
+        self.links.push(Link {
+            a: from,
+            b: to,
+            lock: None,
+        });
         true
     }
 
@@ -159,11 +176,17 @@ impl Mission {
     fn attach_goal(&mut self) {
         let by_distance = self.reachable(usize::MAX);
         for &cell in by_distance.iter().rev() {
-            let free = [(0, -1), (1, 0), (0, 1), (-1, 0)].into_iter().find_map(|side| self.free(cell, side));
+            let free = [(0, -1), (1, 0), (0, 1), (-1, 0)]
+                .into_iter()
+                .find_map(|side| self.free(cell, side));
             if let Some(goal) = free {
                 self.occupy(goal);
                 let lock = Some(self.next_lock());
-                self.links.push(Link { a: cell, b: goal, lock });
+                self.links.push(Link {
+                    a: cell,
+                    b: goal,
+                    lock,
+                });
                 self.goal = goal;
                 return;
             }
@@ -177,10 +200,21 @@ impl Mission {
     fn place_keys(&mut self, rng: &mut StdRng) {
         for lock in 0..self.keys.len() {
             let reach = self.reachable(lock);
-            let degree = |cell: usize| self.links.iter().filter(|l| l.a == cell || l.b == cell).count();
-            let rooms: Vec<usize> = reach.iter().copied().filter(|&c| c != self.start && c != self.goal).collect();
+            let degree = |cell: usize| {
+                self.links
+                    .iter()
+                    .filter(|l| l.a == cell || l.b == cell)
+                    .count()
+            };
+            let rooms: Vec<usize> = reach
+                .iter()
+                .copied()
+                .filter(|&c| c != self.start && c != self.goal)
+                .collect();
             let dead_ends: Vec<usize> = rooms.iter().copied().filter(|&c| degree(c) == 1).collect();
-            let pool = [dead_ends, rooms, vec![self.start]].into_iter().find(|pool| !pool.is_empty());
+            let pool = [dead_ends, rooms, vec![self.start]]
+                .into_iter()
+                .find(|pool| !pool.is_empty());
             let pool = pool.expect("the entrance is a candidate");
             self.keys[lock] = pool[rng.random_range(0..pool.len())];
         }
@@ -197,7 +231,13 @@ impl Mission {
             order.push(cell);
             for link in &self.links {
                 let usable = link.lock.is_none_or(|lock| lock < allowed);
-                let next = if link.a == cell { link.b } else if link.b == cell { link.a } else { continue };
+                let next = if link.a == cell {
+                    link.b
+                } else if link.b == cell {
+                    link.a
+                } else {
+                    continue;
+                };
                 if usable && !seen[next] {
                     seen[next] = true;
                     queue.push_back(next);

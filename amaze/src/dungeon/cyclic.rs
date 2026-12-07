@@ -55,8 +55,8 @@ pub struct CyclicLayout {
 /// use amaze::dungeon::CyclicDungeon;
 ///
 /// let layout = CyclicDungeon::new(3).generate(6, 5);
-/// assert!(layout.doors.len() >= 1);
 /// assert_eq!(layout.keys.len(), layout.doors.len());
+/// assert!(layout.grid.exit().is_some());
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CyclicDungeon {
@@ -121,14 +121,27 @@ impl CyclicDungeon {
     /// # Panics
     ///
     /// Panics when `cols` or `rows` is below 2, too few for a cycle.
-    pub fn generate_with<V: DungeonGenerationVisitor>(&self, cols: usize, rows: usize, visitor: &mut V) -> CyclicLayout {
-        assert!(cols >= 2 && rows >= 2, "a cycle needs at least 2 × 2 macro cells");
+    pub fn generate_with<V: DungeonGenerationVisitor>(
+        &self,
+        cols: usize,
+        rows: usize,
+        visitor: &mut V,
+    ) -> CyclicLayout {
+        assert!(
+            cols >= 2 && rows >= 2,
+            "a cycle needs at least 2 × 2 macro cells"
+        );
         let mut rng = StdRng::seed_from_u64(self.seed);
         let mission = Mission::grow(cols, rows, self.rewrites, &mut rng);
         let mut grid = DungeonGrid::new(cols * self.cell_size, rows * self.cell_size);
 
-        let cells: Vec<usize> = (0..mission.occupied.len()).filter(|&c| mission.occupied[c]).collect();
-        let rooms: Vec<GridRect> = cells.iter().map(|&cell| self.room(&mission, cell, &mut rng)).collect();
+        let cells: Vec<usize> = (0..mission.occupied.len())
+            .filter(|&c| mission.occupied[c])
+            .collect();
+        let rooms: Vec<GridRect> = cells
+            .iter()
+            .map(|&cell| self.room(&mission, cell, &mut rng))
+            .collect();
         let room_of = |cell: usize| cells.binary_search(&cell).expect("links join rooms");
         for &rect in &rooms {
             fill(&mut grid, rect);
@@ -166,7 +179,10 @@ impl CyclicDungeon {
     /// so rooms and corridors of different cells only meet where a corridor crosses.
     fn room(&self, mission: &Mission, cell: usize, rng: &mut StdRng) -> GridRect {
         let size = self.cell_size;
-        let (width, height) = (rng.random_range(3..=size - 2), rng.random_range(3..=size - 2));
+        let (width, height) = (
+            rng.random_range(3..=size - 2),
+            rng.random_range(3..=size - 2),
+        );
         let x = (cell % mission.cols) * size + rng.random_range(1..=size - 1 - width);
         let y = (cell / mission.cols) * size + rng.random_range(1..=size - 1 - height);
 
@@ -180,9 +196,16 @@ impl CyclicDungeon {
         let macro_cell = |coord: GridCoord2D| (coord.y / size) * mission.cols + coord.x / size;
         let faces_a = |coord: GridCoord2D| {
             let (x, y) = (coord.x, coord.y);
-            [(x.wrapping_sub(1), y), (x + 1, y), (x, y.wrapping_sub(1)), (x, y + 1)]
-                .into_iter()
-                .any(|(x, y)| x != usize::MAX && y != usize::MAX && macro_cell(GridCoord2D::new(x, y)) == a)
+            [
+                (x.wrapping_sub(1), y),
+                (x + 1, y),
+                (x, y.wrapping_sub(1)),
+                (x, y + 1),
+            ]
+            .into_iter()
+            .any(|(x, y)| {
+                x != usize::MAX && y != usize::MAX && macro_cell(GridCoord2D::new(x, y)) == a
+            })
         };
 
         segments
