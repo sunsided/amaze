@@ -8,9 +8,9 @@ rust-version = "1.92.0"
 [features]
 ## Enables hexagonal maze generation and every optional registry generator in the GUI
 default = ["generators-hex", "all-generators"]
-## Lists the registry generators behind optional amaze features: evolved maps and
-## circuit boards
-all-generators = ["amaze/evolve", "amaze/circuit"]
+## Lists the registry generators behind optional amaze features: evolved maps, circuit
+## boards, routed rooms and RRT networks
+all-generators = ["amaze/evolve", "amaze/circuit", "amaze/routing", "amaze/rrt"]
 ## Enables all hexagonal grid maze generation algorithms via the amaze crate
 generators-hex= ["amaze/generators-hex"]
 
