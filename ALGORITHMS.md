@@ -2,6 +2,56 @@
 
 This document summarizes generation and solving algorithms shipped in `amaze`.
 
+## Generators at a glance
+
+Every generator in the registry, as the GUI's browser and `amaze-cli list` show it. A test
+generates this table from the registry and fails when the two drift apart; after adding or
+renaming a generator, run `UPDATE_ALGORITHMS=1 cargo test -p amaze --all-features
+algorithms_md` to rewrite it. Elite Lanes, Mission elites and the other quality-diversity
+entries need the `evolve` feature; the circuit board needs `circuit`.
+
+<!-- registry:start -->
+| Generator | Id | Kind | What it does |
+| --- | --- | --- | --- |
+| Recursive backtracker | `recursive-backtracker` | Maze | Long winding corridors with few dead ends. |
+| Wilson | `wilson` | Maze | A uniform spanning tree from loop-erased random walks. |
+| Aldous-Broder | `aldous-broder` | Maze | A uniform spanning tree from one random walk. |
+| Reverse Aldous-Broder | `reverse-aldous-broder` | Maze | A uniform spanning tree that finishes faster than Aldous-Broder. |
+| Fast-forward Aldous-Broder | `fast-forward-aldous-broder` | Maze | Aldous-Broder that jumps straight to the next new cell once its walk dawdles. |
+| Houston | `houston` | Maze | Aldous-Broder until a third is visited, then Wilson. |
+| Kruskal | `kruskal` | Maze | Joins random walls between separate regions; many short dead ends. |
+| Prim | `prim` | Maze | Grows from one cell through random frontier cells; radial texture. |
+| True Prim | `true-prim` | Maze | Prim over random edge weights; even more short dead ends. |
+| Hunt and kill | `hunt-and-kill` | Maze | Random walks that restart beside the carved area; long passages. |
+| Recursive division | `recursive-division` | Maze | Splits open space with walls that each have one door; long straight walls. |
+| Blobby division | `blobby-division` | Maze | Recursive division along organic region borders. |
+| BSP dungeon | `bsp-dungeon` | Dungeon or cave | Splits the map into leaves, puts a room in each and joins siblings. |
+| Rooms and mazes | `rooms-and-mazes` | Dungeon or cave | Rooms first, a maze in the gaps, doors between them, dead ends removed. |
+| Room accretion | `room-accretion` | Dungeon or cave | Rooms and caves grown onto each other door by door, with loops and lakes. |
+| Cathedral | `cathedral` | Dungeon or cave | Nested splits into halls and side rooms, like early action RPG churches. |
+| Cellular caves | `caves` | Dungeon or cave | Random noise smoothed by the 4-5 rule into connected caverns. |
+| Infinite maze | `infinite-maze` | Dungeon or cave | An endless maze whose chunks are generated independently and always fit. |
+| Land-use growth | `land-use` | City | A village grows into a zoned town: road agents branch streets, developers pick lots. |
+| Ant caves | `ant-caves` | Dungeon or cave | Ruins dug by Langton's ants: blobs of pillars and rubble. |
+| Reaction-diffusion | `reaction-diffusion` | Dungeon or cave | Gray-Scott stripes as walls: an organic, fingerprint-like labyrinth. |
+| Noise caves | `noise-caves` | Dungeon or cave | Coherent noise cut at a threshold, then joined into one cave. |
+| Drunkard's walk | `drunkards-walk` | Dungeon or cave | Random walkers dig until enough of the map is floor. |
+| Diffusion-limited aggregation | `dla` | Dungeon or cave | Walkers stick to a growing cave, which branches like coral. |
+| Voronoi hive | `voronoi-hive` | Dungeon or cave | Voronoi cells become rooms, with doors along a spanning tree and some loops. |
+| Tunnelers | `tunnelers` | Dungeon or cave | Agents dig corridors, turn, branch and drop rooms as they go. |
+| Space colonization | `space-colonization` | Dungeon or cave | Branches grow towards scattered attractors, like roots or rivers. |
+| Block city | `block-city` | City | Splits the map into blocks along roads, widest first, into a grid city. |
+| Light cycles | `light-cycles` | City | Riders leave trails that never run side by side; a circuit-like network. |
+| Road growth | `road-growth` | City | Highways and streets grow segment by segment and snap to crossings. |
+| Tensor streets | `tensor-streets` | City | Streets follow a field blended from grids and radial patterns. |
+| Medieval town | `medieval-town` | City | Voronoi wards inside a wall with gates, farmland outside. |
+| Evolved WFC | `evolved-wfc` | Dungeon or cave | Overlapping WFC from a 6 × 6 sample evolved to hit a floor share in one region. |
+| Repaired caves | `repaired-caves` | Dungeon or cave | Cellular-automaton caves joined by evolved repair: tunnel or fill, whichever edits fewer tiles. |
+| Mission elites | `mission-elites` | Dungeon or cave | Lock-and-key dungeons from a MAP-Elites archive, picked by locks and linearity. |
+| Elite lanes | `elite-lanes` | City | Road networks from a MAP-Elites archive, picked by how many roads can close without cutting anyone off. |
+| Circuit board | `circuit-board` | City | Chips with pads joined by routed traces, like a printed circuit board. |
+<!-- registry:end -->
+
 ## Grid Topologies
 
 Generic generators work on any `Topology` (cells with numbered neighbour slots) and carve into a `PassageGrid`:

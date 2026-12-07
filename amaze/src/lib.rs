@@ -7,12 +7,19 @@
 //!
 //! # Features
 //!
-//! - **Perfect-maze generators** for 4-connected grids: recursive backtracker,
-//!   growing tree, Kruskal, Eller, Wilson, hunt-and-kill, sidewinder,
-//!   binary tree, and Prim.
-//! - **Hexagonal (6-connected) generators**: recursive backtracker,
-//!   growing tree, and Aldous-Broder.
-//! - **Procedural dungeons**: caverns, rooms, and winding layouts.
+//! - **A generator registry**: [`registry::all`] lists ready-to-run maze, dungeon, cave and
+//!   city generator with its name, description and parameter schema, and
+//!   [`registry::Generator::generate`] runs any of them from [`registry::Settings`].
+//! - **Maze generators on any topology** ([`topology::Topology`]): spanning-tree
+//!   generators such as recursive backtracker, growing tree, Kruskal, Prim, Wilson and
+//!   Aldous-Broder, divisions, origin shift and cellular automata, on square, hex,
+//!   triangle, polar, Cairo, hyperbolic, Penrose and other grids, plus the classic
+//!   4- and 6-connected types such as Eller, sidewinder and binary tree.
+//! - **Procedural dungeons and caves**: rooms and mazes, BSP, room accretion,
+//!   TinyKeep, cyclic lock-and-key dungeons, cellular caves and more, plus the classic
+//!   caverns, rooms, winding and chambers layouts.
+//! - **Cities**: block subdivision, light-cycle grids, grown road networks and walled
+//!   towns on a [`city::CityGrid`].
 //! - **Pathfinding solvers**: BFS, DFS, A\*, and dead-end filling,
 //!   all implementing the shared [`preamble::MazeSolver`] trait.
 //! - **Renderers**: Unicode box-drawing characters and PGM images,
