@@ -3,7 +3,7 @@
 use super::{Category, Generator, Map, Param, ParamKind, Settings, Value};
 #[cfg(feature = "circuit")]
 use crate::city::CircuitBoard;
-use crate::city::{BlockCity, LightCycles, MedievalTown, RoadGrowth, TensorStreets};
+use crate::city::{BlockCity, LandUseGrowth, LightCycles, MedievalTown, RoadGrowth, TensorStreets};
 use crate::dungeon::{
     Aggregation, AntCaves, BspDungeon, Cathedral, CaveDungeon, DiffusionLimitedAggregation,
     DrunkardsWalk, NoiseCaves, NoiseKind, ReactionDiffusion, RoomAccretion, RoomsAndMazes,
@@ -218,6 +218,22 @@ pub(super) static ALL: &[Generator] = &[
             window.place_walls();
 
             Map::Dungeon(window)
+        },
+    },
+    Generator {
+        id: "land-use",
+        name: "Land-use growth",
+        description: "A village grows into a zoned town: road agents branch streets, developers pick lots.",
+        category: Category::City,
+        default_size: (80, 60),
+        params: &[int("ticks", "Ticks", 0, 200, 60)],
+        build: |s| {
+            Map::City(
+                LandUseGrowth::new(s.seed)
+                    .with_ticks(uint(s, 0))
+                    .generate(s.width, s.height)
+                    .city,
+            )
         },
     },
     Generator {
