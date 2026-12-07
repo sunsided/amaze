@@ -21,7 +21,7 @@ fn close(a: Point2, b: Point2) -> bool {
 }
 
 /// Checks that every slot has a symmetric opposite and that neighbours share the side.
-fn assert_symmetric_with_shared_sides<T: Topology>(topology: &T) {
+pub(super) fn assert_symmetric_with_shared_sides<T: Topology>(topology: &T) {
     for cell in topology.cells() {
         for slot in 0..topology.slot_count(cell) {
             let Some(other) = topology.neighbour(cell, slot) else {

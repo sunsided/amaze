@@ -14,6 +14,7 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 - `PolarTopology`: concentric rings around a centre cell, subdivided to keep cells square-ish (Pullen's "theta" mazes, Buck ch. 7).
 - `CairoTopology`: Cairo pentagonal tiling, 5 neighbours per cell, one equilateral pentagon per interior edge of a square lattice.
 - `CubeTopology`: the six faces of a cube, `n × n` cells each, drawn as a cross-shaped net; passages fold over the twelve edges, so every cell has four neighbours and the maze has no boundary ([Buck, *Mazes for Programmers*, ch. 14](https://pragprog.com/titles/jbmaze/mazes-for-programmers/)).
+- `HyperbolicTopology`: the regular `{p, q}` tiling of the hyperbolic plane (for example `{7, 3}` heptagons), a given number of rings around a centre cell, drawn in the Poincaré disk. Cells are the central polygon moved by Möbius maps and told apart by their centres on the hyperboloid, so a maze branches like a tree towards the rim. A bounded region does not need the tree-structure addressing of Celińska-Kopczyńska and Kopczyński (arXiv 2111.12040), which unbounded worlds use.
 - `WrappedSquareTopology`: square grid with per-axis `Wrap` (bounded, periodic, twisted): torus, Möbius strip, Klein bottle.
 - `Portals<T>`: extra two-way links between distant cells of any topology.
 - `Masked<T>`: keeps a subset of another topology's cells, for example from an ASCII picture (`Masked::from_ascii`). Disconnected masks get one perfect maze per component.
