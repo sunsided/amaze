@@ -15,7 +15,7 @@ pub struct GrowingTree6<S: CellSelector = NewestCell> {
     selector: S,
 }
 
-impl<S: CellSelector + Clone> GrowingTree6<S> {
+impl<S: CellSelector> GrowingTree6<S> {
     /// Creates a generator with a random seed and the given selector.
     #[must_use]
     pub fn with_selector(selector: S) -> Self {
@@ -36,7 +36,9 @@ impl<S: CellSelector + Clone> GrowingTree6<S> {
 
         Self { rng_seed, selector }
     }
+}
 
+impl<S: CellSelector + Clone> GrowingTree6<S> {
     /// Returns the generic generator this wrapper delegates to.
     #[must_use]
     pub fn generic(&self) -> GrowingTree<S> {
