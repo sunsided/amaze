@@ -3,10 +3,12 @@
 mod animation;
 mod app;
 mod generate;
+mod icons;
 mod input;
 mod panels;
 mod render;
 mod state;
+mod theme;
 
 pub(crate) use animation::tick_animation;
 pub(crate) use generate::*;
@@ -20,7 +22,10 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "amaze",
         eframe::NativeOptions::default(),
-        Box::new(|_cc| Ok(Box::new(MyApp::default()))),
+        Box::new(|cc| {
+            theme::install(&cc.egui_ctx);
+            Ok(Box::new(MyApp::default()))
+        }),
     )
 }
 
@@ -42,7 +47,10 @@ fn main() {
             .start(
                 canvas,
                 eframe::WebOptions::default(),
-                Box::new(|_cc| Ok(Box::new(MyApp::default()))),
+                Box::new(|cc| {
+                    theme::install(&cc.egui_ctx);
+                    Ok(Box::new(MyApp::default()))
+                }),
             )
             .await;
 
