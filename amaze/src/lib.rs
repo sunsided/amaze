@@ -110,6 +110,7 @@ pub mod stats;
 ))]
 pub mod storage;
 pub mod topology;
+pub mod visibility;
 mod wall4_grid;
 mod wall6_grid;
 pub mod wfc;

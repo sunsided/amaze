@@ -192,6 +192,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Expressive range
 `stats::ExpressiveRange::sample(seeds, metrics)` records two metrics per seed, then bins them into a 2D histogram (`histogram`) or writes CSV (`to_csv`). This is the standard way in procedural content generation to compare what kinds of maps generators make. `amaze-cli range -a <algorithm> -n <count>` prints every `Texture` measure per seed as CSV for plotting.
 
+### Visibility
+`visibility::field_of_view` is [symmetric shadowcasting](https://www.albertford.com/shadowcasting/) on dungeon tiles. Exact rational slopes split each quadrant's rows at walls, using an explicit stack instead of recursion. A floor tile is seen when the line between centres is clear, so sight is symmetric; walls are seen when any part is. An optional radius limits sight. `visibility::Isovists` counts each floor tile's visible floor ([Mériaux, Loría & Dudek 2026](https://arxiv.org/abs/2610.19523)) with mean, maximum and hide spots, tiles that see at most a share of the mean.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
