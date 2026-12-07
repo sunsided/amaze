@@ -1,59 +1,15 @@
+//! Weighted passage lists of the hex wall grid.
+
+use super::weighted_edge_list::{WeightedEdgeListOf, WeightedEdgeOf};
 use crate::hex_coord::HexCoord;
+#[cfg(all(test, feature = "generator-hex-recursive-backtracker"))]
 use crate::wall6_grid::Wall6Grid;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct HexWeightedEdge {
-    pub from: HexCoord,
-    pub to: HexCoord,
-    pub weight: f32,
-}
+/// A weighted passage of a [`Wall6Grid`](crate::wall6_grid::Wall6Grid).
+pub type HexWeightedEdge = WeightedEdgeOf<HexCoord>;
 
-#[derive(Debug, Clone, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct WeightedHexEdgeList {
-    pub width: usize,
-    pub height: usize,
-    pub edges: Vec<HexWeightedEdge>,
-}
-
-impl WeightedHexEdgeList {
-    pub fn from_wall_grid_with<F>(value: &Wall6Grid, mut weight_fn: F) -> Self
-    where
-        F: FnMut(HexCoord, HexCoord) -> f32,
-    {
-        let mut edges = Vec::new();
-
-        for from in value.coords() {
-            for to in value.open_neighbors(from) {
-                if from < to {
-                    edges.push(HexWeightedEdge {
-                        from,
-                        to,
-                        weight: weight_fn(from, to),
-                    });
-                }
-            }
-        }
-
-        Self {
-            width: value.width(),
-            height: value.height(),
-            edges,
-        }
-    }
-
-    #[inline]
-    pub fn iter_edges(&self) -> impl Iterator<Item = &HexWeightedEdge> {
-        self.edges.iter()
-    }
-}
-
-impl From<&Wall6Grid> for WeightedHexEdgeList {
-    fn from(value: &Wall6Grid) -> Self {
-        Self::from_wall_grid_with(value, |_, _| 1.0)
-    }
-}
+/// Every weighted passage of a [`Wall6Grid`](crate::wall6_grid::Wall6Grid).
+pub type WeightedHexEdgeList = WeightedEdgeListOf<HexCoord>;
 
 #[cfg(all(test, feature = "generator-hex-recursive-backtracker"))]
 mod tests {

@@ -1,43 +1,58 @@
-use crate::grid_coord_2d::GridCoord2D;
-use crate::wall4_grid::Wall4Grid;
+//! Undirected passage lists of the square and hex wall grids, with `petgraph` traversal.
 
+use crate::grid_coord_2d::GridCoord2D;
+use crate::wall_cell::WallCell;
+
+/// An open passage between two neighbouring cells, `from` sorting before `to`.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct Edge {
-    pub from: GridCoord2D,
-    pub to: GridCoord2D,
+pub struct EdgeOf<C> {
+    pub from: C,
+    pub to: C,
 }
 
+/// Every open passage of a wall grid, each listed once.
+///
+/// With the `petgraph` feature, it can be searched with `petgraph`. Each neighbour lookup
+/// scans every edge, so a search takes time proportional to cells × edges: for large
+/// mazes, search an [`AdjacencyList`](super::AdjacencyList) instead.
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct EdgeList {
+pub struct EdgeListOf<C> {
     pub width: usize,
     pub height: usize,
-    pub edges: Vec<Edge>,
+    pub edges: Vec<EdgeOf<C>>,
 }
 
-impl EdgeList {
+/// An open passage of a [`Wall4Grid`](crate::wall4_grid::Wall4Grid).
+pub type Edge = EdgeOf<GridCoord2D>;
+
+/// Every open passage of a [`Wall4Grid`](crate::wall4_grid::Wall4Grid).
+pub type EdgeList = EdgeListOf<GridCoord2D>;
+
+impl<C> EdgeListOf<C> {
     #[inline]
-    pub fn iter_edges(&self) -> impl Iterator<Item = &Edge> {
+    pub fn iter_edges(&self) -> impl Iterator<Item = &EdgeOf<C>> {
         self.edges.iter()
     }
 }
 
-impl From<&Wall4Grid> for EdgeList {
-    fn from(value: &Wall4Grid) -> Self {
+impl<C: WallCell> From<&C::Grid> for EdgeListOf<C> {
+    fn from(value: &C::Grid) -> Self {
         let mut edges = Vec::new();
 
-        for from in value.coords() {
-            for to in value.open_neighbors(from) {
+        for from in C::cells(value) {
+            for to in C::open_neighbors(value, from) {
                 if from < to {
-                    edges.push(Edge { from, to });
+                    edges.push(EdgeOf { from, to });
                 }
             }
         }
 
+        let (width, height) = C::size(value);
         Self {
-            width: value.width(),
-            height: value.height(),
+            width,
+            height,
             edges,
         }
     }
@@ -45,15 +60,15 @@ impl From<&Wall4Grid> for EdgeList {
 
 #[cfg(feature = "petgraph")]
 #[derive(Clone, Copy)]
-pub struct PetgraphEdgeRef {
-    source: GridCoord2D,
-    target: GridCoord2D,
+pub struct PetgraphEdgeRef<C> {
+    source: C,
+    target: C,
     edge_id: usize,
 }
 
 #[cfg(feature = "petgraph")]
-impl petgraph::visit::EdgeRef for PetgraphEdgeRef {
-    type NodeId = GridCoord2D;
+impl<C: Copy> petgraph::visit::EdgeRef for PetgraphEdgeRef<C> {
+    type NodeId = C;
     type EdgeId = usize;
     type Weight = ();
 
@@ -75,17 +90,32 @@ impl petgraph::visit::EdgeRef for PetgraphEdgeRef {
     }
 }
 
+/// Every cell of a grid, row by row, for `petgraph`.
 #[cfg(feature = "petgraph")]
 #[derive(Clone)]
-pub struct NodeIdentifiers {
+pub struct NodeIdentifiers<C> {
     width: usize,
     next: usize,
     total: usize,
+    cell: std::marker::PhantomData<C>,
 }
 
 #[cfg(feature = "petgraph")]
-impl Iterator for NodeIdentifiers {
-    type Item = GridCoord2D;
+impl<C: WallCell> NodeIdentifiers<C> {
+    /// Lists the cells of a grid `width` cells wide and `height` tall.
+    pub(crate) fn new(width: usize, height: usize) -> Self {
+        Self {
+            width,
+            next: 0,
+            total: width * height,
+            cell: std::marker::PhantomData,
+        }
+    }
+}
+
+#[cfg(feature = "petgraph")]
+impl<C: WallCell> Iterator for NodeIdentifiers<C> {
+    type Item = C;
 
     fn next(&mut self) -> Option<Self::Item> {
         if self.next >= self.total {
@@ -94,18 +124,18 @@ impl Iterator for NodeIdentifiers {
 
         let index = self.next;
         self.next += 1;
-        Some(GridCoord2D::new(index % self.width, index / self.width))
+        Some(C::from_index(index, self.width))
     }
 }
 
 #[cfg(feature = "petgraph")]
-pub struct EdgeReferences<'a> {
-    iter: std::iter::Enumerate<std::slice::Iter<'a, Edge>>,
+pub struct EdgeReferences<'a, C> {
+    iter: std::iter::Enumerate<std::slice::Iter<'a, EdgeOf<C>>>,
 }
 
 #[cfg(feature = "petgraph")]
-impl<'a> Iterator for EdgeReferences<'a> {
-    type Item = PetgraphEdgeRef;
+impl<C: Copy> Iterator for EdgeReferences<'_, C> {
+    type Item = PetgraphEdgeRef<C>;
 
     fn next(&mut self) -> Option<Self::Item> {
         self.iter.next().map(|(edge_id, edge)| PetgraphEdgeRef {
@@ -117,52 +147,48 @@ impl<'a> Iterator for EdgeReferences<'a> {
 }
 
 #[cfg(feature = "petgraph")]
-impl petgraph::visit::GraphBase for EdgeList {
-    type NodeId = GridCoord2D;
+impl<C: WallCell> petgraph::visit::GraphBase for EdgeListOf<C> {
+    type NodeId = C;
     type EdgeId = usize;
 }
 
 #[cfg(feature = "petgraph")]
-impl petgraph::visit::Data for EdgeList {
+impl<C: WallCell> petgraph::visit::Data for EdgeListOf<C> {
     type NodeWeight = ();
     type EdgeWeight = ();
 }
 
 #[cfg(feature = "petgraph")]
-impl petgraph::visit::GraphProp for EdgeList {
+impl<C: WallCell> petgraph::visit::GraphProp for EdgeListOf<C> {
     type EdgeType = petgraph::Undirected;
 }
 
 #[cfg(feature = "petgraph")]
-impl petgraph::visit::NodeCount for EdgeList {
+impl<C: WallCell> petgraph::visit::NodeCount for EdgeListOf<C> {
     fn node_count(&self) -> usize {
         self.width * self.height
     }
 }
 
 #[cfg(feature = "petgraph")]
-impl petgraph::visit::EdgeCount for EdgeList {
+impl<C: WallCell> petgraph::visit::EdgeCount for EdgeListOf<C> {
     fn edge_count(&self) -> usize {
         self.edges.len()
     }
 }
 
 #[cfg(feature = "petgraph")]
-impl petgraph::visit::IntoNodeIdentifiers for &EdgeList {
-    type NodeIdentifiers = NodeIdentifiers;
+impl<C: WallCell> petgraph::visit::IntoNodeIdentifiers for &EdgeListOf<C> {
+    type NodeIdentifiers = NodeIdentifiers<C>;
 
     fn node_identifiers(self) -> Self::NodeIdentifiers {
-        NodeIdentifiers {
-            width: self.width,
-            next: 0,
-            total: self.width * self.height,
-        }
+        NodeIdentifiers::new(self.width, self.height)
     }
 }
 
 #[cfg(feature = "petgraph")]
-impl petgraph::visit::IntoNeighbors for &EdgeList {
-    type Neighbors = std::vec::IntoIter<GridCoord2D>;
+impl<C: WallCell> petgraph::visit::IntoNeighbors for &EdgeListOf<C> {
+    type Neighbors = std::vec::IntoIter<C>;
 
     fn neighbors(self, a: Self::NodeId) -> Self::Neighbors {
         self.edges
@@ -182,9 +208,9 @@ impl petgraph::visit::IntoNeighbors for &EdgeList {
 }
 
 #[cfg(feature = "petgraph")]
-impl<'a> petgraph::visit::IntoEdgeReferences for &'a EdgeList {
-    type EdgeRef = PetgraphEdgeRef;
-    type EdgeReferences = EdgeReferences<'a>;
+impl<'a, C: WallCell> petgraph::visit::IntoEdgeReferences for &'a EdgeListOf<C> {
+    type EdgeRef = PetgraphEdgeRef<C>;
+    type EdgeReferences = EdgeReferences<'a, C>;
 
     fn edge_references(self) -> Self::EdgeReferences {
         EdgeReferences {
@@ -194,8 +220,8 @@ impl<'a> petgraph::visit::IntoEdgeReferences for &'a EdgeList {
 }
 
 #[cfg(feature = "petgraph")]
-impl petgraph::visit::IntoEdges for &EdgeList {
-    type Edges = std::vec::IntoIter<PetgraphEdgeRef>;
+impl<C: WallCell> petgraph::visit::IntoEdges for &EdgeListOf<C> {
+    type Edges = std::vec::IntoIter<PetgraphEdgeRef<C>>;
 
     fn edges(self, a: Self::NodeId) -> Self::Edges {
         self.edges
@@ -224,8 +250,8 @@ impl petgraph::visit::IntoEdges for &EdgeList {
 }
 
 #[cfg(feature = "petgraph")]
-impl petgraph::visit::Visitable for EdgeList {
-    type Map = std::collections::HashSet<GridCoord2D>;
+impl<C: WallCell> petgraph::visit::Visitable for EdgeListOf<C> {
+    type Map = std::collections::HashSet<C>;
 
     fn visit_map(&self) -> Self::Map {
         std::collections::HashSet::with_capacity(self.width * self.height)

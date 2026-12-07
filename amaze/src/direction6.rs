@@ -1,6 +1,3 @@
-use std::fmt::{Debug, Formatter};
-use std::ops::{Add, AddAssign, Deref, Not, Sub, SubAssign};
-
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Direction6(u8);
@@ -25,30 +22,6 @@ impl Direction6 {
     pub const NONE: Self = Self(0b000000);
     /// A bit mask used for obtaining valid values from arbitrary inputs.
     const MASK: u8 = Self::ALL.0;
-
-    #[cfg(any(feature = "binary-format", feature = "json-format"))]
-    #[inline]
-    pub(crate) fn from_bits(byte: u8) -> Self {
-        Self(byte & Self::MASK)
-    }
-
-    /// Tests whether this direction value "contains" a specified set of directions.
-    #[inline]
-    pub fn contains(&self, other: Direction6) -> bool {
-        self.0 & other.0 == other.0
-    }
-
-    /// Tests whether this direction encodes "all" directions.
-    #[inline]
-    pub fn is_all(&self) -> bool {
-        self.0 == Self::ALL.0
-    }
-
-    /// Tests whether this direction encodes "no" directions.
-    #[inline]
-    pub fn is_none(&self) -> bool {
-        self.0 == Self::NONE.0
-    }
 
     /// Tests whether this direction encodes a trivial (single) direction.
     pub fn is_trivial(&self) -> bool {
@@ -92,160 +65,15 @@ impl Direction6 {
         Self::SE,
         Self::SW,
     ];
-
-    /// Adds a new direction to this value.
-    #[inline]
-    pub fn include(&mut self, rhs: Self) -> &mut Self {
-        *self += rhs;
-        self
-    }
-
-    /// Removes a direction from this value.
-    #[inline]
-    pub fn remove(&mut self, rhs: Self) -> &mut Self {
-        *self -= rhs;
-        self
-    }
-
-    /// Joins two direction values
-    #[inline]
-    pub const fn join(self, rhs: Self) -> Self {
-        Self(self.0 | rhs.0)
-    }
 }
 
-impl Default for Direction6 {
-    #[inline]
-    fn default() -> Self {
-        Self::NONE
-    }
-}
-
-impl Add for Direction6 {
-    type Output = Self;
-
-    /// Joins two direction values.
-    #[inline]
-    #[allow(clippy::suspicious_arithmetic_impl)]
-    fn add(self, rhs: Self) -> Self::Output {
-        Self(self.0 | rhs.0)
-    }
-}
-
-impl AddAssign for Direction6 {
-    /// Joins two direction values while assigning.
-    #[inline]
-    #[allow(clippy::suspicious_op_assign_impl)]
-    fn add_assign(&mut self, rhs: Self) {
-        self.0 |= rhs.0;
-    }
-}
-
-impl Sub for Direction6 {
-    type Output = Self;
-
-    /// Removes a direction value from a direction.
-    #[inline]
-    fn sub(self, rhs: Self) -> Self::Output {
-        Self((self.0 & !rhs.0) & Direction6::MASK)
-    }
-}
-
-impl SubAssign for Direction6 {
-    /// Removes a direction value from a direction while assigning.
-    #[inline]
-    fn sub_assign(&mut self, rhs: Self) {
-        self.0 = (self.0 & !rhs.0) & Direction6::MASK;
-    }
-}
-
-impl Not for Direction6 {
-    type Output = Direction6;
-
-    /// Negates a direction value.
-    fn not(self) -> Self::Output {
-        Self((!self.0) & Self::MASK)
-    }
-}
-
-impl Deref for Direction6 {
-    type Target = u8;
-
-    /// Gets the byte representation of a direction.
-    #[inline]
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-pub struct Direction6Iterator {
-    direction: Direction6,
-    step: u8,
-}
-
-impl Iterator for Direction6Iterator {
-    type Item = Direction6;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        while self.step < 6 {
-            let current = Direction6(1 << self.step);
-            self.step += 1;
-            if self.direction.contains(current) {
-                return Some(current);
-            }
-        }
-
-        None
-    }
-}
-
-impl IntoIterator for Direction6 {
-    type Item = Direction6;
-    type IntoIter = Direction6Iterator;
-
-    fn into_iter(self) -> Self::IntoIter {
-        Direction6Iterator {
-            direction: self,
-            step: 0,
-        }
-    }
-}
-
-impl Debug for Direction6 {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "0b{0:06b} ", self.0)?;
-
-        match *self {
-            Self::NONE => {
-                write!(f, "(none)")?;
-            }
-            dir => {
-                write!(f, "(")?;
-                if dir.contains(Self::EAST) {
-                    write!(f, "E")?;
-                }
-                if dir.contains(Self::WEST) {
-                    write!(f, "W")?;
-                }
-                if dir.contains(Self::NE) {
-                    write!(f, "NE")?;
-                }
-                if dir.contains(Self::NW) {
-                    write!(f, "NW")?;
-                }
-                if dir.contains(Self::SE) {
-                    write!(f, "SE")?;
-                }
-                if dir.contains(Self::SW) {
-                    write!(f, "SW")?;
-                }
-                write!(f, ")")?;
-            }
-        }
-
-        Ok(())
-    }
-}
+direction_set!(
+    Direction6,
+    "direction6::Direction6",
+    Direction6Iterator,
+    6,
+    [EAST => "E", WEST => "W", NE => "NE", NW => "NW", SE => "SE", SW => "SW"]
+);
 
 #[cfg(test)]
 mod tests {

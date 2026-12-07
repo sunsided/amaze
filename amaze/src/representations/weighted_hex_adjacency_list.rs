@@ -1,64 +1,13 @@
+//! Weighted per-cell neighbour lists of the hex wall grid.
+
+use super::weighted_adjacency_list::WeightedAdjacencyListOf;
 use crate::hex_coord::HexCoord;
+#[cfg(all(test, feature = "generator-hex-recursive-backtracker"))]
 use crate::wall6_grid::Wall6Grid;
 
-#[derive(Debug, Clone, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct WeightedHexAdjacencyList {
-    pub width: usize,
-    pub height: usize,
-    pub neighbors: Vec<Vec<(HexCoord, f32)>>,
-}
-
-impl WeightedHexAdjacencyList {
-    pub fn from_wall_grid_with<F>(value: &Wall6Grid, mut weight_fn: F) -> Self
-    where
-        F: FnMut(HexCoord, HexCoord) -> f32,
-    {
-        let mut neighbors = vec![Vec::with_capacity(6); value.width() * value.height()];
-
-        for from in value.coords() {
-            let idx = (from.r as usize) * value.width() + (from.q as usize);
-            let weighted_neighbors = value
-                .open_neighbors(from)
-                .map(|to| (to, weight_fn(from, to)))
-                .collect();
-
-            neighbors[idx] = weighted_neighbors;
-        }
-
-        Self {
-            width: value.width(),
-            height: value.height(),
-            neighbors,
-        }
-    }
-
-    pub fn neighbors(&self, coord: HexCoord) -> &[(HexCoord, f32)] {
-        &self.neighbors[self.linearize_coord(coord)]
-    }
-
-    pub fn get_neighbors(&self, coord: HexCoord) -> Option<&[(HexCoord, f32)]> {
-        if coord.q < 0
-            || coord.q >= self.width as isize
-            || coord.r < 0
-            || coord.r >= self.height as isize
-        {
-            return None;
-        }
-        Some(self.neighbors(coord))
-    }
-
-    #[inline]
-    fn linearize_coord(&self, coord: HexCoord) -> usize {
-        (coord.r as usize) * self.width + (coord.q as usize)
-    }
-}
-
-impl From<&Wall6Grid> for WeightedHexAdjacencyList {
-    fn from(value: &Wall6Grid) -> Self {
-        Self::from_wall_grid_with(value, |_, _| 1.0)
-    }
-}
+/// The weighted open neighbours of every cell of a
+/// [`Wall6Grid`](crate::wall6_grid::Wall6Grid).
+pub type WeightedHexAdjacencyList = WeightedAdjacencyListOf<HexCoord>;
 
 #[cfg(all(test, feature = "generator-hex-recursive-backtracker"))]
 mod tests {
