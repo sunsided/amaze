@@ -6,6 +6,18 @@ mod tests;
 use super::ChiseledPath;
 use crate::topology::{SquareTopology, Topology};
 
+/// A winding sketch from the top-left to the bottom-right, 8 × 7 blocks, for
+/// [`SketchPath::parse`].
+pub const WINDING: &str = "\
+S###....
+...#....
+...####.
+......#.
+..#####.
+..#.....
+..#####G
+";
+
 /// Why a sketch cannot be read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SketchError {

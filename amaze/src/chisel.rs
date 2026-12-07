@@ -4,7 +4,7 @@ mod sketch;
 #[cfg(test)]
 mod tests;
 
-pub use sketch::{SketchError, SketchPath};
+pub use sketch::{SketchError, SketchPath, WINDING};
 
 use crate::topology::{CellId, Topology};
 use rand::rngs::StdRng;

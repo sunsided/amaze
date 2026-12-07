@@ -281,7 +281,12 @@ fn algorithms_md_lists_every_generator() {
         return;
     };
 
-    let complete = cfg!(all(feature = "evolve", feature = "circuit"));
+    let complete = cfg!(all(
+        feature = "evolve",
+        feature = "circuit",
+        feature = "routing",
+        feature = "rrt"
+    ));
     let (Some(start), Some(end)) = (doc.find(TABLE_START), doc.find(TABLE_END)) else {
         panic!("ALGORITHMS.md has no {TABLE_START} … {TABLE_END} section");
     };
@@ -305,6 +310,27 @@ fn algorithms_md_lists_every_generator() {
             section,
             table(),
             "ALGORITHMS.md lists generators the registry lacks"
+        );
+    }
+}
+
+/// The sketch path grows with the requested size: the largest whole scale of its 8 × 7
+/// blocks that fits, and the smallest scale on maps smaller than one block per cell.
+#[test]
+fn sketch_path_follows_the_requested_size() {
+    let generator = find("sketch-path").expect("sketch-path is registered");
+    for ((width, height), expected) in
+        [((32, 28), (32, 28)), ((80, 60), (64, 56)), ((4, 4), (8, 7))]
+    {
+        let mut settings = generator.default_settings();
+        (settings.width, settings.height) = (width, height);
+        let Map::Maze(maze) = generator.generate(&settings) else {
+            panic!("sketch-path draws a maze");
+        };
+
+        assert_eq!(
+            (maze.topology().width(), maze.topology().height()),
+            expected
         );
     }
 }

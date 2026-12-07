@@ -12,7 +12,11 @@ registered mazes also run through `amaze-cli gen` and `range`, and registered du
 caves through `gen-dungeon`. The grid-specific maze generators (`*4`, `*6`) and the walk
 and chambers dungeons (`DungeonWalkGenerator`, `RoomCorridorGenerator`) run through the
 classic names of `amaze-cli gen` and `gen-dungeon` and the GUI's classic maze and dungeon
-choices. Everything else is library API only.
+choices. Everything else is library API only: generators on topologies other than the
+square grid (hexagonal, polar, layered and the rest), `labyrinth::classical` (a polar
+grid), `LiveOriginShift` (the registry's `origin-shift` runs the same algorithm to its
+end), single-run `wfc::Wfc` (the registry's `block-synthesis` runs it block by block), and
+the analysis, post-processing, solving and search algorithms.
 
 ## Generators at a glance
 
@@ -20,9 +24,10 @@ Every generator in the registry, as the GUI's browser and `amaze-cli list` show 
 generates this table from the registry and fails when the two drift apart; after adding or
 renaming a generator, run `UPDATE_ALGORITHMS=1 cargo test -p amaze --all-features
 algorithms_md` to rewrite it. Elite Lanes, Mission elites and the other quality-diversity
-entries need the `evolve` feature; the circuit board needs `circuit`. The GUI enables both
-by default (its `all-generators` feature). `amaze-cli` enables neither, so `amaze-cli list`
-omits those rows.
+entries need the `evolve` feature; the circuit board needs `circuit`, routed rooms
+`routing` and the RRT caves and roads `rrt`. The GUI enables all four by default (its
+`all-generators` feature). `amaze-cli` enables none of them, so `amaze-cli list` omits
+those rows.
 
 <!-- registry:start -->
 | Generator | Id | Kind | What it does |
@@ -39,6 +44,14 @@ omits those rows.
 | Hunt and kill | `hunt-and-kill` | Maze | Random walks that restart beside the carved area; long passages. |
 | Recursive division | `recursive-division` | Maze | Splits open space with walls that each have one door; long straight walls. |
 | Blobby division | `blobby-division` | Maze | Recursive division along organic region borders. |
+| Growing tree with selector | `growing-tree-selector` | Maze | Growing tree whose next cell is the newest, oldest, a random one or a mix; from backtracker to Prim texture. |
+| Weighted Kruskal | `weighted-kruskal` | Maze | Kruskal over weighted walls: passages flow in one direction or swirl with noise. |
+| Origin Shift | `origin-shift` | Maze | Moves the root of a rooted tree around; the maze stays perfect after every shift. |
+| Fractal maze | `fractal-maze` | Maze | Every cell of a small maze holds another, levels deep, up to the map size. |
+| Maze around rooms | `room-maze` | Maze | Open rooms first, a backtracker maze around them, doors joining both. |
+| Unicursal labyrinth | `unicursal-labyrinth` | Maze | A maze of half the size doubled so one path runs along both sides of every passage. |
+| Block synthesis | `block-synthesis` | Maze | Tiled WFC with the 16 road pieces, solved in overlapping blocks; roads need not connect. |
+| Sketch path | `sketch-path` | Maze | A chiseled path from start to goal through the blocks of a fixed 8 × 7 winding sketch, scaled to the largest size that fits. |
 | BSP dungeon | `bsp-dungeon` | Dungeon or cave | Splits the map into leaves, puts a room in each and joins siblings. |
 | Rooms and mazes | `rooms-and-mazes` | Dungeon or cave | Rooms first, a maze in the gaps, doors between them, dead ends removed. |
 | Room accretion | `room-accretion` | Dungeon or cave | Rooms and caves grown onto each other door by door, with loops and lakes. |
@@ -54,6 +67,14 @@ omits those rows.
 | Voronoi hive | `voronoi-hive` | Dungeon or cave | Voronoi cells become rooms, with doors along a spanning tree and some loops. |
 | Tunnelers | `tunnelers` | Dungeon or cave | Agents dig corridors, turn, branch and drop rooms as they go. |
 | Space colonization | `space-colonization` | Dungeon or cave | Branches grow towards scattered attractors, like roots or rivers. |
+| TinyKeep | `tinykeep` | Dungeon or cave | Rooms scattered in a disc and pushed apart, the large ones joined along a Delaunay tree; sized by its rooms. |
+| Grid dungeon | `grid-dungeon` | Dungeon or cave | One room or junction per macro cell, joined where a Wilson maze over the cells has passages. |
+| Cyclic dungeon | `cyclic-dungeon` | Dungeon or cave | Rooms on cycles grown by rewrite rules, with locked shortcuts and the goal behind a lock. |
+| Template level | `template-level` | Dungeon or cave | A path of 10 × 8 template rooms from top to bottom row, Spelunky style. |
+| Automaton maze | `automaton-maze` | Dungeon or cave | Life-like rules grow maze walls from random noise; on maps up to 128 × 128 the fewest walls that join every region are removed. |
+| Overlapping WFC | `overlapping-wfc` | Dungeon or cave | Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 64 × 64. |
+| Rewrite rules | `rewrite-rules` | Dungeon or cave | MarkovJunior-style pattern rules rewrite rock into a maze or a blob until none applies; at most 100 × 100. |
+| Chiseled path | `chiseled-path` | Dungeon or cave | Closes random cells while the corners stay joined, leaving one path that never touches itself; at most 128 × 128. |
 | Block city | `block-city` | City | Splits the map into blocks along roads, widest first, into a grid city. |
 | Light cycles | `light-cycles` | City | Riders leave trails that never run side by side; a circuit-like network. |
 | Road growth | `road-growth` | City | Highways and streets grow segment by segment and snap to crossings. |
@@ -64,6 +85,9 @@ omits those rows.
 | Mission elites | `mission-elites` | Dungeon or cave | Lock-and-key dungeons from a MAP-Elites archive, picked by locks and linearity. |
 | Elite lanes | `elite-lanes` | City | Road networks from a MAP-Elites archive, picked by how many roads can close without cutting anyone off. |
 | Circuit board | `circuit-board` | City | Chips with pads joined by routed traces, like a printed circuit board. |
+| Routed rooms | `routed-rooms` | Dungeon or cave | Rooms whose corridors are routed all at once, so they bend rarely and keep apart. |
+| RRT caves | `rrt-caves` | Dungeon or cave | A rapidly-exploring random tree from the middle, carved as tunnels that widen towards the trunk. |
+| RRT roads | `rrt-roads` | City | A rapidly-exploring random tree drawn as roads: arterials on the trunk, alleys on the twigs. |
 <!-- registry:end -->
 
 ## Topologies
@@ -91,7 +115,7 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 
 ### Generic generators
 
-These implement `MazeGenerator` and run on any topology above. They report their progress as `CellStep` events to a `CellVisitor` (`generate_with`). They are always built and need no cargo feature. The registry offers several of them on square grids; other topologies are reached through the library.
+These implement `MazeGenerator` and run on any topology above. They report their progress as `CellStep` events to a `CellVisitor` (`generate_with`). They are always built and need no cargo feature. The registry offers all of them on square grids except `LiveOriginShift`; other topologies are reached through the library.
 
 - `RecursiveBacktracker`, `GrowingTree<S>`, `Kruskal`, `Prim`, `HuntAndKill`: the classic spanning-tree generators. The recursive backtracker gives long winding corridors with few dead ends; Kruskal and Prim give many short dead ends; hunt and kill gives long passages. `GrowingTree` picks its active cell with a `CellSelector` (`NewestCell` behaves like the backtracker, `RandomCell` like Prim, `MixedCell` blends them; `OldestCell` takes the oldest active cell).
 - `Wilson`, `AldousBroder`: uniform spanning trees, from loop-erased random walks and from one random walk.
@@ -155,7 +179,7 @@ Rooms in a maze come from `RoomMaze` (see [Mazes with rooms](#mazes-with-rooms))
 
 ## Dungeon generators
 
-Dungeon generators build a `DungeonGrid` of square tiles (`TileType`: empty, floor, wall or water). Most report their progress as `DungeonGenerationStep` events to a `DungeonGenerationVisitor` (`generate_with` or `generate_steps`). None needs a cargo feature except `RoutedRooms` (`routing`). `DungeonWalkGenerator` and `RoomCorridorGenerator` are reached through `amaze-cli gen-dungeon` and the GUI's dungeon choices; `TinyKeep`, `GridDungeon`, `CyclicDungeon`, `TemplateLevel` and `RoutedRooms` are library only. The rest are in the registry.
+Dungeon generators build a `DungeonGrid` of square tiles (`TileType`: empty, floor, wall or water). Most report their progress as `DungeonGenerationStep` events to a `DungeonGenerationVisitor` (`generate_with` or `generate_steps`). None needs a cargo feature except `RoutedRooms` (`routing`). `DungeonWalkGenerator` and `RoomCorridorGenerator` are reached through `amaze-cli gen-dungeon` and the GUI's dungeon choices; the rest are in the registry. The registry's `cyclic-dungeon` keeps only the tiles of a `CyclicLayout`, not its locks and keys.
 
 ### Walk dungeons
 
@@ -305,7 +329,7 @@ City generators build a `city::CityGrid` of square tiles (`CityTile`: empty grou
 
 ## Constraint-based generation
 
-None of these needs a cargo feature, and none is in the registry; the evolved WFC entry in the registry wraps `OverlappingModel` (see [Evolutionary search](#evolutionary-search)).
+None of these needs a cargo feature. The registry runs each on a fixed preset: `block-synthesis` solves the road tileset `wfc::samples::roads` (single-run `Wfc` is library only: it keeps a snapshot of every domain per choice, so its time grows faster than quadratically with the map), `overlapping-wfc` the dungeon and cave samples, `rewrite-rules` the programs in `rewrite::examples`, `chiseled-path` a path between opposite corners and `sketch-path` the sketch `chisel::WINDING`. The evolved WFC entry also wraps `OverlappingModel` (see [Evolutionary search](#evolutionary-search)).
 
 ### Wave Function Collapse
 

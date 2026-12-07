@@ -1,19 +1,8 @@
 //! Tests of block-wise model synthesis.
 
 use super::BlockSynthesis;
+use crate::wfc::samples::roads;
 use crate::wfc::{Tile, Tileset, WfcError};
-
-/// Returns the 16 road pieces of a square grid: socket 1 where a road leaves the tile.
-fn roads() -> Tileset {
-    let tiles = (0..16_u32).map(|mask| {
-        Tile::new(
-            if mask == 0 { 4.0 } else { 1.0 },
-            (0..4).map(|bit| (mask >> bit) & 1).collect(),
-        )
-    });
-
-    Tileset::new(tiles.collect()).unwrap()
-}
 
 /// Asserts that every pair of neighbours in a `width`-wide map touches with equal sockets.
 fn assert_fits(tileset: &Tileset, map: &[usize], width: usize) {

@@ -1,33 +1,41 @@
 //! The registered generators and the adapters that run them from [`Settings`].
 
 use super::{Category, Generator, Map, Param, ParamKind, Settings, Trace, Value};
+use crate::automaton::{CellularAutomaton, Rule};
+use crate::chisel::{ChiseledPath, SketchPath, WINDING};
 #[cfg(feature = "circuit")]
 use crate::city::CircuitBoard;
 use crate::city::{BlockCity, LandUseGrowth, LightCycles, MedievalTown, RoadGrowth, TensorStreets};
+#[cfg(feature = "routing")]
+use crate::dungeon::RoutedRooms;
 use crate::dungeon::{
-    Aggregation, AntCaves, BspDungeon, Cathedral, CaveDungeon, DiffusionLimitedAggregation,
-    DrunkardsWalk, NoiseCaves, NoiseKind, ReactionDiffusion, RoomAccretion, RoomsAndMazes,
-    SpaceColonization, Tunnelers, VoronoiHive,
+    Aggregation, AntCaves, BspDungeon, Cathedral, CaveDungeon, CyclicDungeon,
+    DiffusionLimitedAggregation, DrunkardsWalk, DungeonGrid, GridDungeon, NoiseCaves, NoiseKind,
+    ReactionDiffusion, RoomAccretion, RoomsAndMazes, SpaceColonization, TemplateLevel, TileType,
+    TinyKeep, Tunnelers, VoronoiHive,
 };
 use crate::generators::{
-    AldousBroder, BlobbyDivision, FastForwardAldousBroder, Houston, HuntAndKill, Kruskal,
-    MazeGenerator, Prim, RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, SlotWeights,
-    TruePrim, Wilson,
+    AldousBroder, BlobbyDivision, EdgeWeights, FastForwardAldousBroder, FractalMaze, GrowingTree,
+    Houston, HuntAndKill, Kruskal, MazeGenerator, MixedCell, NewestCell, OldestCell, OriginShift,
+    Prim, RandomCell, RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, RoomMaze,
+    SlotWeights, TruePrim, WeightedKruskal, Wilson, place_rooms,
 };
+use crate::grid_coord_2d::GridCoord2D;
 use crate::infinite::InfiniteMaze;
+use crate::labyrinth::unicursal;
 use crate::postprocess::braid;
-use crate::topology::{PassageGrid, SquareTopology};
+use crate::rewrite::{Program, examples};
+#[cfg(feature = "rrt")]
+use crate::rrt::RrtNetwork;
+use crate::topology::{PassageGrid, Square8Topology, SquareTopology, Topology};
+use crate::wfc::{BlockSynthesis, OverlappingModel, samples, samples::roads};
 #[cfg(feature = "evolve")]
 use crate::{
-    automaton::{CellularAutomaton, Rule},
     city::CityGrid,
-    dungeon::{DungeonGrid, TileType},
     evolve::{
         LevelRepair, MissionElite, MissionExplorer, MissionMeasure, RoadElite, RoadExplorer,
         SampleEvolver,
     },
-    grid_coord_2d::GridCoord2D,
-    topology::Square8Topology,
 };
 
 /// Every registered generator, in the order [`super::all`] returns them.
@@ -143,6 +151,142 @@ pub(super) static ALL: &[Generator] = &[
         "Recursive division along organic region borders.",
         |s, t| braided(s, BlobbyDivision::new(s.seed).generate_with(square(s), t)),
     ),
+    Generator {
+        params: &[
+            float("braid", "Braid", 0.0, 1.0, 0.0),
+            choice(
+                "selector",
+                "Grow from",
+                &[
+                    "Newest cell",
+                    "Oldest cell",
+                    "Random cell",
+                    "Newest or random",
+                ],
+                0,
+            ),
+        ],
+        ..maze(
+            "growing-tree-selector",
+            "Growing tree with selector",
+            "Growing tree whose next cell is the newest, oldest, a random one or a mix; from backtracker to Prim texture.",
+            growing_tree,
+        )
+    },
+    Generator {
+        params: &[
+            float("braid", "Braid", 0.0, 1.0, 0.0),
+            choice("weights", "Weights", &["Directional", "Noise"], 1),
+            float("bias", "Horizontal bias", -1.0, 1.0, 0.5),
+            float("frequency", "Noise frequency", 0.02, 0.5, 0.15),
+            float("strength", "Noise strength", 0.0, 1.0, 0.7),
+        ],
+        ..maze(
+            "weighted-kruskal",
+            "Weighted Kruskal",
+            "Kruskal over weighted walls: passages flow in one direction or swirl with noise.",
+            weighted_kruskal,
+        )
+    },
+    Generator {
+        params: &[
+            float("braid", "Braid", 0.0, 1.0, 0.0),
+            int("shifts", "Shifts per cell", 0, 50, 10),
+        ],
+        ..maze(
+            "origin-shift",
+            "Origin Shift",
+            "Moves the root of a rooted tree around; the maze stays perfect after every shift.",
+            |s, t| {
+                braided(
+                    s,
+                    OriginShift::new(s.seed)
+                        .with_shifts_per_cell(uint(s, 1))
+                        .generate_with(square(s), t),
+                )
+            },
+        )
+    },
+    Generator {
+        default_size: (27, 27),
+        params: &[
+            float("braid", "Braid", 0.0, 1.0, 0.0),
+            int("block", "Block cells", 2, 8, 3),
+        ],
+        ..maze(
+            "fractal-maze",
+            "Fractal maze",
+            "Every cell of a small maze holds another, levels deep, up to the map size.",
+            fractal,
+        )
+    },
+    Generator {
+        params: &[
+            float("braid", "Braid", 0.0, 1.0, 0.0),
+            int("rooms", "Rooms", 0, 40, 6),
+            int("extra-doors", "Extra doors", 0, 20, 3),
+        ],
+        ..maze(
+            "room-maze",
+            "Maze around rooms",
+            "Open rooms first, a backtracker maze around them, doors joining both.",
+            |s, t| {
+                let topology = square(s);
+                let rooms = place_rooms(&topology, uint(s, 1), 3, 6, s.seed);
+                braided(
+                    s,
+                    RoomMaze::new(&rooms, RecursiveBacktracker::new(s.seed), s.seed)
+                        .with_extra_doors(uint(s, 2))
+                        .generate_with(topology, t),
+                )
+            },
+        )
+    },
+    Generator {
+        params: &[],
+        ..maze(
+            "unicursal-labyrinth",
+            "Unicursal labyrinth",
+            "A maze of half the size doubled so one path runs along both sides of every passage.",
+            |s, _| {
+                let half = SquareTopology::new((s.width / 2).max(1), (s.height / 2).max(1));
+                Map::Maze(unicursal(&Wilson::new(s.seed).generate(half)))
+            },
+        )
+    },
+    Generator {
+        params: &[int("block", "Block cells", 4, 64, 16)],
+        ..maze(
+            "block-synthesis",
+            "Block synthesis",
+            "Tiled WFC with the 16 road pieces, solved in overlapping blocks; roads need not connect.",
+            |s, _| {
+                let tiles = BlockSynthesis::new(&roads(), s.seed)
+                    .with_block(uint(s, 0))
+                    .solve(s.width, s.height);
+                Map::Maze(road_maze(square(s), &tiles.unwrap_or_default()))
+            },
+        )
+    },
+    Generator {
+        default_size: (32, 28),
+        params: &[],
+        ..maze(
+            "sketch-path",
+            "Sketch path",
+            "A chiseled path from start to goal through the blocks of a fixed 8 × 7 winding sketch, scaled to the largest size that fits.",
+            |s, _| {
+                let sketch =
+                    SketchPath::parse(WINDING, sketch_scale(s)).expect("the sketch parses");
+                let masks = sketch.generate(s.seed).unwrap_or_default();
+                let tiles: Vec<usize> = masks.into_iter().map(usize::from).collect();
+                Map::Maze(road_maze(
+                    SquareTopology::new(sketch.width(), sketch.height()),
+                    &tiles,
+                ))
+            },
+        )
+    },
     Generator {
         id: "bsp-dungeon",
         name: "BSP dungeon",
@@ -446,6 +590,166 @@ pub(super) static ALL: &[Generator] = &[
         },
     },
     Generator {
+        id: "tinykeep",
+        name: "TinyKeep",
+        description: "Rooms scattered in a disc and pushed apart, the large ones joined along a Delaunay tree; sized by its rooms.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            int("rooms", "Rooms", 0, 150, 40),
+            int("max-room", "Largest room", 3, 20, 11),
+            float("loops", "Loop share", 0.0, 1.0, 0.15),
+        ],
+        build: |s, t| {
+            Map::Dungeon(
+                TinyKeep::new(s.seed)
+                    .with_rooms(uint(s, 0), uint(s, 1))
+                    .with_loop_share(real(s, 2))
+                    .generate_with(t),
+            )
+        },
+    },
+    Generator {
+        id: "grid-dungeon",
+        name: "Grid dungeon",
+        description: "One room or junction per macro cell, joined where a Wilson maze over the cells has passages.",
+        category: Category::Dungeon,
+        default_size: (81, 54),
+        params: &[
+            int("cell", "Macro cell", 5, 20, 9),
+            float("rooms", "Room chance", 0.0, 1.0, 0.75),
+            int("loops", "Extra links", 0, 20, 2),
+        ],
+        build: |s, t| {
+            let cell = uint(s, 0);
+            Map::Dungeon(
+                GridDungeon::new(
+                    s.seed,
+                    (s.width / cell).max(1),
+                    (s.height / cell).max(1),
+                    Wilson::new,
+                )
+                .with_cell_size(cell)
+                .with_room_chance(real(s, 1))
+                .with_extra_links(uint(s, 2))
+                .generate_with(t),
+            )
+        },
+    },
+    Generator {
+        id: "cyclic-dungeon",
+        name: "Cyclic dungeon",
+        description: "Rooms on cycles grown by rewrite rules, with locked shortcuts and the goal behind a lock.",
+        category: Category::Dungeon,
+        default_size: (54, 45),
+        params: &[
+            int("cell", "Macro cell", 5, 20, 9),
+            int("rewrites", "Rewrites", 0, 40, 8),
+        ],
+        build: |s, t| {
+            let cell = uint(s, 0);
+            Map::Dungeon(
+                CyclicDungeon::new(s.seed)
+                    .with_cell_size(cell)
+                    .with_rewrites(uint(s, 1))
+                    .generate_with((s.width / cell).max(2), (s.height / cell).max(2), t)
+                    .grid,
+            )
+        },
+    },
+    Generator {
+        id: "template-level",
+        name: "Template level",
+        description: "A path of 10 × 8 template rooms from top to bottom row, Spelunky style.",
+        category: Category::Dungeon,
+        default_size: (40, 32),
+        params: &[],
+        build: |s, t| {
+            Map::Dungeon(
+                TemplateLevel::new(s.seed)
+                    .with_rooms((s.width / 10).max(1), (s.height / 8).max(1))
+                    .generate_with(t),
+            )
+        },
+    },
+    Generator {
+        id: "automaton-maze",
+        name: "Automaton maze",
+        description: "Life-like rules grow maze walls from random noise; on maps up to 128 × 128 the fewest walls that join every region are removed.",
+        category: Category::Dungeon,
+        default_size: (60, 40),
+        params: &[
+            choice("rule", "Rule", &["Maze B3/S12345", "Mazectric B3/S1234"], 0),
+            float("density", "Initial walls", 0.05, 0.95, 0.3),
+            int("generations", "Generations", 0, 400, 200),
+        ],
+        build: |s, _| Map::Dungeon(automaton_maze(s)),
+    },
+    Generator {
+        id: "overlapping-wfc",
+        name: "Overlapping WFC",
+        description: "Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 64 × 64.",
+        category: Category::Dungeon,
+        default_size: (40, 24),
+        params: &[
+            choice("sample", "Sample", &["Rooms", "Caves"], 0),
+            int("pattern", "Pattern size", 2, 4, 3),
+        ],
+        build: |s, _| {
+            let (width, height) = capped(s, 64);
+            let sample = [samples::DUNGEON, samples::CAVE][pick(s, 0)];
+            let rows = OverlappingModel::learn(sample, uint(s, 1))
+                .expect("the samples are larger than any pattern")
+                .generate(width, height, s.seed)
+                .unwrap_or_default();
+            Map::Dungeon(rows_map(width, height, &rows, |c| c == '.'))
+        },
+    },
+    Generator {
+        id: "rewrite-rules",
+        name: "Rewrite rules",
+        description: "MarkovJunior-style pattern rules rewrite rock into a maze or a blob until none applies; at most 100 × 100.",
+        category: Category::Dungeon,
+        default_size: (31, 21),
+        params: &[choice(
+            "program",
+            "Program",
+            &["Backtracker maze", "Growing maze", "Growth"],
+            0,
+        )],
+        build: |s, _| {
+            let program = [
+                examples::MAZE_BACKTRACKER,
+                examples::MAZE_GROWTH,
+                examples::GROWTH,
+            ][pick(s, 0)];
+            let (width, height) = capped(s, 100);
+            let rows = Program::parse(program)
+                .expect("the example programs parse")
+                .run(width, height, s.seed);
+            Map::Dungeon(rows_map(width, height, &rows, |c| c != 'B'))
+        },
+    },
+    Generator {
+        id: "chiseled-path",
+        name: "Chiseled path",
+        description: "Closes random cells while the corners stay joined, leaving one path that never touches itself; at most 128 × 128.",
+        category: Category::Dungeon,
+        default_size: (32, 20),
+        params: &[],
+        build: |s, _| {
+            let (width, height) = capped(s, 128);
+            let topology = SquareTopology::new(width, height);
+            let goal = (width * height).saturating_sub(1);
+            let open = ChiseledPath::new(&topology, 0, goal, s.seed)
+                .carve()
+                .unwrap_or_default();
+            Map::Dungeon(floor_map(width, height, |cell| {
+                open.get(cell).copied().unwrap_or(false)
+            }))
+        },
+    },
+    Generator {
         id: "block-city",
         name: "Block city",
         description: "Splits the map into blocks along roads, widest first, into a grid city.",
@@ -633,6 +937,46 @@ pub(super) static ALL: &[Generator] = &[
             )
         },
     },
+    #[cfg(feature = "routing")]
+    Generator {
+        id: "routed-rooms",
+        name: "Routed rooms",
+        description: "Rooms whose corridors are routed all at once, so they bend rarely and keep apart.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            int("rooms", "Rooms", 1, 40, 12),
+            float("loops", "Loop share", 0.0, 1.0, 0.2),
+        ],
+        build: |s, _| {
+            Map::Dungeon(
+                RoutedRooms::new(s.seed)
+                    .with_rooms(uint(s, 0))
+                    .with_loop_share(real(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    #[cfg(feature = "rrt")]
+    Generator {
+        id: "rrt-caves",
+        name: "RRT caves",
+        description: "A rapidly-exploring random tree from the middle, carved as tunnels that widen towards the trunk.",
+        category: Category::Dungeon,
+        default_size: (60, 40),
+        params: RRT_PARAMS,
+        build: |s, _| Map::Dungeon(rrt(s).generate(s.width, s.height)),
+    },
+    #[cfg(feature = "rrt")]
+    Generator {
+        id: "rrt-roads",
+        name: "RRT roads",
+        description: "A rapidly-exploring random tree drawn as roads: arterials on the trunk, alleys on the twigs.",
+        category: Category::City,
+        default_size: (60, 40),
+        params: RRT_PARAMS,
+        build: |s, _| Map::City(rrt(s).generate_roads(s.width, s.height)),
+    },
 ];
 
 /// The parameters every maze shares: how many dead ends to braid away.
@@ -746,6 +1090,27 @@ const fn choice(
     }
 }
 
+/// Returns the settings' size cut to at most `side` on each axis.
+///
+/// shortcut: generators whose time grows faster than linearly with the cells draw at most
+/// this size and return a smaller map; lift the cap once they scale.
+fn capped(settings: &Settings, side: usize) -> (usize, usize) {
+    (settings.width.min(side), settings.height.min(side))
+}
+
+/// Columns and rows of blocks in [`WINDING`].
+const WINDING_BLOCKS: (usize, usize) = (8, 7);
+
+/// Returns how many cells each block of [`WINDING`] spans so the sketch fills as much of
+/// the settings' size as it can: at least 1, at most 8.
+fn sketch_scale(settings: &Settings) -> usize {
+    let (columns, rows) = WINDING_BLOCKS;
+
+    (settings.width / columns)
+        .min(settings.height / rows)
+        .clamp(1, 8)
+}
+
 /// Returns the square topology of the settings' size.
 fn square(settings: &Settings) -> SquareTopology {
     SquareTopology::new(settings.width, settings.height)
@@ -780,6 +1145,144 @@ fn pick(settings: &Settings, index: usize) -> usize {
     }
 }
 
+/// Runs the growing tree with the cell selector of the second parameter.
+fn growing_tree(settings: &Settings, trace: &mut Trace) -> Map {
+    let (seed, topology) = (settings.seed, square(settings));
+    let grid = match pick(settings, 1) {
+        0 => GrowingTree::new(seed, NewestCell).generate_with(topology, trace),
+        1 => GrowingTree::new(seed, OldestCell).generate_with(topology, trace),
+        2 => GrowingTree::new(seed, RandomCell).generate_with(topology, trace),
+        _ => GrowingTree::new(seed, MixedCell::default()).generate_with(topology, trace),
+    };
+
+    braided(settings, grid)
+}
+
+/// Runs weighted Kruskal with directional or noise weights.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the weights lie in small ranges"
+)]
+fn weighted_kruskal(settings: &Settings, trace: &mut Trace) -> Map {
+    let weights = if pick(settings, 1) == 0 {
+        EdgeWeights::Directional {
+            bias: real(settings, 2) as f32,
+        }
+    } else {
+        EdgeWeights::Noise {
+            frequency: real(settings, 3) as f32,
+            strength: real(settings, 4) as f32,
+        }
+    };
+
+    braided(
+        settings,
+        WeightedKruskal::new(settings.seed, weights).generate_with(square(settings), trace),
+    )
+}
+
+/// Runs a fractal maze of Wilson blocks, as many levels deep as fit the larger side.
+fn fractal(settings: &Settings, trace: &mut Trace) -> Map {
+    let block = uint(settings, 1);
+    let side = settings.width.max(settings.height);
+    let mut levels = 1;
+    while block
+        .checked_pow(levels + 1)
+        .is_some_and(|width| width <= side)
+    {
+        levels += 1;
+    }
+
+    braided(
+        settings,
+        FractalMaze::new(settings.seed, block, levels as usize, Wilson::new).generate_with(trace),
+    )
+}
+
+/// Returns the maze whose cell `c` has the roads of tile or mask `tiles[c]`: bit 0 north,
+/// 1 east, 2 south, 3 west. Roads off the grid are dropped; missing tiles have none.
+fn road_maze(topology: SquareTopology, tiles: &[usize]) -> PassageGrid<SquareTopology> {
+    let mut grid = PassageGrid::new(topology);
+    for (cell, &tile) in tiles.iter().enumerate().take(topology.cell_count()) {
+        for slot in [SquareTopology::EAST, SquareTopology::SOUTH] {
+            if tile >> slot & 1 == 1 && topology.neighbour(cell, slot).is_some() {
+                grid.set_slot(cell, slot, true);
+            }
+        }
+    }
+
+    grid
+}
+
+/// Runs the maze rule chosen by the first parameter on random walls and, on maps up to
+/// [`MAX_JOINED_CELLS`], joins the open regions; dead cells become floor.
+fn automaton_maze(settings: &Settings) -> DungeonGrid {
+    let rule = [Rule::MAZE, Rule::MAZECTRIC][pick(settings, 0)];
+    let mut walls = CellularAutomaton::random(
+        Square8Topology::new(settings.width, settings.height),
+        rule,
+        settings.seed,
+        real(settings, 1),
+    );
+    walls.run(uint(settings, 2));
+    // shortcut: joining relabels the map once per join, quadratic in the cells; larger maps
+    // stay unjoined until `connect_open_regions` joins all regions in one pass.
+    if settings.width * settings.height <= MAX_JOINED_CELLS {
+        walls.connect_open_regions();
+    }
+
+    floor_map(settings.width, settings.height, |cell| {
+        !walls.is_alive(cell)
+    })
+}
+
+/// The largest map, in cells, whose automaton maze is joined into one region: 128 × 128.
+const MAX_JOINED_CELLS: usize = 128 * 128;
+
+/// Returns a dungeon whose floor is every cell, numbered row by row, where `floor` holds,
+/// with walls around it.
+fn floor_map(width: usize, height: usize, floor: impl Fn(usize) -> bool) -> DungeonGrid {
+    let mut grid = DungeonGrid::new(width, height);
+    for cell in (0..width * height).filter(|&cell| floor(cell)) {
+        grid.set(
+            GridCoord2D::new(cell % width, cell / width),
+            TileType::Floor,
+        );
+    }
+
+    grid.place_walls();
+
+    grid
+}
+
+/// Returns a dungeon whose floor is every character of `rows` where `floor` holds; rows
+/// and characters past the map are cut off.
+fn rows_map(width: usize, height: usize, rows: &[String], floor: fn(char) -> bool) -> DungeonGrid {
+    let tiles: Vec<Vec<char>> = rows.iter().map(|row| row.chars().collect()).collect();
+
+    floor_map(width, height, |cell| {
+        tiles
+            .get(cell / width)
+            .and_then(|row| row.get(cell % width))
+            .is_some_and(|&c| floor(c))
+    })
+}
+
+/// The parameters of the RRT networks: iterations and step length.
+#[cfg(feature = "rrt")]
+static RRT_PARAMS: &[Param] = &[
+    int("iterations", "Iterations", 10, 3_000, 400),
+    float("step", "Step length", 1.0, 8.0, 3.0),
+];
+
+/// Returns the RRT network of the settings.
+#[cfg(feature = "rrt")]
+fn rrt(settings: &Settings) -> RrtNetwork {
+    RrtNetwork::new(settings.seed)
+        .with_iterations(uint(settings, 0))
+        .with_step(real(settings, 1))
+}
+
 /// The ant rules offered in the registry, one letter per colour.
 const ANT_RULES: [&str; 4] = ["RL", "LLRR", "RLR", "LRRRRRLLR"];
 
@@ -794,15 +1297,10 @@ fn repaired_caves(settings: &Settings) -> DungeonGrid {
         real(settings, 0),
     );
     rock.run(5);
-    let mut caves = DungeonGrid::new(width, height);
-    for cell in (0..width * height).filter(|&c| !rock.is_alive(c)) {
+    let caves = floor_map(width, height, |cell| {
         let (x, y) = (cell % width, cell / width);
-        if x > 0 && y > 0 && x + 1 < width && y + 1 < height {
-            caves.set(GridCoord2D::new(x, y), TileType::Floor);
-        }
-    }
-
-    caves.place_walls();
+        !rock.is_alive(cell) && x > 0 && y > 0 && x + 1 < width && y + 1 < height
+    });
 
     LevelRepair::new(settings.seed)
         .with_evaluations(uint(settings, 1) as u64)
@@ -818,18 +1316,8 @@ fn evolved_wfc(settings: &Settings) -> DungeonGrid {
         .with_target_open(real(settings, 0))
         .with_evaluations(uint(settings, 1) as u64)
         .run(settings.seed);
-    let mut grid = DungeonGrid::new(settings.width, settings.height);
-    for (y, row) in best.output.iter().enumerate() {
-        for (x, tile) in row.chars().enumerate() {
-            if tile == '.' {
-                grid.set(GridCoord2D::new(x, y), TileType::Floor);
-            }
-        }
-    }
 
-    grid.place_walls();
-
-    grid
+    rows_map(settings.width, settings.height, &best.output, |c| c == '.')
 }
 
 /// Picks the joined road network nearest the requested redundancy, the shorter detour on
