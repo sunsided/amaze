@@ -40,6 +40,7 @@ fn rooms_stay_inside_their_macro_cells() {
         assert_eq!(rect.left() / 7, rect.right() / 7);
         assert_eq!(rect.top() / 7, rect.bottom() / 7);
         assert!(rect.left() % 7 >= 1 && rect.right() % 7 <= 5);
+        assert!(rect.top() % 7 >= 1 && rect.bottom() % 7 <= 5);
     }
 }
 
@@ -67,4 +68,10 @@ fn same_seed_gives_same_dungeon() {
 
     assert_eq!(tiles(2), tiles(2));
     assert_ne!(tiles(2), tiles(3));
+}
+
+#[test]
+#[should_panic(expected = "the room chance must be a number")]
+fn a_nan_room_chance_is_rejected() {
+    let _ = GridDungeon::new(1, 3, 3, Wilson::new).with_room_chance(f64::NAN);
 }

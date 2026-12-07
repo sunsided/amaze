@@ -16,7 +16,8 @@ mod tests;
 /// A grid-based dungeon (RogueBasin): the map is split into `columns` × `rows` macro cells
 /// of `cell_size` tiles, a maze over the macro grid decides which neighbouring cells are
 /// joined, and each cell holds a room (with probability `room_chance`) or a corridor
-/// junction. Junctions that end up as dead ends are removed.
+/// junction. Junctions that end up as dead ends are removed, so a layout without rooms is
+/// empty.
 ///
 /// The macro maze comes from `make(seed)`, so any generator shapes the layout; `extra_links`
 /// adds loops to it.
@@ -79,9 +80,15 @@ impl<G: MazeGenerator, F: Fn(u64) -> G> GridDungeon<F> {
         self
     }
 
-    /// Sets the probability that a macro cell holds a room.
+    /// Sets the probability that a macro cell holds a room; values outside `0..=1` are
+    /// clamped.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `room_chance` is NaN.
     #[must_use]
     pub const fn with_room_chance(mut self, room_chance: f64) -> Self {
+        assert!(!room_chance.is_nan(), "the room chance must be a number");
         self.room_chance = room_chance.clamp(0.0, 1.0);
         self
     }

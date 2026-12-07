@@ -18,9 +18,10 @@ mod tests;
 /// Rooms are cell sets of the topology, so any topology works; [`place_rooms`] scatters
 /// rectangles on square grids. Doors are chosen like Kruskal: random walls between a room
 /// and the maze (or another room) open while they join parts not yet joined, then
-/// up to `extra_doors` more open anywhere along room walls for loops. The map is connected
-/// whenever the topology permits a door between every pair of neighbouring parts (always on
-/// grids without crossing rules).
+/// up to `extra_doors` more open anywhere along room walls for loops. Doors only join rooms
+/// to what they touch: the map is connected when the generator spans each part of the
+/// maze between the rooms (every generic generator does) and no crossing rule blocks a
+/// door on a room wall.
 ///
 /// # Examples
 ///
