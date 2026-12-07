@@ -1,6 +1,6 @@
 //! Tests of Rooms and Mazes dungeons.
 
-use super::{RoomsAndMazes, flood};
+use super::RoomsAndMazes;
 use crate::dungeon::{DungeonGenerationStep, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 
@@ -20,7 +20,11 @@ fn every_floor_is_reachable_from_the_exit() {
         let exit = dungeon.exit().expect("rooms were placed");
 
         assert!(!all.is_empty());
-        assert_eq!(flood(&dungeon, exit).len(), all.len(), "seed {seed}");
+        assert_eq!(
+            dungeon.reachable_floors(exit).len(),
+            all.len(),
+            "seed {seed}"
+        );
     }
 }
 

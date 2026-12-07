@@ -1,7 +1,6 @@
 //! Tests of BSP dungeons.
 
 use super::BspDungeon;
-use crate::dungeon::rooms_and_mazes::flood;
 use crate::dungeon::{DungeonGenerationStep, TileType};
 use crate::grid_rect::GridRect;
 
@@ -20,7 +19,7 @@ fn every_floor_is_reachable_and_rooms_do_not_overlap() {
 
         assert!(rooms.len() >= 4, "seed {seed}");
         assert_eq!(
-            flood(&dungeon, dungeon.exit().unwrap()).len(),
+            dungeon.reachable_floors(dungeon.exit().unwrap()).len(),
             dungeon.floor_count()
         );
         for (i, a) in rooms.iter().enumerate() {
@@ -39,7 +38,7 @@ fn small_maps_give_one_room_or_none() {
     let dungeon = BspDungeon::new(1).generate(12, 12);
     assert!(dungeon.floor_count() >= 9);
     assert_eq!(
-        flood(&dungeon, dungeon.exit().unwrap()).len(),
+        dungeon.reachable_floors(dungeon.exit().unwrap()).len(),
         dungeon.floor_count()
     );
 }

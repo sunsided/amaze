@@ -1,8 +1,8 @@
 //! Binary space partitioning dungeons.
 
-use super::rooms_and_mazes::flood;
-use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid, TileType};
-use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
+use super::carving::{centre, fill, finish, l_corridor, remove_dead_ends};
+use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid};
+use crate::grid_coord_2d::GridCoord2D;
 use crate::grid_rect::GridRect;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
@@ -210,92 +210,6 @@ fn closest_pair(rooms: &[GridRect], left: &[usize], right: &[usize]) -> Option<(
         })
 }
 
-/// Returns the centre tile of `rect`.
-fn centre(rect: GridRect) -> GridCoord2D {
-    GridCoord2D::new(
-        rect.origin.x + rect.width / 2,
-        rect.origin.y + rect.height / 2,
-    )
-}
-
-/// Returns the two one-tile-wide segments of an L-shaped corridor from `from` to `to`,
-/// horizontal first or vertical first.
-fn l_corridor(from: GridCoord2D, to: GridCoord2D, horizontal_first: bool) -> [GridRect; 2] {
-    let elbow = if horizontal_first {
-        GridCoord2D::new(to.x, from.y)
-    } else {
-        GridCoord2D::new(from.x, to.y)
-    };
-
-    [segment(from, elbow), segment(elbow, to)]
-}
-
-/// Returns the straight one-tile-wide rectangle from `a` to `b`, which share a row or column.
-fn segment(a: GridCoord2D, b: GridCoord2D) -> GridRect {
-    let origin = GridCoord2D::new(a.x.min(b.x), a.y.min(b.y));
-
-    GridRect::new(origin, a.x.abs_diff(b.x) + 1, a.y.abs_diff(b.y) + 1)
-}
-
-/// Sets every tile of `rect` to floor.
-fn fill(dungeon: &mut DungeonGrid, rect: GridRect) {
-    for coord in rect.coords() {
-        dungeon.set(coord, TileType::Floor);
-    }
-}
-
-/// Removes corridor floors with at most one floor neighbour, repeatedly, so no corridor
-/// stub is left; room floors stay.
-fn remove_dead_ends(dungeon: &mut DungeonGrid, rooms: &[GridRect]) {
-    loop {
-        let stubs: Vec<GridCoord2D> = dungeon
-            .floor_iter()
-            .filter(|&coord| !rooms.iter().any(|room| room.contains(coord)))
-            .filter(|&coord| {
-                dungeon
-                    .neighbour_mask4(coord, |t| t == Some(TileType::Floor))
-                    .count_ones()
-                    <= 1
-            })
-            .collect();
-        if stubs.is_empty() {
-            return;
-        }
-
-        for coord in stubs {
-            dungeon.set(coord, TileType::Empty);
-        }
-    }
-}
-
-/// Places walls, reports them, sets the exit to the floor farthest from the first room and
-/// reports completion.
-fn finish<V: DungeonGenerationVisitor>(
-    dungeon: &mut DungeonGrid,
-    rooms: &[GridRect],
-    visitor: &mut V,
-) {
-    dungeon.place_walls8();
-    for y in 0..dungeon.height() {
-        for x in 0..dungeon.width() {
-            let coord = GridCoord2D::new(x, y);
-            if dungeon.get(coord) == Some(TileType::Wall) {
-                visitor.on_step(&DungeonGenerationStep::PlaceWall { coord });
-            }
-        }
-    }
-
-    let farthest = rooms
-        .first()
-        .and_then(|&room| flood(dungeon, centre(room)).last().copied());
-    if let Some(exit) = farthest {
-        dungeon.set_exit(exit);
-        visitor.on_step(&DungeonGenerationStep::SetExit { coord: exit });
-    }
-
-    visitor.on_step(&DungeonGenerationStep::Complete);
-}
-
 /// Reports every room, then the corridor floors outside rooms in flood order from the first
 /// room.
 fn report_floors<V: DungeonGenerationVisitor>(
@@ -309,7 +223,7 @@ fn report_floors<V: DungeonGenerationVisitor>(
 
     let order = rooms
         .first()
-        .map(|&room| flood(dungeon, centre(room)))
+        .map(|&room| dungeon.reachable_floors(centre(room)))
         .unwrap_or_default();
     for coord in order {
         if !rooms.iter().any(|room| room.contains(coord)) {

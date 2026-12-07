@@ -6,10 +6,12 @@
 
 pub mod autotile;
 mod bsp;
+mod carving;
 mod dungeon_grid;
 mod dungeon_type;
 mod dyn_dungeon_grid;
 pub mod generators;
+pub mod grid_dungeon;
 pub mod room_corridor;
 pub mod rooms_and_mazes;
 #[cfg(all(feature = "representations", feature = "solvers"))]
@@ -24,6 +26,7 @@ pub use generators::{
     DungeonGenerationStep, DungeonGenerationSteps, DungeonGenerationVisitor, DungeonGenerator,
     DungeonWalkGenerator, VecDungeonGenerationVisitor,
 };
+pub use grid_dungeon::GridDungeon;
 pub use room_corridor::{RoomCorridorGenerator, RoomTag};
 pub use rooms_and_mazes::RoomsAndMazes;
 #[cfg(all(feature = "representations", feature = "solvers"))]

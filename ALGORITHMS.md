@@ -93,6 +93,9 @@ Variant of Rooms with probabilistic room suppression:
 ### BSP
 `BspDungeon` ([RogueBasin](https://www.roguebasin.com/index.php/Basic_BSP_Dungeon_generation)): splits the map across its longer side until leaves reach the minimum size, places a room with a wall margin in every leaf, joins the two halves of every split with an L-shaped corridor between their closest rooms (bottom-up, so the whole map connects), then removes corridor stubs.
 
+### Grid-based
+`GridDungeon` ([RogueBasin](https://roguebasin.com/index.php/Grid_Based_Dungeon_Generator)): the map is split into macro cells; a maze from any generator over the macro grid (plus optional extra links) decides which neighbouring cells connect; each cell holds a room (with a set probability) or a corridor junction, joined by L-shaped corridors. Floors no room reaches and corridor stubs are removed.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

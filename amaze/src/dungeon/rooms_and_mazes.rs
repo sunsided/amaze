@@ -8,7 +8,6 @@ use crate::postprocess::sparsify;
 use crate::topology::{CellId, PassageGrid, SquareTopology, Topology};
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
-use std::collections::VecDeque;
 
 #[cfg(test)]
 mod tests;
@@ -209,7 +208,9 @@ fn report<V: DungeonGenerationVisitor>(
     }
 
     let start = rooms.first().map(|room| cell_tile(topology, room[0]));
-    let order = start.map(|start| flood(dungeon, start)).unwrap_or_default();
+    let order = start
+        .map(|start| dungeon.reachable_floors(start))
+        .unwrap_or_default();
     for &coord in &order {
         visitor.on_step(&DungeonGenerationStep::PlaceFloor { coord });
     }
@@ -224,36 +225,6 @@ fn report<V: DungeonGenerationVisitor>(
     }
 
     visitor.on_step(&DungeonGenerationStep::Complete);
-}
-
-/// Returns the floor tiles reachable from `start` through edge neighbours, nearest first;
-/// empty when `start` is not floor.
-#[must_use]
-pub fn flood(dungeon: &DungeonGrid, start: GridCoord2D) -> Vec<GridCoord2D> {
-    if dungeon.get(start) != Some(TileType::Floor) {
-        return Vec::new();
-    }
-
-    let mut seen = std::collections::HashSet::from([start]);
-    let mut queue = VecDeque::from([start]);
-    let mut order = Vec::new();
-    while let Some(coord) = queue.pop_front() {
-        order.push(coord);
-        let neighbours = [
-            (coord.x.wrapping_sub(1), coord.y),
-            (coord.x + 1, coord.y),
-            (coord.x, coord.y.wrapping_sub(1)),
-            (coord.x, coord.y + 1),
-        ];
-        for (x, y) in neighbours {
-            let next = GridCoord2D::new(x, y);
-            if dungeon.get(next) == Some(TileType::Floor) && seen.insert(next) {
-                queue.push_back(next);
-            }
-        }
-    }
-
-    order
 }
 
 /// Returns the wall tiles of `dungeon`, row by row.
