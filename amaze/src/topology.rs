@@ -15,6 +15,7 @@
 //!     T[Topology] -->|cells, slots, polygons| P[PassageGrid]
 //!     S[SquareTopology] --> T
 //!     H[HexTopology] --> T
+//!     S8[Square8Topology] --> T
 //!     P <-->|From| W4[Wall4Grid]
 //!     P <-->|From| W6[Wall6Grid]
 //! ```
@@ -39,10 +40,12 @@
 mod hex;
 mod passage_grid;
 mod square;
+mod square8;
 
 pub use hex::HexTopology;
 pub use passage_grid::PassageGrid;
 pub use square::SquareTopology;
+pub use square8::Square8Topology;
 
 use std::ops::Range;
 
@@ -132,6 +135,17 @@ pub trait Topology {
     fn opposite_slot(&self, cell: CellId, slot: usize) -> Option<usize> {
         let other = self.neighbour(cell, slot)?;
         self.slot_towards(other, cell)
+    }
+
+    /// Returns the passage that would cross the passage through `slot` of `cell`, as
+    /// `(cell, slot)`, or `None` when nothing can cross it.
+    ///
+    /// Only grids with diagonal passages, such as [`Square8Topology`], have crossings. Two
+    /// crossing passages must never both be open; [`PassageGrid::can_open`] checks this and
+    /// every generic generator respects it.
+    fn crossing(&self, cell: CellId, slot: usize) -> Option<(CellId, usize)> {
+        let _ = (cell, slot);
+        None
     }
 
     /// Returns the centroid of the vertices of the polygon of `cell`.

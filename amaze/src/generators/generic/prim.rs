@@ -31,7 +31,7 @@ impl MazeGenerator for Prim {
 
         while !frontier.is_empty() {
             let (from, slot, to) = frontier.swap_remove(rng.random_range(0..frontier.len()));
-            if in_maze[to] {
+            if in_maze[to] || !grid.can_open(from, slot) {
                 continue;
             }
 

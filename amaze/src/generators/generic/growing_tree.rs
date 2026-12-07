@@ -72,9 +72,10 @@ impl<S: CellSelector> MazeGenerator for GrowingTree<S> {
         while !active.is_empty() {
             let index = self.selector.select(&mut rng, active.len());
             let cell = active[index];
-            let next = random_neighbour_where(grid.topology(), cell, &mut rng, &mut buffer, |n| {
-                !visited[n]
-            });
+            let next =
+                random_neighbour_where(grid.topology(), cell, &mut rng, &mut buffer, |slot, n| {
+                    !visited[n] && grid.can_open(cell, slot)
+                });
 
             let Some(next) = next else {
                 active.remove(index);

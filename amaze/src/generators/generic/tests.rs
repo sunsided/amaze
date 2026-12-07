@@ -2,21 +2,24 @@
 
 use super::*;
 use crate::generators::{MixedCell, NewestCell, OldestCell, RandomCell};
-use crate::topology::{HexTopology, SquareTopology};
+use crate::topology::{HexTopology, PassageGrid, Square8Topology, SquareTopology, Topology};
 
 /// Seeds every generator is checked with.
 const SEEDS: [u64; 4] = [1, 2, 42, 0xDEAD_BEEF];
 
-/// Asserts that `generator` builds perfect, deterministic mazes on square and hex grids of
-/// several shapes, including degenerate ones, and ends its step stream with `Complete`.
+/// Asserts that `generator` builds perfect, deterministic mazes on square, hex and 8-connected
+/// grids of several shapes (8-connected ones without crossing diagonals), including degenerate ones, and ends its step stream with `Complete`.
 fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
     for seed in SEEDS {
         for (width, height) in [(1, 1), (1, 7), (7, 1), (9, 6), (16, 16)] {
             let square = make(seed).generate_steps(SquareTopology::new(width, height));
             let hex = make(seed).generate_steps(HexTopology::new(width, height));
+            let zeta = make(seed).generate(Square8Topology::new(width, height));
 
             assert!(square.0.is_perfect(), "square {width}x{height} seed {seed}");
             assert!(hex.0.is_perfect(), "hex {width}x{height} seed {seed}");
+            assert!(zeta.is_perfect(), "zeta {width}x{height} seed {seed}");
+            assert_no_crossings(&zeta);
             assert_eq!(square.1.last(), Some(&CellStep::Complete));
             assert_eq!(
                 make(seed).generate(SquareTopology::new(width, height)),
@@ -26,10 +29,25 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
     }
 }
 
+/// Asserts that no two open passages of `grid` cross.
+fn assert_no_crossings<T: Topology>(grid: &PassageGrid<T>) {
+    for cell in grid.topology().cells() {
+        for slot in 0..grid.topology().slot_count(cell) {
+            let crossing = grid.topology().crossing(cell, slot);
+            let crossed =
+                crossing.is_some_and(|(other, other_slot)| grid.is_open(other, other_slot));
+            assert!(
+                !(grid.is_open(cell, slot) && crossed),
+                "crossing at cell {cell} slot {slot}"
+            );
+        }
+    }
+}
+
 /// Asserts that the carve steps rebuild exactly the generated maze.
 fn assert_carves_match_grid<G: MazeGenerator>(generator: &G) {
     let (grid, steps) = generator.generate_steps(SquareTopology::new(10, 8));
-    let mut replay = crate::topology::PassageGrid::new(SquareTopology::new(10, 8));
+    let mut replay = PassageGrid::new(SquareTopology::new(10, 8));
     for step in steps {
         if let CellStep::Carve { from, to } = step {
             replay.open_passage(from, to);

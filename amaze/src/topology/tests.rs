@@ -30,12 +30,16 @@ fn assert_symmetric_with_shared_sides<T: Topology>(topology: &T) {
             let back = topology.opposite_slot(cell, slot).expect("opposite exists");
             assert_eq!(topology.neighbour(other, back), Some(cell));
 
-            let (a0, a1) = topology.side(cell, slot).expect("planar side");
-            let (b0, b1) = topology.side(other, back).expect("planar side");
-            assert!(
-                close(a0, b1) && close(a1, b0),
-                "cells {cell} and {other} share slot side"
-            );
+            match (topology.side(cell, slot), topology.side(other, back)) {
+                (Some((a0, a1)), Some((b0, b1))) => {
+                    assert!(
+                        close(a0, b1) && close(a1, b0),
+                        "cells {cell} and {other} share side"
+                    );
+                }
+                (None, None) => {}
+                _ => panic!("slot {slot} of cell {cell} has a side on one end only"),
+            }
         }
     }
 }
@@ -168,4 +172,35 @@ fn wall6_round_trip() {
 #[should_panic(expected = "not adjacent")]
 fn opening_non_adjacent_cells_panics() {
     PassageGrid::new(SquareTopology::new(3, 3)).open_passage(0, 8);
+}
+
+#[test]
+fn square8_topology_is_symmetric() {
+    assert_symmetric_with_shared_sides(&Square8Topology::new(5, 4));
+}
+
+#[test]
+fn square8_crossings_pair_up() {
+    let topology = Square8Topology::new(4, 4);
+
+    for cell in topology.cells() {
+        for slot in 0..8 {
+            let Some((other, other_slot)) = topology.crossing(cell, slot) else {
+                let diagonal = Square8Topology::is_diagonal(slot);
+                assert!(!diagonal || topology.neighbour(cell, slot).is_none());
+                continue;
+            };
+            assert_eq!(topology.crossing(other, other_slot), Some((cell, slot)));
+        }
+    }
+}
+
+#[test]
+fn crossing_diagonal_cannot_be_opened() {
+    let mut grid = PassageGrid::new(Square8Topology::new(2, 2));
+    grid.set_slot(2, Square8Topology::NORTH_EAST, true);
+
+    assert!(!grid.can_open(3, Square8Topology::NORTH_WEST));
+    assert!(!grid.can_open_between(0, 3));
+    assert!(grid.can_open_between(0, 1));
 }

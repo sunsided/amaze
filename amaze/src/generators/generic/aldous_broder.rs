@@ -37,6 +37,10 @@ impl MazeGenerator for AldousBroder {
                 break;
             };
 
+            if !visited[next] && !grid.can_open_between(current, next) {
+                continue;
+            }
+
             if !visited[next] {
                 visited[next] = true;
                 remaining -= 1;
