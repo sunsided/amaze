@@ -1,22 +1,14 @@
 //! Rendering square mazes, with start, goal and the route between them.
 
 use amaze::preamble::*;
-use eframe::egui::{self, Color32, ColorImage, Mesh, Painter, Pos2, Response};
+use eframe::egui::{self, Color32, ColorImage, Painter, Pos2, Response};
 
-use super::{GOAL, HOVER, ROUTE, START, Thumbnail, add_segment, cell_at, cell_rect, visible_cells};
+use super::{MazeMesh, Thumbnail, cell_at, cell_rect, visible_cells};
 use crate::MyApp;
+use crate::map_theme::MapPalette;
 
 /// Cell side in points below which the maze is drawn from its texture.
 const TEXTURE_BELOW: f32 = 6.0;
-
-/// Fill of the light checkerboard cells.
-const LIGHT: Color32 = Color32::from_rgb(240, 240, 240);
-
-/// Fill of the dark checkerboard cells.
-const DARK: Color32 = Color32::from_rgb(220, 220, 220);
-
-/// Colour of the walls.
-const WALL: Color32 = Color32::BLACK;
 
 /// Draws the square maze, picks start and goal on click and shows the route between them.
 pub(crate) fn render_maze(
@@ -57,20 +49,19 @@ pub(crate) fn render_maze(
         _ => None,
     };
 
+    let palette = app.map_theme.palette();
     let fill = |x: usize, y: usize| {
         let coord = GridCoord2D::new(x, y);
         if Some(coord) == app.start_cell {
-            START
+            palette.start
         } else if Some(coord) == app.end_cell {
-            GOAL
+            palette.goal
         } else if route.is_some_and(|r| r.contains(y * width + x)) {
-            ROUTE
+            palette.route
         } else if hovered == Some((x, y)) {
-            HOVER
-        } else if (x + y).is_multiple_of(2) {
-            LIGHT
+            palette.hover
         } else {
-            DARK
+            palette.checker(x, y)
         }
     };
 
@@ -78,14 +69,16 @@ pub(crate) fn render_maze(
     // it every frame of an animation would cost more than the mesh.
     let textured = app.camera.scale() < TEXTURE_BELOW;
     if !textured && app.camera.viewport().contains_rect(app.camera.map_rect()) {
-        draw_mesh(painter, &app.camera, &maze, &fill);
+        draw_mesh(painter, &app.camera, &maze, &fill, palette);
         return None;
     }
 
     let thumbnail = Thumbnail {
         texture: app
             .texture
-            .get(painter.ctx(), app.map_version, || draw_blocks(&maze))
+            .get(painter.ctx(), app.map_version, || {
+                draw_blocks(&maze, palette)
+            })
             .id(),
         world: block_world(width, height),
     };
@@ -113,7 +106,7 @@ pub(crate) fn render_maze(
         return Some(thumbnail);
     }
 
-    draw_mesh(painter, &app.camera, &maze, &fill);
+    draw_mesh(painter, &app.camera, &maze, &fill, palette);
 
     Some(thumbnail)
 }
@@ -124,13 +117,15 @@ fn draw_mesh(
     camera: &crate::camera::Camera,
     maze: &Wall4Grid,
     fill: &impl Fn(usize, usize) -> Color32,
+    palette: &MapPalette,
 ) {
     let (width, height) = (maze.width(), maze.height());
-    let mut mesh = Mesh::default();
+    let mut mesh = MazeMesh::default();
     let (columns, rows) = visible_cells(camera, width, height);
     for y in rows.clone() {
         for x in columns.clone() {
-            mesh.add_colored_rect(cell_rect(camera, x, y), fill(x, y));
+            mesh.cells
+                .add_colored_rect(cell_rect(camera, x, y), fill(x, y));
         }
     }
 
@@ -158,28 +153,24 @@ fn draw_mesh(
                 ),
             ] {
                 if own && walls.contains(side) {
-                    add_segment(&mut mesh, a, b, thickness, WALL);
+                    mesh.wall(a, b, thickness, palette);
                 }
             }
         }
     }
 
-    painter.add(mesh);
+    mesh.paint(painter);
 }
 
 /// Draws the maze as blocks, `2w+1` by `2h+1` texels: a texel per cell, per wall and per
 /// corner, so walls stay visible when a cell is a few pixels wide.
-pub(super) fn draw_blocks(maze: &Wall4Grid) -> ColorImage {
+pub(super) fn draw_blocks(maze: &Wall4Grid, palette: &MapPalette) -> ColorImage {
     let (width, height) = (2 * maze.width() + 1, 2 * maze.height() + 1);
-    let mut image = ColorImage::filled([width, height], WALL);
+    let mut image = ColorImage::filled([width, height], palette.wall);
     for y in 0..maze.height() {
         for x in 0..maze.width() {
             let walls = maze[GridCoord2D::new(x, y)];
-            let colour = if (x + y).is_multiple_of(2) {
-                LIGHT
-            } else {
-                DARK
-            };
+            let colour = palette.checker(x, y);
             let (px, py) = (2 * x + 1, 2 * y + 1);
             image[(px, py)] = colour;
             if !walls.contains(Direction4::EAST) {

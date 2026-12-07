@@ -3,7 +3,7 @@
 use amaze::preamble::*;
 use eframe::egui::{self, Color32, Mesh, Painter, Response};
 
-use super::{GOAL, HOVER, ROUTE, START, add_segment};
+use super::MazeMesh;
 use crate::MyApp;
 use crate::camera::Camera;
 
@@ -49,13 +49,6 @@ const SPACING_X: f32 = 0.866_025_4;
 
 /// Vertical distance between hex rows, in cell diameters.
 const SPACING_Y: f32 = 0.75;
-
-/// Shades of the three-colouring `(q - r) mod 3`, under which no two neighbours match.
-const SHADES: [Color32; 3] = [
-    Color32::from_rgb(240, 240, 240),
-    Color32::from_rgb(228, 228, 228),
-    Color32::from_rgb(216, 216, 216),
-];
 
 /// The six walls of a pointy-top hex with the corners they join, clockwise from the
 /// lower-right corner at 30°: corner `i` sits at angle `30° + 60° i`.
@@ -185,28 +178,35 @@ pub(crate) fn render_hex_maze(painter: &Painter, response: &Response, app: &mut 
         _ => None,
     };
 
+    let palette = app.map_theme.palette();
     let fill = |hex: HexCoord| {
         if Some(hex) == app.hex_start_cell {
-            START
+            palette.start
         } else if Some(hex) == app.hex_end_cell {
-            GOAL
+            palette.goal
         } else if route.is_some_and(|r| r.contains(index(hex))) {
-            ROUTE
+            palette.route
         } else if hovered == Some(hex) {
-            HOVER
+            palette.hover
         } else {
-            SHADES[usize::try_from((hex.q - hex.r).rem_euclid(3)).unwrap_or(0)]
+            palette.cells[usize::try_from((hex.q - hex.r).rem_euclid(3)).unwrap_or(0)]
         }
     };
 
     let corners = corners();
     let thickness = (app.camera.scale() * 0.07).clamp(1.0, 3.0);
     let visible = visible_hexes(&app.camera, width, height);
-    let mut mesh = Mesh::default();
+    let mut mesh = MazeMesh::default();
     for (r, columns) in &visible {
         for q in columns.clone() {
             let hex = HexCoord::new(q, *r);
-            add_hex(&mut mesh, &app.camera, centre(q, *r), &corners, fill(hex));
+            add_hex(
+                &mut mesh.cells,
+                &app.camera,
+                centre(q, *r),
+                &corners,
+                fill(hex),
+            );
         }
     }
 
@@ -220,16 +220,15 @@ pub(crate) fn render_hex_maze(painter: &Painter, response: &Response, app: &mut 
             let at = |i: usize| app.camera.to_screen(centre(q, *r) + corners[i]);
             for (side, a, b) in EDGES {
                 if walls.contains(side) {
-                    add_segment(&mut mesh, at(a), at(b), thickness, Color32::BLACK);
+                    mesh.wall(at(a), at(b), thickness, palette);
                 }
             }
         }
     }
 
-    painter.add(mesh);
+    mesh.paint(painter);
 }
 
-/// Adds the hex around the world point `centre` to `mesh` as a fan of six triangles.
 /// Returns the corners of a pointy-top hex one unit across, relative to its centre.
 fn corners() -> [egui::Vec2; 6] {
     std::array::from_fn(|i| {
@@ -261,6 +260,7 @@ pub(crate) fn add_cell(mesh: &mut Mesh, camera: &Camera, q: isize, r: isize, col
     add_hex(mesh, camera, centre(q, r), &corners(), colour);
 }
 
+/// Adds the hex around the world point `centre` to `mesh` as a fan of six triangles.
 fn add_hex(
     mesh: &mut Mesh,
     camera: &Camera,

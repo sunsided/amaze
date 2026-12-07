@@ -1,9 +1,10 @@
 //! Shareable links: the generator, its settings and the theme as a URL fragment such as
-//! `g=bsp&seed=7&w=80&h=50&min-leaf=8&theme=dark`.
+//! `g=bsp&seed=7&w=80&h=50&min-leaf=8&theme=dark&look=ink`.
 //!
 //! On the web the fragment lives in the address bar and follows every change; natively it
 //! is the first command-line argument.
 
+use crate::map_theme::MapTheme;
 use amaze::registry::Settings;
 use eframe::egui::Theme;
 
@@ -29,7 +30,11 @@ pub(crate) fn encode(app: &MyApp, theme: Theme) -> String {
         Theme::Dark => "dark",
     };
 
-    format!("g={}&{settings}&theme={theme}", app.choice.id())
+    format!(
+        "g={}&{settings}&theme={theme}&look={}",
+        app.choice.id(),
+        app.map_theme.id()
+    )
 }
 
 /// What a link asks for.
@@ -41,6 +46,8 @@ pub(crate) struct Link {
     pub(crate) settings: Settings,
     /// The theme, if the link names one.
     pub(crate) theme: Option<Theme>,
+    /// The map theme, if the link names a known one.
+    pub(crate) look: Option<MapTheme>,
 }
 
 /// Reads a fragment written by [`encode`]; a leading `#` is ignored. Returns `None` when
@@ -50,6 +57,7 @@ pub(crate) fn decode(fragment: &str, seed: u64) -> Option<Link> {
     let fragment = fragment.trim_start_matches('#');
     let mut id = None;
     let mut theme = None;
+    let mut look = None;
     let mut rest = Vec::new();
     for pair in fragment.split('&') {
         match pair.split_once('=') {
@@ -57,6 +65,7 @@ pub(crate) fn decode(fragment: &str, seed: u64) -> Option<Link> {
             Some(("theme", "light")) => theme = Some(Theme::Light),
             Some(("theme", "dark")) => theme = Some(Theme::Dark),
             Some(("theme", _)) => {}
+            Some(("look", value)) => look = MapTheme::from_id(value),
             _ => rest.push(pair),
         }
     }
@@ -71,6 +80,7 @@ pub(crate) fn decode(fragment: &str, seed: u64) -> Option<Link> {
         choice,
         settings,
         theme,
+        look,
     })
 }
 

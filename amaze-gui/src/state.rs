@@ -9,6 +9,7 @@ use eframe::egui;
 use std::sync::Mutex;
 
 use crate::camera::Camera;
+use crate::map_theme::MapTheme;
 use crate::render::{AnalysisCache, MapTexture, Overlays, RouteCache};
 use crate::timeline::Timeline;
 
@@ -275,6 +276,8 @@ pub(crate) struct MyApp {
     pub(crate) timeline: Option<Timeline>,
     /// A line on the last export and the time, in seconds of input time, it hides.
     pub(crate) notice: Option<(String, f64)>,
+    /// The colours the canvas draws maps in.
+    pub(crate) map_theme: MapTheme,
     /// Which analysis overlays are on.
     pub(crate) overlays: Overlays,
     /// The analysis the overlays show, cached per map.
@@ -314,6 +317,7 @@ impl Default for MyApp {
             hex_end_cell: None,
             timeline: None,
             notice: None,
+            map_theme: MapTheme::default(),
             overlays: Overlays::default(),
             analysis: AnalysisCache::default(),
             link: String::new(),
@@ -338,6 +342,7 @@ impl MyApp {
             ctx.set_theme(theme);
         }
 
+        app.map_theme = link.look.unwrap_or_default();
         app.choice = link.choice;
         app.seed_input = link.settings.seed.to_string();
         app.settings = link.settings;

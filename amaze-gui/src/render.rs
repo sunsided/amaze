@@ -18,6 +18,7 @@ use std::ops::Range;
 use eframe::egui::{self, Color32, ColorImage, Mesh, Pos2, TextureHandle, TextureOptions};
 
 use crate::camera::Camera;
+use crate::map_theme::MapPalette;
 
 pub(crate) use city::render_city;
 pub(crate) use dungeon::render_dungeon;
@@ -87,11 +88,18 @@ pub(crate) fn cell_rect(camera: &Camera, x: usize, y: usize) -> egui::Rect {
     )
 }
 
-/// Adds a straight segment from `a` to `b`, `width` points wide, to `mesh` as one quad.
+/// Adds a straight segment from `a` to `b`, `width` points wide, to `mesh` as one quad,
+/// reaching half its width past both ends so joined segments meet without gaps.
 pub(crate) fn add_segment(mesh: &mut Mesh, a: Pos2, b: Pos2, width: f32, color: Color32) {
     let along = (b - a).normalized();
+    add_band(mesh, a - along * (width / 2.0), b + along * (width / 2.0), width, color);
+}
+
+/// Adds a band from `a` to `b`, `width` points wide, to `mesh` as one quad that ends flush
+/// with its endpoints, so translucent bands do not double up where they join.
+fn add_band(mesh: &mut Mesh, a: Pos2, b: Pos2, width: f32, color: Color32) {
+    let along = (b - a).normalized();
     let across = along.rot90() * (width / 2.0);
-    let (a, b) = (a - along * (width / 2.0), b + along * (width / 2.0));
     let base = u32::try_from(mesh.vertices.len()).expect("meshes stay below 4 billion vertices");
     for pos in [a - across, a + across, b + across, b - across] {
         mesh.colored_vertex(pos, color);
@@ -99,6 +107,37 @@ pub(crate) fn add_segment(mesh: &mut Mesh, a: Pos2, b: Pos2, width: f32, color: 
 
     mesh.add_triangle(base, base + 1, base + 2);
     mesh.add_triangle(base, base + 2, base + 3);
+}
+
+/// The meshes of a maze: cell fills, the glow under the walls and the walls, painted in
+/// that order.
+#[derive(Default)]
+pub(crate) struct MazeMesh {
+    /// Cell fills.
+    pub(crate) cells: Mesh,
+    /// Wide translucent strokes under the walls, for themes that glow.
+    halo: Mesh,
+    /// The walls.
+    walls: Mesh,
+}
+
+impl MazeMesh {
+    /// Adds a wall from `a` to `b`, `width` points wide, with the theme's glow under it.
+    pub(crate) fn wall(&mut self, a: Pos2, b: Pos2, width: f32, palette: &MapPalette) {
+        if let Some(glow) = palette.glow {
+            add_band(&mut self.halo, a, b, width * 6.0, glow.gamma_multiply(0.5));
+            add_band(&mut self.halo, a, b, width * 3.0, glow);
+        }
+
+        add_segment(&mut self.walls, a, b, width, palette.wall);
+    }
+
+    /// Paints the cells, the glow and the walls.
+    pub(crate) fn paint(self, painter: &egui::Painter) {
+        painter.add(self.cells);
+        painter.add(self.halo);
+        painter.add(self.walls);
+    }
 }
 
 /// Marks the timeline's progress on the canvas: the frontier in the frontier colour, the
@@ -150,12 +189,13 @@ pub(crate) fn progress(painter: &egui::Painter, app: &crate::MyApp) {
 pub(crate) fn map_image(app: &crate::MyApp) -> Option<ColorImage> {
     use crate::state::Mode;
 
+    let palette = app.map_theme.palette();
     match app.mode {
         #[cfg(feature = "generators-hex")]
         Mode::Maze if app.choice.is_hex() => None,
-        Mode::Maze => Some(maze::draw_blocks(&app.maze.lock().unwrap())),
-        Mode::Dungeon => Some(dungeon::draw_tiles(&app.dungeon.lock().unwrap())),
-        Mode::City => Some(city::draw_tiles(&app.city)),
+        Mode::Maze => Some(maze::draw_blocks(&app.maze.lock().unwrap(), palette)),
+        Mode::Dungeon => Some(dungeon::draw_tiles(&app.dungeon.lock().unwrap(), palette)),
+        Mode::City => Some(city::draw_tiles(&app.city, palette)),
     }
 }
 
@@ -255,15 +295,3 @@ impl RouteCache {
         &self.cells
     }
 }
-
-/// Fill of the picked start cell.
-pub(crate) const START: Color32 = Color32::from_rgb(255, 200, 200);
-
-/// Fill of the picked goal cell.
-pub(crate) const GOAL: Color32 = Color32::from_rgb(200, 200, 255);
-
-/// Fill of the cells on the route between start and goal.
-pub(crate) const ROUTE: Color32 = Color32::from_rgb(180, 230, 180);
-
-/// Fill of the cell under the pointer.
-pub(crate) const HOVER: Color32 = Color32::from_rgb(255, 255, 200);
