@@ -163,8 +163,12 @@ impl Crowd {
             clippy::cast_sign_loss,
             reason = "time is a step count"
         )]
-        let step = time.floor() as usize;
-        let t = time - time.floor();
+        let step = (time.floor() as usize).min(self.makespan());
+        let t = if step == self.makespan() {
+            0.0
+        } else {
+            time - time.floor()
+        };
         let centre = |c: GridCoord2D| {
             #[expect(clippy::cast_precision_loss, reason = "map sizes are small")]
             let point = (c.x as f32 + 0.5, c.y as f32 + 0.5);
