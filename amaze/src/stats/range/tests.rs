@@ -22,6 +22,24 @@ fn samples_land_in_their_bins() {
 }
 
 #[test]
+fn values_on_a_bin_edge_start_the_upper_bin() {
+    let range = ExpressiveRange {
+        samples: vec![(0, 0.5, 0.5), (1, 0.3, 0.7), (2, 0.9, 0.1)],
+    };
+
+    // 0.5 is the edge between the two bins of 0.1..=0.9; 0.9 is the upper bound.
+    assert_eq!(
+        range.histogram(2, 0.1..=0.9, 0.1..=0.9),
+        vec![vec![0, 1], vec![1, 1]]
+    );
+    // Thirds do not divide evenly in binary; the edge at 0.3 must still hold.
+    let thirds = ExpressiveRange {
+        samples: vec![(0, 0.3, 0.0)],
+    };
+    assert_eq!(thirds.histogram(3, 0.0..=0.9, 0.0..=0.9)[0], vec![0, 1, 0]);
+}
+
+#[test]
 fn degenerate_histograms_are_empty() {
     let range = ExpressiveRange::sample(0..3, |s| (s as f64, 0.0));
 

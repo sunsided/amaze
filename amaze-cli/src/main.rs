@@ -226,7 +226,7 @@ fn main() {
                         .long("width")
                         .help("maze width in cells")
                         .default_value("20")
-                        .value_parser(value_parser!(usize))
+                        .value_parser(clap::builder::RangedU64ValueParser::<usize>::new().range(1..))
                         .action(ArgAction::Set),
                 )
                 .arg(
@@ -235,7 +235,7 @@ fn main() {
                         .long("height")
                         .help("maze height in cells")
                         .default_value("20")
-                        .value_parser(value_parser!(usize))
+                        .value_parser(clap::builder::RangedU64ValueParser::<usize>::new().range(1..))
                         .action(ArgAction::Set),
                 ),
         )

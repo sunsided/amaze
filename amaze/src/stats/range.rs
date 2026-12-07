@@ -67,16 +67,12 @@ impl ExpressiveRange {
 
         let mut counts = vec![vec![0; bins]; bins];
         let bin = |value: f64, range: &RangeInclusive<f64>| {
-            let share = (value - range.start()) / (range.end() - range.start());
-            // `share` lies in 0..=1 for values in range; truncating picks the bin.
-            #[expect(
-                clippy::cast_possible_truncation,
-                clippy::cast_sign_loss,
-                clippy::cast_precision_loss,
-                reason = "share is in 0..=1 and bins is small"
-            )]
-            let index = (share * bins as f64) as usize;
-            index.min(bins - 1)
+            // Compare against the bin edges themselves, so a value on an edge lands in the
+            // bin that edge starts however the division rounds.
+            let (start, span) = (*range.start(), range.end() - range.start());
+            #[expect(clippy::cast_precision_loss, reason = "bin counts are small")]
+            let edge = |k: usize| start + span * k as f64 / bins as f64;
+            (1..bins).take_while(|&k| value >= edge(k)).count()
         };
 
         for &(_, vx, vy) in self
@@ -91,7 +87,8 @@ impl ExpressiveRange {
     }
 
     /// Returns the samples as CSV with a header: `seed`, then the two metrics under the
-    /// given names.
+    /// given names. Values are written as Rust prints them, so non-finite measures appear
+    /// as `NaN`, `inf` or `-inf`.
     #[must_use]
     pub fn to_csv(&self, x_name: &str, y_name: &str) -> String {
         let mut csv = format!("seed,{x_name},{y_name}\n");
