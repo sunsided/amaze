@@ -131,6 +131,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Infinite mazes
 `infinite::InfiniteMaze`: an endless maze in square chunks, each a function of the seed and its own coordinates only, after the locality condition of Najafgholizadeh and Afsharchi (arXiv 2611.01048). Inside a chunk the cells form a Wilson spanning tree; each east and south edge gets exactly one door, at a place hashed from the seed and that edge, so neighbouring chunks agree without seeing each other. Every chunk is connected and joined to all four neighbours, so the world is one region; `window` cuts any rectangle out of it, at any coordinates.
 
+### Land-use growth
+`city::LandUseGrowth`: agent-based growth from a crossroads village to a zoned town, after Lechner et al. (arXiv 2507.18899) and the LUTI rewards of dos Santos, Aranha and de Carvalho (arXiv 2211.01959). Each tick, road agents branch streets off existing roads and developer agents pick the best of a few lots along roads: homes near homes and parks and away from industry, shops where homes are many and roads meet, industry far from homes. Buildings rise with the density around them; the zone of every tile comes back with the map, and fewer ticks give a prefix of the same history.
+
 ### Elite Lanes road networks
 `evolve::RoadExplorer` (feature `evolve`): MAP-Elites over road networks on a lattice of junctions, after Morys-Magiera et al. (arXiv 2603.20964). A genome says which lattice roads are built; dead ends away from destinations are pruned. The archive spreads networks by length and redundancy (share of roads that are not bridges), keeping per cell the one with the shortest mean detour between random destinations, so it holds everything from minimal trees to near-complete grids.
 
