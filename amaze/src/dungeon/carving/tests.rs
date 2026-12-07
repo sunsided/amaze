@@ -23,6 +23,7 @@ fn distances_grow_by_one_per_step_from_the_nearest_source() {
     let exit = dungeon.exit().unwrap();
     let sources = [exit, GridCoord2D::new(20, 15)];
     let map = dungeon.floor_distances(sources);
+    assert!(sources.iter().all(|&s| dungeon.is_floor(s)));
 
     for coord in dungeon.floor_iter() {
         let here = map[coord.y * 40 + coord.x].unwrap();
@@ -41,7 +42,9 @@ fn distances_grow_by_one_per_step_from_the_nearest_source() {
         }
     }
 
-    assert_eq!(map.iter().flatten().count(), dungeon.floor_count());
+    // DLA caves are 4-connected, so every floor tile is reached and has a floor neighbour.
+    let reached = map.iter().filter(|d| d.is_some()).count();
+    assert_eq!(reached, dungeon.floor_count());
 }
 
 #[test]

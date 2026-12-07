@@ -45,7 +45,10 @@ impl DungeonGrid {
     /// let exit = dungeon.exit().unwrap();
     /// let map = dungeon.floor_distances([exit]);
     /// assert_eq!(map[exit.y * 30 + exit.x], Some(0));
-    /// assert_eq!(map.iter().flatten().count(), dungeon.floor_count());
+    ///
+    /// // The walk digs one connected cave, so every floor tile gets a distance.
+    /// let reached = map.iter().filter(|d| d.is_some()).count();
+    /// assert_eq!(reached, dungeon.floor_count());
     /// ```
     #[must_use]
     pub fn floor_distances(
