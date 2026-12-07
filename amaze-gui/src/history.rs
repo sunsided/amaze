@@ -36,12 +36,16 @@ impl History {
         }
 
         if let Some(previous) = self.current.replace(snapshot) {
-            self.past.push_back(previous);
-            if self.past.len() > DEPTH {
-                self.past.pop_front();
-            }
-
+            self.push_past(previous);
             self.future.clear();
+        }
+    }
+
+    /// Appends `snapshot` to the undo stack, dropping the oldest step beyond [`DEPTH`].
+    fn push_past(&mut self, snapshot: Snapshot) {
+        self.past.push_back(snapshot);
+        if self.past.len() > DEPTH {
+            self.past.pop_front();
         }
     }
 
@@ -59,7 +63,7 @@ impl History {
     pub(crate) fn redo(&mut self) -> Option<Snapshot> {
         let next = self.future.pop()?;
         if let Some(current) = self.current.replace(next.clone()) {
-            self.past.push_back(current);
+            self.push_past(current);
         }
 
         Some(next)
