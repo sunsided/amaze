@@ -37,6 +37,8 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
             assert_perfect(&generator, cube, &at("3 levels of square"));
             let prisms = Layered::new(HexTopology::new(width, height), 2);
             assert_perfect(&generator, prisms, &at("2 levels of hex"));
+            let zeta_stack = Layered::new(Square8Topology::new(width, height), 2);
+            assert_perfect(&generator, zeta_stack, &at("2 levels of zeta"));
 
             // Thinner triangle and Cairo grids are disconnected; see the forest test.
             let delta = TriangleTopology::new(width.max(2), height);

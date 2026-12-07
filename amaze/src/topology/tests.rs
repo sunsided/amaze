@@ -441,6 +441,8 @@ fn layered_up_and_down_slots() {
     assert_eq!(cube.neighbour(1, 5), None);
     assert_eq!(cube.neighbour(13, 4), None);
     assert_eq!(cube.side(7, 4), None);
+    assert_eq!(cube.cell_at(1, 6), None);
+    assert_eq!(cube.cell_at(3, 0), None);
 }
 
 #[test]

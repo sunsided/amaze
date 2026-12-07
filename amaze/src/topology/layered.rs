@@ -10,6 +10,9 @@ use super::{CellId, Point2, Topology};
 /// without a neighbour on the top and bottom levels. Polygons are those of the base cell on
 /// every level, and up and down have no side, so renderers show one level at a time with
 /// stair markers (see [`Layered::level`]).
+///
+/// The two extra slots count against [`MAX_SLOTS`](super::MAX_SLOTS), so base cells may have
+/// at most `MAX_SLOTS - 2` slots; [`PassageGrid::new`](super::PassageGrid::new) checks this.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Layered<T> {
@@ -50,10 +53,13 @@ impl<T: Topology> Layered<T> {
         cell % self.base.cell_count()
     }
 
-    /// Returns the cell stacking `base_cell` on `level`, or `None` past the top level.
+    /// Returns the cell stacking `base_cell` on `level`, or `None` when either lies outside
+    /// the stack.
     #[must_use]
     pub fn cell_at(&self, level: usize, base_cell: CellId) -> Option<CellId> {
-        (level < self.levels).then(|| level * self.base.cell_count() + base_cell)
+        let base_count = self.base.cell_count();
+
+        (level < self.levels && base_cell < base_count).then(|| level * base_count + base_cell)
     }
 
     /// Returns the slot leading one level up from `cell`; the slot after it leads down.
