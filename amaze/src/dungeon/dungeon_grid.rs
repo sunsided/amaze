@@ -7,7 +7,7 @@ use std::ops::Index;
 ///
 /// Stores tile types (Empty/Floor/Wall), floor positions for efficient membership
 /// testing, optional exit location, and optional edge masks for wall rendering.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct DungeonGrid {
     width: usize,

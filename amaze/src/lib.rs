@@ -92,6 +92,7 @@ pub mod labyrinth;
 pub mod noise;
 pub mod path;
 pub mod postprocess;
+pub mod registry;
 #[cfg(feature = "representations")]
 pub mod representations;
 

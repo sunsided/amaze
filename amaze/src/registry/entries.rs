@@ -1,0 +1,528 @@
+//! The registered generators and the adapters that run them from [`Settings`].
+
+use super::{Category, Generator, Map, Param, ParamKind, Settings, Value};
+#[cfg(feature = "circuit")]
+use crate::city::CircuitBoard;
+use crate::city::{BlockCity, LightCycles, MedievalTown, RoadGrowth, TensorStreets};
+use crate::dungeon::{
+    Aggregation, BspDungeon, Cathedral, CaveDungeon, DiffusionLimitedAggregation, DrunkardsWalk,
+    NoiseCaves, NoiseKind, RoomAccretion, RoomsAndMazes, SpaceColonization, Tunnelers, VoronoiHive,
+};
+use crate::generators::{
+    AldousBroder, BlobbyDivision, Houston, HuntAndKill, Kruskal, MazeGenerator, Prim,
+    RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, TruePrim, Wilson,
+};
+use crate::postprocess::braid;
+use crate::topology::{PassageGrid, SquareTopology};
+
+/// Every registered generator, in the order [`super::all`] returns them.
+pub(super) static ALL: &[Generator] = &[
+    maze(
+        "recursive-backtracker",
+        "Recursive backtracker",
+        "Long winding corridors with few dead ends.",
+        |s| braided(s, RecursiveBacktracker::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "wilson",
+        "Wilson",
+        "A uniform spanning tree from loop-erased random walks.",
+        |s| braided(s, Wilson::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "aldous-broder",
+        "Aldous-Broder",
+        "A uniform spanning tree from one random walk.",
+        |s| braided(s, AldousBroder::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "reverse-aldous-broder",
+        "Reverse Aldous-Broder",
+        "A uniform spanning tree that finishes faster than Aldous-Broder.",
+        |s| braided(s, ReverseAldousBroder::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "houston",
+        "Houston",
+        "Aldous-Broder until a third is visited, then Wilson.",
+        |s| braided(s, Houston::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "kruskal",
+        "Kruskal",
+        "Joins random walls between separate regions; many short dead ends.",
+        |s| braided(s, Kruskal::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "prim",
+        "Prim",
+        "Grows from one cell through random frontier cells; radial texture.",
+        |s| braided(s, Prim::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "true-prim",
+        "True Prim",
+        "Prim over random edge weights; even more short dead ends.",
+        |s| braided(s, TruePrim::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "hunt-and-kill",
+        "Hunt and kill",
+        "Random walks that restart beside the carved area; long passages.",
+        |s| braided(s, HuntAndKill::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "recursive-division",
+        "Recursive division",
+        "Splits open space with walls that each have one door; long straight walls.",
+        |s| braided(s, RecursiveDivision::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "blobby-division",
+        "Blobby division",
+        "Recursive division along organic region borders.",
+        |s| braided(s, BlobbyDivision::new(s.seed).generate(square(s))),
+    ),
+    Generator {
+        id: "bsp-dungeon",
+        name: "BSP dungeon",
+        description: "Splits the map into leaves, puts a room in each and joins siblings.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            int("min-leaf", "Minimum leaf", 4, 30, 8),
+            int("min-room", "Minimum room", 2, 20, 3),
+        ],
+        build: |s| {
+            Map::Dungeon(
+                BspDungeon::new(s.seed)
+                    .with_sizes(uint(s, 0), uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "rooms-and-mazes",
+        name: "Rooms and mazes",
+        description: "Rooms first, a maze in the gaps, doors between them, dead ends removed.",
+        category: Category::Dungeon,
+        default_size: (81, 51),
+        params: &[
+            int("rooms", "Room attempts", 0, 200, 40),
+            int("extra-doors", "Extra doors", 0, 20, 3),
+        ],
+        build: |s| {
+            Map::Dungeon(
+                RoomsAndMazes::new(s.seed)
+                    .with_rooms(uint(s, 0), 2, 4)
+                    .with_extra_doors(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "room-accretion",
+        name: "Room accretion",
+        description: "Rooms and caves grown onto each other door by door, with loops and lakes.",
+        category: Category::Dungeon,
+        default_size: (79, 29),
+        params: &[
+            int("rooms", "Room attempts", 1, 300, 60),
+            int("lakes", "Lakes", 0, 10, 2),
+        ],
+        build: |s| {
+            Map::Dungeon(
+                RoomAccretion::new(s.seed)
+                    .with_room_attempts(uint(s, 0))
+                    .with_lakes(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "cathedral",
+        name: "Cathedral",
+        description: "Nested splits into halls and side rooms, like early action RPG churches.",
+        category: Category::Dungeon,
+        default_size: (40, 40),
+        params: &[float("bud-chance", "Room budding", 0.0, 1.0, 0.8)],
+        build: |s| {
+            Map::Dungeon(
+                Cathedral::new(s.seed)
+                    .with_bud_chance(real(s, 0))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "caves",
+        name: "Cellular caves",
+        description: "Random noise smoothed by the 4-5 rule into connected caverns.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            float("fill", "Initial fill", 0.2, 0.8, 0.45),
+            int("generations", "Generations", 0, 20, 5),
+        ],
+        build: |s| {
+            Map::Dungeon(
+                CaveDungeon::new(s.seed)
+                    .with_fill(real(s, 0))
+                    .with_generations(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "noise-caves",
+        name: "Noise caves",
+        description: "Coherent noise cut at a threshold, then joined into one cave.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            choice("noise", "Noise", &["Perlin", "Simplex", "Worley edges"], 0),
+            float("frequency", "Frequency", 0.01, 0.5, 0.08),
+            int("octaves", "Octaves", 1, 8, 3),
+        ],
+        build: |s| {
+            let kind = [
+                NoiseKind::Perlin,
+                NoiseKind::Simplex,
+                NoiseKind::WorleyEdges,
+            ][pick(s, 0)];
+            Map::Dungeon(
+                NoiseCaves::new(s.seed, kind)
+                    .with_frequency(real(s, 1))
+                    .with_octaves(uint(s, 2))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "drunkards-walk",
+        name: "Drunkard's walk",
+        description: "Random walkers dig until enough of the map is floor.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            float("floor", "Floor share", 0.1, 0.9, 0.5),
+            int("brush", "Brush size", 1, 5, 1),
+        ],
+        build: |s| {
+            Map::Dungeon(
+                DrunkardsWalk::new(s.seed)
+                    .with_floor_share(real(s, 0))
+                    .with_brush(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "dla",
+        name: "Diffusion-limited aggregation",
+        description: "Walkers stick to a growing cave, which branches like coral.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            choice(
+                "walk",
+                "Walkers",
+                &["Walk inwards", "Walk outwards", "Central attractor"],
+                0,
+            ),
+            float("floor", "Floor share", 0.05, 0.6, 0.25),
+        ],
+        build: |s| {
+            let aggregation = [
+                Aggregation::WalkInwards,
+                Aggregation::WalkOutwards,
+                Aggregation::CentralAttractor,
+            ][pick(s, 0)];
+            Map::Dungeon(
+                DiffusionLimitedAggregation::new(s.seed, aggregation)
+                    .with_floor_share(real(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "voronoi-hive",
+        name: "Voronoi hive",
+        description: "Voronoi cells become rooms, with doors along a spanning tree and some loops.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            int("cells", "Cells", 2, 200, 32),
+            float("loops", "Loop share", 0.0, 1.0, 0.2),
+        ],
+        build: |s| {
+            Map::Dungeon(
+                VoronoiHive::new(s.seed)
+                    .with_cells(uint(s, 0))
+                    .with_loop_share(real(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "tunnelers",
+        name: "Tunnelers",
+        description: "Agents dig corridors, turn, branch and drop rooms as they go.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            float("floor", "Floor share", 0.1, 0.8, 0.4),
+            int("lifetime", "Lifetime", 10, 1000, 240),
+        ],
+        build: |s| {
+            Map::Dungeon(
+                Tunnelers::new(s.seed)
+                    .with_floor_share(real(s, 0))
+                    .with_lifetime(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "space-colonization",
+        name: "Space colonization",
+        description: "Branches grow towards scattered attractors, like roots or rivers.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            int("attractors", "Attractors", 10, 2000, 300),
+            int("trunk", "Trunk width", 1, 5, 2),
+        ],
+        build: |s| {
+            Map::Dungeon(
+                SpaceColonization::new(s.seed)
+                    .with_count(uint(s, 0))
+                    .with_trunk(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "block-city",
+        name: "Block city",
+        description: "Splits the map into blocks along roads, widest first, into a grid city.",
+        category: Category::City,
+        default_size: (96, 64),
+        params: &[
+            int("min-block", "Minimum block", 3, 30, 5),
+            float("parks", "Parks", 0.0, 1.0, 0.1),
+            boolean("river", "River", false),
+        ],
+        build: |s| {
+            Map::City(
+                BlockCity::new(s.seed)
+                    .with_min_block(uint(s, 0))
+                    .with_open_space(real(s, 1), 0.04)
+                    .with_river(flag(s, 2))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "light-cycles",
+        name: "Light cycles",
+        description: "Riders leave trails that never run side by side; a circuit-like network.",
+        category: Category::City,
+        default_size: (96, 64),
+        params: &[
+            int("cycles", "Riders", 1, 500, 60),
+            int("min-run", "Minimum run", 1, 20, 4),
+        ],
+        build: |s| {
+            Map::City(
+                LightCycles::new(s.seed)
+                    .with_cycles(uint(s, 0))
+                    .with_min_run(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "road-growth",
+        name: "Road growth",
+        description: "Highways and streets grow segment by segment and snap to crossings.",
+        category: Category::City,
+        default_size: (128, 96),
+        params: &[
+            int("segments", "Segments", 10, 3000, 500),
+            float("branching", "Branching", 0.0, 1.0, 0.4),
+        ],
+        build: |s| {
+            Map::City(
+                RoadGrowth::new(s.seed)
+                    .with_segments(uint(s, 0))
+                    .with_branch_chance(real(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "tensor-streets",
+        name: "Tensor streets",
+        description: "Streets follow a field blended from grids and radial patterns.",
+        category: Category::City,
+        default_size: (128, 96),
+        params: &[
+            int("grids", "Grid patterns", 0, 6, 2),
+            int("radials", "Radial patterns", 0, 4, 1),
+        ],
+        build: |s| {
+            Map::City(
+                TensorStreets::new(s.seed)
+                    .with_bases(uint(s, 0), uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "medieval-town",
+        name: "Medieval town",
+        description: "Voronoi wards inside a wall with gates, farmland outside.",
+        category: Category::City,
+        default_size: (80, 80),
+        params: &[
+            int("wards", "Wards", 3, 60, 16),
+            int("gates", "Gates", 0, 8, 4),
+        ],
+        build: |s| {
+            Map::City(
+                MedievalTown::new(s.seed)
+                    .with_wards(uint(s, 0))
+                    .with_gates(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    #[cfg(feature = "circuit")]
+    Generator {
+        id: "circuit-board",
+        name: "Circuit board",
+        description: "Chips with pads joined by routed traces, like a printed circuit board.",
+        category: Category::City,
+        default_size: (96, 64),
+        params: &[
+            int("chips", "Chips", 1, 40, 10),
+            int("nets", "Nets", 0, 100, 24),
+        ],
+        build: |s| {
+            Map::City(
+                CircuitBoard::new(s.seed)
+                    .with_chips(uint(s, 0))
+                    .with_nets(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+];
+
+/// The parameters every maze shares: how many dead ends to braid away.
+static MAZE_PARAMS: &[Param] = &[float("braid", "Braid", 0.0, 1.0, 0.0)];
+
+/// Returns a maze entry on a square grid whose `build` carves and braids.
+const fn maze(
+    id: &'static str,
+    name: &'static str,
+    description: &'static str,
+    build: fn(&Settings) -> Map,
+) -> Generator {
+    Generator {
+        id,
+        name,
+        description,
+        category: Category::Maze,
+        default_size: (30, 20),
+        params: MAZE_PARAMS,
+        build,
+    }
+}
+
+/// Braids the share of dead ends set by the first parameter out of `grid`.
+fn braided(settings: &Settings, mut grid: PassageGrid<SquareTopology>) -> Map {
+    braid(&mut grid, real(settings, 0), settings.seed);
+
+    Map::Maze(grid)
+}
+
+/// Returns an integer parameter.
+const fn int(id: &'static str, name: &'static str, min: i64, max: i64, default: i64) -> Param {
+    Param {
+        id,
+        name,
+        kind: ParamKind::Int { min, max },
+        default: Value::Int(default),
+    }
+}
+
+/// Returns a real-number parameter.
+const fn float(id: &'static str, name: &'static str, min: f64, max: f64, default: f64) -> Param {
+    Param {
+        id,
+        name,
+        kind: ParamKind::Float { min, max },
+        default: Value::Float(default),
+    }
+}
+
+/// Returns an on-off parameter.
+const fn boolean(id: &'static str, name: &'static str, default: bool) -> Param {
+    Param {
+        id,
+        name,
+        kind: ParamKind::Bool,
+        default: Value::Bool(default),
+    }
+}
+
+/// Returns a parameter choosing one of `options`.
+const fn choice(
+    id: &'static str,
+    name: &'static str,
+    options: &'static [&'static str],
+    default: usize,
+) -> Param {
+    Param {
+        id,
+        name,
+        kind: ParamKind::Choice(options),
+        default: Value::Choice(default),
+    }
+}
+
+/// Returns the square topology of the settings' size.
+fn square(settings: &Settings) -> SquareTopology {
+    SquareTopology::new(settings.width, settings.height)
+}
+
+/// Returns parameter `index` as a count; the registry clamps it to a non-negative range.
+fn uint(settings: &Settings, index: usize) -> usize {
+    match settings.values[index] {
+        Value::Int(v) => usize::try_from(v).unwrap_or(0),
+        _ => 0,
+    }
+}
+
+/// Returns parameter `index` as a real number.
+fn real(settings: &Settings, index: usize) -> f64 {
+    match settings.values[index] {
+        Value::Float(v) => v,
+        _ => 0.0,
+    }
+}
+
+/// Returns parameter `index` as on or off.
+fn flag(settings: &Settings, index: usize) -> bool {
+    matches!(settings.values[index], Value::Bool(true))
+}
+
+/// Returns parameter `index` as an option index.
+fn pick(settings: &Settings, index: usize) -> usize {
+    match settings.values[index] {
+        Value::Choice(v) => v,
+        _ => 0,
+    }
+}

@@ -8,6 +8,7 @@ use amaze::generators::{
     RecursiveBacktracker4, Sidewinder4, Wilson4,
 };
 use amaze::preamble::*;
+use amaze::registry::{self, ParamKind, Value};
 use amaze::renderers::{ImageRenderer, RenderStyle, UnicodeRenderer};
 use clap::{Arg, ArgAction, Command, value_parser};
 
@@ -190,6 +191,7 @@ fn main() {
                         .action(ArgAction::Set),
                 ),
         )
+        .subcommand(Command::new("list").about("List every generator with its parameters."))
         .subcommand(
             Command::new("range")
                 .about("Print the texture metrics of many seeds as CSV, for expressive-range plots.")
@@ -375,6 +377,7 @@ fn main() {
                 _ => unreachable!(),
             }
         }
+        Some(("list", _)) => print_generators(),
         Some(("range", range_matches)) => {
             let get = |name: &str| *range_matches.get_one::<u64>(name).expect("defaulted");
             let size = |name: &str| *range_matches.get_one::<usize>(name).expect("defaulted");
@@ -547,4 +550,30 @@ fn render_hex_grid(grid: &Wall6Grid) {
         output.push('\n');
     }
     println!("{}", output.trim_end());
+}
+
+/// Prints every registered generator with its id, description and parameters.
+fn print_generators() {
+    for generator in registry::all() {
+        println!(
+            "{:<24} {:?}  {}",
+            generator.id, generator.category, generator.name
+        );
+        println!("    {}", generator.description);
+        for param in generator.params {
+            let range = match param.kind {
+                ParamKind::Int { min, max } => format!("{min}..={max}"),
+                ParamKind::Float { min, max } => format!("{min}..={max}"),
+                ParamKind::Bool => "0 or 1".to_owned(),
+                ParamKind::Choice(options) => options.join(" | "),
+            };
+            let default = match param.default {
+                Value::Int(v) => v.to_string(),
+                Value::Float(v) => v.to_string(),
+                Value::Bool(v) => u8::from(v).to_string(),
+                Value::Choice(v) => v.to_string(),
+            };
+            println!("    {:<14} {range} (default {default})", param.id);
+        }
+    }
 }
