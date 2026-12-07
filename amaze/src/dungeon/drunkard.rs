@@ -174,22 +174,8 @@ impl DrunkardsWalk {
             Vec::new()
         };
 
-        let kept = dungeon.reachable_floors(start);
-        if kept.len() < dug.len() {
-            let keep: std::collections::HashSet<GridCoord2D> = kept.iter().copied().collect();
-            dug.iter()
-                .filter(|c| !keep.contains(c))
-                .for_each(|&c| dungeon.set(c, TileType::Empty));
-        }
-
-        for &coord in dug
-            .iter()
-            .filter(|&&c| dungeon.get(c) == Some(TileType::Floor))
-        {
-            visitor.on_step(&DungeonGenerationStep::PlaceFloor { coord });
-        }
-
-        finish(&mut dungeon, kept.last().copied(), visitor);
+        let exit = keep_reachable(&mut dungeon, start, &dug, visitor);
+        finish(&mut dungeon, exit, visitor);
         dungeon
     }
 
@@ -221,22 +207,9 @@ impl DrunkardsWalk {
         dug
     }
 
-    /// Digs the brush at `at` and its mirror images, inside a one-tile border, recording
-    /// new floors in `dug`.
+    /// Digs the brush at `at` and its mirror images, recording new floors in `dug`.
     fn paint(&self, dungeon: &mut DungeonGrid, at: GridCoord2D, dug: &mut Vec<GridCoord2D>) {
-        let (width, height) = (dungeon.width(), dungeon.height());
-        for y in at.y..at.y.saturating_add(self.brush).min(height) {
-            for x in at.x..at.x.saturating_add(self.brush).min(width) {
-                for (mx, my) in mirrors(self.symmetry, x, y, width, height) {
-                    let coord = GridCoord2D::new(mx, my);
-                    let inside = mx >= 1 && my >= 1 && mx + 1 < width && my + 1 < height;
-                    if inside && dungeon.get(coord) != Some(TileType::Floor) {
-                        dungeon.set(coord, TileType::Floor);
-                        dug.push(coord);
-                    }
-                }
-            }
-        }
+        paint(dungeon, at, self.brush, self.symmetry, dug);
     }
 }
 
@@ -246,8 +219,58 @@ impl Default for DrunkardsWalk {
     }
 }
 
+/// Digs a `brush` × `brush` square with its top-left at `at` and its mirror images under
+/// `symmetry`, inside a one-tile border, recording new floors in `dug`.
+pub(super) fn paint(
+    dungeon: &mut DungeonGrid,
+    at: GridCoord2D,
+    brush: usize,
+    symmetry: Symmetry,
+    dug: &mut Vec<GridCoord2D>,
+) {
+    let (width, height) = (dungeon.width(), dungeon.height());
+    for y in at.y..at.y.saturating_add(brush).min(height) {
+        for x in at.x..at.x.saturating_add(brush).min(width) {
+            for (mx, my) in mirrors(symmetry, x, y, width, height) {
+                let coord = GridCoord2D::new(mx, my);
+                let inside = mx >= 1 && my >= 1 && mx + 1 < width && my + 1 < height;
+                if inside && dungeon.get(coord) != Some(TileType::Floor) {
+                    dungeon.set(coord, TileType::Floor);
+                    dug.push(coord);
+                }
+            }
+        }
+    }
+}
+
+/// Removes the `dug` floors that `start` cannot reach, reports the others in digging
+/// order and returns the floor farthest from `start`, if any.
+pub(super) fn keep_reachable<V: DungeonGenerationVisitor>(
+    dungeon: &mut DungeonGrid,
+    start: GridCoord2D,
+    dug: &[GridCoord2D],
+    visitor: &mut V,
+) -> Option<GridCoord2D> {
+    let kept = dungeon.reachable_floors(start);
+    if kept.len() < dug.len() {
+        let keep: std::collections::HashSet<GridCoord2D> = kept.iter().copied().collect();
+        dug.iter()
+            .filter(|c| !keep.contains(c))
+            .for_each(|&c| dungeon.set(c, TileType::Empty));
+    }
+
+    for &coord in dug
+        .iter()
+        .filter(|&&c| dungeon.get(c) == Some(TileType::Floor))
+    {
+        visitor.on_step(&DungeonGenerationStep::PlaceFloor { coord });
+    }
+
+    kept.last().copied()
+}
+
 /// Returns `share` of `tiles`, rounded down.
-fn share(share: f64, tiles: usize) -> usize {
+pub(super) fn share(share: f64, tiles: usize) -> usize {
     #[expect(clippy::cast_precision_loss, reason = "tile counts are far below 2^52")]
     let tiles = tiles as f64;
     #[expect(
@@ -261,7 +284,7 @@ fn share(share: f64, tiles: usize) -> usize {
 }
 
 /// Returns `at` moved one tile in a random edge direction, staying inside a one-tile border.
-fn stagger(dungeon: &DungeonGrid, at: GridCoord2D, rng: &mut StdRng) -> GridCoord2D {
+pub(super) fn stagger(dungeon: &DungeonGrid, at: GridCoord2D, rng: &mut StdRng) -> GridCoord2D {
     let (x, y) = match rng.random_range(0..4) {
         0 => (at.x.saturating_sub(1).max(1), at.y),
         1 => ((at.x + 1).min(dungeon.width() - 2), at.y),
@@ -290,7 +313,7 @@ fn mirrors(
 }
 
 /// Places walls, reports them, sets the exit and reports completion.
-fn finish<V: DungeonGenerationVisitor>(
+pub(super) fn finish<V: DungeonGenerationVisitor>(
     dungeon: &mut DungeonGrid,
     exit: Option<GridCoord2D>,
     visitor: &mut V,

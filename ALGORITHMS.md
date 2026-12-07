@@ -126,6 +126,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Drunkard's walk variants
 `DrunkardsWalk` ([Wolverson](https://bfnightly.bracketproductions.com/chapter_28.html)): walkers stagger in random edge directions for a set lifetime, digging a square brush and its mirror images, until a share of the map is floor; floors the start cannot reach are removed. Walkers start in the centre (`Spawn::Centre`) or on random dug floor (`Spawn::RandomFloor`), and `Symmetry` mirrors horizontally, vertically or both. Presets reproduce Wolverson's variants: `new` (open area), `open_halls`, `winding_passages`, `fat_passages` and `fearful_symmetry`. The Unity-style `DungeonWalkGenerator` stays as it is.
 
+### Diffusion-limited aggregation
+`DiffusionLimitedAggregation` ([Wolverson](https://bfnightly.bracketproductions.com/chapter_30.html)): a small plus-shaped seed cave grows where walkers meet it, giving coral-like branches. `Aggregation::WalkInwards` walkers start anywhere and stick when they bump into the cave, `WalkOutwards` walkers leave the cave from its centre and dig the first tile outside, and `CentralAttractor` walkers head straight for the centre. Brush size, `Symmetry` and floor share are parameters; `insectoid` is Wolverson's mirrored central-attractor preset.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
