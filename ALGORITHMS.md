@@ -13,6 +13,7 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 - `TriangleTopology`: equilateral triangles alternating up and down (Pullen's "delta" mazes), 3 neighbours each.
 - `PolarTopology`: concentric rings around a centre cell, subdivided to keep cells square-ish (Pullen's "theta" mazes, Buck ch. 7).
 - `CairoTopology`: Cairo pentagonal tiling, 5 neighbours per cell, one equilateral pentagon per interior edge of a square lattice.
+- `CubeTopology`: the six faces of a cube, `n × n` cells each, drawn as a cross-shaped net; passages fold over the twelve edges, so every cell has four neighbours and the maze has no boundary ([Buck, *Mazes for Programmers*, ch. 14](https://pragprog.com/titles/jbmaze/mazes-for-programmers/)).
 - `WrappedSquareTopology`: square grid with per-axis `Wrap` (bounded, periodic, twisted): torus, Möbius strip, Klein bottle.
 - `Portals<T>`: extra two-way links between distant cells of any topology.
 - `Masked<T>`: keeps a subset of another topology's cells, for example from an ASCII picture (`Masked::from_ascii`). Disconnected masks get one perfect maze per component.

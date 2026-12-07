@@ -49,6 +49,7 @@
 
 mod cairo;
 mod components;
+mod cube;
 mod hex;
 mod layered;
 mod masked;
@@ -65,6 +66,7 @@ mod wrapped;
 
 pub use cairo::CairoTopology;
 pub use components::component_labels;
+pub use cube::CubeTopology;
 pub use hex::HexTopology;
 pub use layered::Layered;
 pub use masked::Masked;
