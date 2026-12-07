@@ -102,6 +102,9 @@ Variant of Rooms with probabilistic room suppression:
 ### TinyKeep
 `TinyKeep` (after Phi Dinh's TinyKeep): scatters rooms of random size in a disc, pushes overlapping rooms apart until a wall separates every pair, picks rooms at least 1.25 times the mean size as main rooms, joins them along the minimum spanning tree of their centres plus a share (15 % by default) of the remaining Delaunay edges (Bowyer-Watson, built in), and keeps the smaller rooms the corridors pass through. The map is sized to fit.
 
+### Tunnelers
+`Tunnelers` (after [Josh Ge's Cogmind generator](https://www.gridsagegames.com/blog/2014/06/mapgen-tunneling-algorithm/)): agents dig straight corridors 3 or 1 tiles wide, turn now and then, spawn child tunnelers sideways with half their remaining lifetime, and attach rooms to the corridor's side. Digging stops when all agents are spent or a share of the map is floor. Every dug tile touches earlier digging, so the map is connected.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
