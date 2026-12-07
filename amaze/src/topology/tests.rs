@@ -5,6 +5,13 @@ use crate::grid_coord_2d::GridCoord2D;
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;
 
+/// Slot of the eastern hex neighbour.
+const HEX_EAST: usize = 0;
+
+/// Slot of the south-eastern hex neighbour, which from column 0 lands on column 0 of the
+/// next row.
+const HEX_SOUTH_EAST: usize = 1;
+
 /// Distance below which two layout points count as equal.
 const EPSILON: f32 = 1e-4;
 
@@ -84,6 +91,14 @@ fn hex_slots_match_directions() {
 }
 
 #[test]
+fn hex_slot_constants_match_directions() {
+    use crate::direction6::Direction6;
+
+    assert_eq!(HexTopology::slot(Direction6::EAST), Some(HEX_EAST));
+    assert_eq!(HexTopology::slot(Direction6::SE), Some(HEX_SOUTH_EAST));
+}
+
+#[test]
 fn comb_is_perfect() {
     let square = comb(
         SquareTopology::new(4, 3),
@@ -91,7 +106,7 @@ fn comb_is_perfect() {
         SquareTopology::EAST,
         SquareTopology::SOUTH,
     );
-    let hex = comb(HexTopology::new(4, 3), 4, 0, 1);
+    let hex = comb(HexTopology::new(4, 3), 4, HEX_EAST, HEX_SOUTH_EAST);
 
     assert!(square.is_perfect());
     assert!(hex.is_perfect());
@@ -143,7 +158,7 @@ fn wall4_round_trip() {
 
 #[test]
 fn wall6_round_trip() {
-    let grid = comb(HexTopology::new(4, 3), 4, 0, 1);
+    let grid = comb(HexTopology::new(4, 3), 4, HEX_EAST, HEX_SOUTH_EAST);
     let walls = Wall6Grid::from(&grid);
 
     assert_eq!(PassageGrid::from(&walls), grid);

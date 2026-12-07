@@ -113,9 +113,12 @@ impl<T: Topology> PassageGrid<T> {
     }
 
     /// Returns the number of open passages of `cell`.
+    ///
+    /// Counts only slots that lead to a neighbour, so stray bits (for example from a
+    /// hand-edited serialized grid) never count as passages.
     #[must_use]
     pub fn degree(&self, cell: CellId) -> usize {
-        self.open[cell].count_ones() as usize
+        self.open_neighbours(cell).count()
     }
 
     /// Returns the number of open passages in the whole grid.
@@ -124,9 +127,9 @@ impl<T: Topology> PassageGrid<T> {
     /// as its own passage.
     #[must_use]
     pub fn passage_count(&self) -> usize {
-        self.open
-            .iter()
-            .map(|bits| bits.count_ones() as usize)
+        self.topology
+            .cells()
+            .map(|cell| self.degree(cell))
             .sum::<usize>()
             / 2
     }
