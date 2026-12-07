@@ -311,3 +311,79 @@ fn cairo_lattices_of_two_or_more_squares_are_connected() {
         assert!(grid.is_connected(), "{width}x{height}");
     }
 }
+
+/// Checks that every neighbour link has a symmetric opposite, ignoring geometry.
+fn assert_symmetric<T: Topology>(topology: &T) {
+    for cell in topology.cells() {
+        for slot in 0..topology.slot_count(cell) {
+            let Some(other) = topology.neighbour(cell, slot) else {
+                continue;
+            };
+            let back = topology.opposite_slot(cell, slot).expect("opposite exists");
+            assert_eq!(
+                topology.neighbour(other, back),
+                Some(cell),
+                "{cell} slot {slot}"
+            );
+        }
+    }
+}
+
+#[test]
+fn wrapped_topologies_are_symmetric() {
+    for (width, height) in [(1, 1), (1, 4), (2, 3), (5, 4)] {
+        assert_symmetric(&WrappedSquareTopology::torus(width, height));
+        assert_symmetric(&WrappedSquareTopology::mobius(width, height));
+        assert_symmetric(&WrappedSquareTopology::klein(width, height));
+        let projective = WrappedSquareTopology::new(width, height, Wrap::Twisted, Wrap::Twisted);
+        assert_symmetric(&projective);
+    }
+}
+
+#[test]
+fn torus_cells_have_four_neighbours() {
+    let torus = WrappedSquareTopology::torus(4, 3);
+
+    assert!(
+        torus
+            .cells()
+            .all(|cell| torus.neighbours(cell).count() == 4)
+    );
+    assert_eq!(torus.neighbour(3, SquareTopology::EAST), Some(0));
+    assert_eq!(torus.neighbour(0, SquareTopology::NORTH), Some(8));
+}
+
+#[test]
+fn mobius_twists_and_keeps_walls() {
+    let strip = WrappedSquareTopology::mobius(4, 3);
+
+    // Leaving (3, 0) to the east enters (0, 2).
+    assert_eq!(strip.neighbour(3, SquareTopology::EAST), Some(8));
+    assert_eq!(strip.neighbour(0, SquareTopology::NORTH), None);
+}
+
+#[test]
+fn one_cell_axis_never_wraps_onto_itself() {
+    let ring = WrappedSquareTopology::torus(1, 3);
+
+    assert_eq!(ring.neighbour(0, SquareTopology::EAST), None);
+    assert_eq!(ring.neighbours(0).count(), 2);
+}
+
+#[test]
+fn portals_link_both_ends() {
+    let portals = Portals::new(SquareTopology::new(4, 4), vec![(0, 15), (0, 5)]);
+
+    assert_symmetric_with_shared_sides(&portals);
+    assert_eq!(portals.slot_count(0), 6);
+    assert_eq!(portals.neighbour(0, 4), Some(15));
+    assert_eq!(portals.neighbour(0, 5), Some(5));
+    assert_eq!(portals.opposite_slot(0, 5), Some(4));
+    assert_eq!(portals.side(0, 4), None);
+}
+
+#[test]
+#[should_panic(expected = "itself")]
+fn portal_to_itself_panics() {
+    let _ = Portals::new(SquareTopology::new(2, 2), vec![(1, 1)]);
+}

@@ -19,6 +19,8 @@
 //!     D[TriangleTopology] --> T
 //!     PL[PolarTopology] --> T
 //!     C[CairoTopology] --> T
+//!     W[WrappedSquareTopology] --> T
+//!     PO["Portals&lt;T&gt;"] --> T
 //!     O[OctagonSquareTopology] --> T
 //!     P <-->|From| W4[Wall4Grid]
 //!     P <-->|From| W6[Wall6Grid]
@@ -46,18 +48,22 @@ mod hex;
 mod octagon_square;
 mod passage_grid;
 mod polar;
+mod portals;
 mod square;
 mod square8;
 mod triangle;
+mod wrapped;
 
 pub use cairo::CairoTopology;
 pub use hex::HexTopology;
 pub use octagon_square::OctagonSquareTopology;
 pub use passage_grid::PassageGrid;
 pub use polar::PolarTopology;
+pub use portals::Portals;
 pub use square::SquareTopology;
 pub use square8::Square8Topology;
 pub use triangle::TriangleTopology;
+pub use wrapped::{Wrap, WrappedSquareTopology};
 
 use std::ops::Range;
 

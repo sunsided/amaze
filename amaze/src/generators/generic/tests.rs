@@ -3,8 +3,8 @@
 use super::*;
 use crate::generators::{MixedCell, NewestCell, OldestCell, RandomCell};
 use crate::topology::{
-    CairoTopology, HexTopology, OctagonSquareTopology, PassageGrid, PolarTopology, Square8Topology,
-    SquareTopology, Topology, TriangleTopology,
+    CairoTopology, HexTopology, OctagonSquareTopology, PassageGrid, PolarTopology, Portals,
+    Square8Topology, SquareTopology, Topology, TriangleTopology, WrappedSquareTopology,
 };
 
 /// Seeds every generator is checked with.
@@ -46,6 +46,18 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
                 cairo.is_perfect(),
                 "cairo {cairo_width}x{cairo_height} seed {seed}"
             );
+            let torus = make(seed).generate(WrappedSquareTopology::torus(width, height));
+            assert!(torus.is_perfect(), "torus {width}x{height} seed {seed}");
+            let klein = make(seed).generate(WrappedSquareTopology::klein(width, height));
+            assert!(klein.is_perfect(), "klein {width}x{height} seed {seed}");
+            let last = width * height - 1;
+            if last > 0 {
+                let portals = Portals::new(SquareTopology::new(width, height), vec![(0, last)]);
+                assert!(
+                    make(seed).generate(portals).is_perfect(),
+                    "portals seed {seed}"
+                );
+            }
             assert_eq!(square.1.last(), Some(&CellStep::Complete));
             assert_eq!(
                 make(seed).generate(SquareTopology::new(width, height)),

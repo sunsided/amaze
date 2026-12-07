@@ -13,6 +13,8 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 - `TriangleTopology`: equilateral triangles alternating up and down (Pullen's "delta" mazes), 3 neighbours each.
 - `PolarTopology`: concentric rings around a centre cell, subdivided to keep cells square-ish (Pullen's "theta" mazes, Buck ch. 7).
 - `CairoTopology`: Cairo pentagonal tiling, 5 neighbours per cell, one equilateral pentagon per interior edge of a square lattice.
+- `WrappedSquareTopology`: square grid with per-axis `Wrap` (bounded, periodic, twisted): torus, Möbius strip, Klein bottle.
+- `Portals<T>`: extra two-way links between distant cells of any topology.
 
 ## Maze Generators
 
