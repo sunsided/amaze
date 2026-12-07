@@ -107,8 +107,8 @@ fn push_frontier_edges<T: Topology, V: CellVisitor>(
 /// Returns the index of a random frontier edge, each with its weight; uniformly when the
 /// weights are equal or all 0.
 ///
-/// shortcut: a linear scan per pick, fine for interactive sizes; use a Fenwick tree if
-/// weighted Prim gets slow on very large grids.
+/// Each pick scans the frontier once, which is fast enough for interactive sizes; a
+/// Fenwick tree would help if weighted Prim gets slow on very large grids.
 fn pick_edge<T: Topology>(
     topology: &T,
     frontier: &[(CellId, usize, CellId)],
