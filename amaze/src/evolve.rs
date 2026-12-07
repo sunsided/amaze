@@ -3,8 +3,11 @@
 //! searches a registered generator's parameters and seed for maps that differ along two
 //! measures, keeping the best-connected map for every combination.
 
+mod missions;
 #[cfg(test)]
 mod tests;
+
+pub use missions::{MissionElite, MissionExplorer, MissionMeasure};
 
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::registry::{Generator, Map, ParamKind, Settings, Value};

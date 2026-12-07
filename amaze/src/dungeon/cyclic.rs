@@ -1,5 +1,7 @@
 //! Cyclic dungeons with locks and keys, after the cycles of Unexplored.
 
+#[cfg(feature = "evolve")]
+mod genes;
 mod mission;
 #[cfg(test)]
 mod tests;
@@ -8,7 +10,7 @@ use super::carving::{centre, fill, l_corridor};
 use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::grid_rect::GridRect;
-use mission::Mission;
+pub(crate) use mission::Mission;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 
@@ -133,14 +135,27 @@ impl CyclicDungeon {
         );
         let mut rng = StdRng::seed_from_u64(self.seed);
         let mission = Mission::grow(cols, rows, self.rewrites, &mut rng);
-        let mut grid = DungeonGrid::new(cols * self.cell_size, rows * self.cell_size);
+
+        self.layout(&mission, &mut rng, visitor)
+    }
+
+    /// Lays out `mission`: a random room in each occupied macro cell, an L-shaped corridor
+    /// per link with its door on the cell boundary, then walls and the exit.
+    pub(crate) fn layout<V: DungeonGenerationVisitor>(
+        &self,
+        mission: &Mission,
+        rng: &mut StdRng,
+        visitor: &mut V,
+    ) -> CyclicLayout {
+        let mut grid =
+            DungeonGrid::new(mission.cols * self.cell_size, mission.rows * self.cell_size);
 
         let cells: Vec<usize> = (0..mission.occupied.len())
             .filter(|&c| mission.occupied[c])
             .collect();
         let rooms: Vec<GridRect> = cells
             .iter()
-            .map(|&cell| self.room(&mission, cell, &mut rng))
+            .map(|&cell| self.room(mission, cell, rng))
             .collect();
         let room_of = |cell: usize| cells.binary_search(&cell).expect("links join rooms");
         for &rect in &rooms {
@@ -158,7 +173,7 @@ impl CyclicDungeon {
             }
 
             if let Some(lock) = link.lock {
-                let coord = self.door(&mission, link.a, link.b, &segments);
+                let coord = self.door(mission, link.a, link.b, &segments);
                 doors.push(LockedDoor { coord, lock });
             }
         }
