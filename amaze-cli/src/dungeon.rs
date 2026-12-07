@@ -34,8 +34,16 @@ pub fn command() -> Command {
                 .value_parser(value_parser!(u64))
                 .action(ArgAction::Set),
         )
-        .arg(usize_arg("width", "selects the width of the dungeon", 2, "40").short('W'))
-        .arg(usize_arg("height", "selects the height of the dungeon", 3, "30").short('H'))
+        .arg(
+            usize_arg("width", "selects the width of the dungeon", 2, "40")
+                .short('W')
+                .value_parser(crate::side()),
+        )
+        .arg(
+            usize_arg("height", "selects the height of the dungeon", 3, "30")
+                .short('H')
+                .value_parser(crate::side()),
+        )
         .arg(
             usize_arg(
                 "floor-count",

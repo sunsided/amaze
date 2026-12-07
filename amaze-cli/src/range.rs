@@ -3,7 +3,6 @@
 use crate::catalogue;
 use amaze::registry::{Category, Map};
 use amaze::stats::Texture;
-use clap::builder::RangedU64ValueParser;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 
 /// Returns the definition of the `range` subcommand.
@@ -48,7 +47,7 @@ fn size_arg(id: &'static str, short: char, help: &'static str) -> Arg {
         .long(id)
         .help(help)
         .default_value("20")
-        .value_parser(RangedU64ValueParser::<usize>::new().range(1..))
+        .value_parser(crate::side())
         .action(ArgAction::Set)
 }
 

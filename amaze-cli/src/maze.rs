@@ -43,14 +43,14 @@ pub fn command() -> Command {
             'W',
             "selects the width of the maze",
             2,
-            value_parser!(usize),
+            crate::side(),
         ))
         .arg(number_arg(
             "height",
             'H',
             "selects the height of the maze",
             3,
-            value_parser!(usize),
+            crate::side(),
         ))
         .arg(
             Arg::new("style")
