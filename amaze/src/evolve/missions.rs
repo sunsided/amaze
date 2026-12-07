@@ -198,7 +198,7 @@ fn measure(mission: &Mission, measure: MissionMeasure) -> f64 {
 
     match measure {
         MissionMeasure::Rooms => share(rooms, mission.occupied.len()),
-        MissionMeasure::Locks => share(mission.keys.len(), rooms - 1),
+        MissionMeasure::Locks => share(mission.keys.len(), rooms.saturating_sub(1)),
         MissionMeasure::Linearity => share(path_rooms(mission), rooms),
     }
 }

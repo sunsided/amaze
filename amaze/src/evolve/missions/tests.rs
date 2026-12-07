@@ -73,3 +73,10 @@ fn the_archive_spreads_and_lays_out_dungeons() {
     }
 }
 
+#[test]
+fn a_single_room_mission_has_no_lock_share() {
+    let mission = Mission::from_genes(2, 2, &[0.0; 8]);
+
+    assert_eq!(measure(&mission, MissionMeasure::Locks), 0.0);
+    assert_eq!(measure(&mission, MissionMeasure::Linearity), 1.0);
+}
