@@ -100,7 +100,7 @@ impl MovingAiMap {
             .filter(|&i| self.is_passable(i % self.width, i / self.width))
             .collect();
         let mut rng = StdRng::seed_from_u64(seed);
-        let mut scenarios = Vec::with_capacity(count);
+        let mut scenarios = Vec::with_capacity(count.min(passable.len()));
         for _ in 0..count.saturating_mul(4) {
             if scenarios.len() == count || passable.len() < 2 {
                 break;

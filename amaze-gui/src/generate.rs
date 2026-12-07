@@ -1,5 +1,6 @@
 //! Generating mazes and dungeons from the current settings, with the steps that build them.
 
+use amaze::city::CityGrid;
 use amaze::dungeon::{DungeonGrid, DungeonType, DungeonWalkGenerator, RoomCorridorGenerator};
 #[cfg(feature = "generators-hex")]
 use amaze::generators::{
@@ -11,8 +12,11 @@ use amaze::generators::{
 use amaze::preamble::*;
 use amaze::registry::{Map, Settings};
 
+#[cfg(feature = "generators-hex")]
+use crate::state::HexAlgorithm;
 use crate::state::{AlgorithmChoice, Choice, DEBOUNCE, Mode, MyApp};
 
+/// Generates a classic square maze.
 pub(crate) fn generate_maze(
     algorithm: AlgorithmChoice,
     seed: u64,
@@ -32,13 +36,10 @@ pub(crate) fn generate_maze(
         AlgorithmChoice::BinaryTree => {
             <BinaryTree4 as MazeGenerator2D>::new_from_seed(seed).generate(width, height)
         }
-        #[cfg(feature = "generators-hex")]
-        AlgorithmChoice::RecursiveBacktracker6
-        | AlgorithmChoice::GrowingTree6
-        | AlgorithmChoice::AldousBroder6 => Wall4Grid::new(width, height),
     }
 }
 
+/// Returns the steps that build a classic square maze.
 pub(crate) fn generate_steps(
     algorithm: AlgorithmChoice,
     seed: u64,
@@ -58,54 +59,46 @@ pub(crate) fn generate_steps(
         AlgorithmChoice::BinaryTree => <BinaryTree4 as MazeGenerator2D>::new_from_seed(seed)
             .generate_steps(width, height)
             .collect(),
-        #[cfg(feature = "generators-hex")]
-        AlgorithmChoice::RecursiveBacktracker6
-        | AlgorithmChoice::GrowingTree6
-        | AlgorithmChoice::AldousBroder6 => {
-            vec![GenerationStep::Complete]
-        }
     }
 }
 
+/// Returns the steps that build a classic hexagonal maze.
 #[cfg(feature = "generators-hex")]
 pub(crate) fn generate_hex_steps(
-    algorithm: AlgorithmChoice,
+    algorithm: HexAlgorithm,
     seed: u64,
     width: usize,
     height: usize,
 ) -> Vec<HexGenerationStep> {
     match algorithm {
-        AlgorithmChoice::RecursiveBacktracker6 => RecursiveBacktracker6::new_from_seed(seed)
+        HexAlgorithm::RecursiveBacktracker => RecursiveBacktracker6::new_from_seed(seed)
             .generate_steps(width, height)
             .collect(),
-        AlgorithmChoice::GrowingTree6 => <GrowingTree6 as MazeGenerator6D>::new_from_seed(seed)
+        HexAlgorithm::GrowingTree => <GrowingTree6 as MazeGenerator6D>::new_from_seed(seed)
             .generate_steps(width, height)
             .collect(),
-        AlgorithmChoice::AldousBroder6 => AldousBroder6::new_from_seed(seed)
+        HexAlgorithm::AldousBroder => AldousBroder6::new_from_seed(seed)
             .generate_steps(width, height)
             .collect(),
-        _ => vec![HexGenerationStep::Complete],
     }
 }
 
+/// Generates a classic hexagonal maze.
 #[cfg(feature = "generators-hex")]
 pub(crate) fn generate_hex_maze(
-    algorithm: AlgorithmChoice,
+    algorithm: HexAlgorithm,
     seed: u64,
     width: usize,
     height: usize,
 ) -> Wall6Grid {
     match algorithm {
-        AlgorithmChoice::RecursiveBacktracker6 => {
+        HexAlgorithm::RecursiveBacktracker => {
             RecursiveBacktracker6::new_from_seed(seed).generate(width, height)
         }
-        AlgorithmChoice::GrowingTree6 => {
+        HexAlgorithm::GrowingTree => {
             <GrowingTree6 as MazeGenerator6D>::new_from_seed(seed).generate(width, height)
         }
-        AlgorithmChoice::AldousBroder6 => {
-            AldousBroder6::new_from_seed(seed).generate(width, height)
-        }
-        _ => Wall6Grid::new(width, height),
+        HexAlgorithm::AldousBroder => AldousBroder6::new_from_seed(seed).generate(width, height),
     }
 }
 
@@ -125,46 +118,70 @@ pub(crate) fn regenerate(app: &mut MyApp) {
     app.camera.fit();
     app.map_version += 1;
 
+    #[cfg(feature = "generators-hex")]
+    if let Choice::HexMaze(algorithm) = app.choice {
+        let Settings {
+            seed,
+            width,
+            height,
+            ..
+        } = app.settings;
+        *app.hex_maze.lock().unwrap() = Some(generate_hex_maze(algorithm, seed, width, height));
+        app.mode = Mode::Maze;
+        return;
+    }
+
+    let Some(map) = flat_map(app.choice, &app.settings) else {
+        return;
+    };
+    match map {
+        FlatMap::Maze(maze) => {
+            *app.maze.lock().unwrap() = maze;
+            app.mode = Mode::Maze;
+        }
+        FlatMap::Dungeon(dungeon) => {
+            *app.dungeon.lock().unwrap() = dungeon;
+            app.mode = Mode::Dungeon;
+        }
+        FlatMap::City(city) => {
+            app.city = city;
+            app.mode = Mode::City;
+        }
+    }
+}
+
+/// A generated map drawn on a flat grid: anything but a hex maze.
+pub(crate) enum FlatMap {
+    /// A square maze.
+    Maze(Wall4Grid),
+    /// A tile dungeon or cave.
+    Dungeon(DungeonGrid),
+    /// A city.
+    City(CityGrid),
+}
+
+/// Generates `choice` with `settings`, or returns `None` for a hex maze, which has no flat
+/// grid. The canvas and the compare view both draw through here.
+pub(crate) fn flat_map(choice: Choice, settings: &Settings) -> Option<FlatMap> {
     let Settings {
         seed,
         width,
         height,
         ..
-    } = app.settings;
-    match app.choice {
-        Choice::Registry(generator) => show(app, generator.generate(&app.settings)),
+    } = *settings;
+    let map = match choice {
+        Choice::Registry(generator) => match generator.generate(settings) {
+            Map::Maze(grid) => FlatMap::Maze(Wall4Grid::from(&grid)),
+            Map::Dungeon(dungeon) => FlatMap::Dungeon(dungeon),
+            Map::City(city) => FlatMap::City(city),
+        },
+        Choice::Maze(algorithm) => FlatMap::Maze(generate_maze(algorithm, seed, width, height)),
         #[cfg(feature = "generators-hex")]
-        Choice::Maze(algorithm) if algorithm.is_hex() => {
-            *app.hex_maze.lock().unwrap() = Some(generate_hex_maze(algorithm, seed, width, height));
-            app.mode = Mode::Maze;
-        }
-        Choice::Maze(algorithm) => {
-            *app.maze.lock().unwrap() = generate_maze(algorithm, seed, width, height);
-            app.mode = Mode::Maze;
-        }
-        Choice::Dungeon(kind) => {
-            *app.dungeon.lock().unwrap() = generate_dungeon(kind, seed, width, height);
-            app.mode = Mode::Dungeon;
-        }
-    }
-}
+        Choice::HexMaze(_) => return None,
+        Choice::Dungeon(kind) => FlatMap::Dungeon(generate_dungeon(kind, seed, width, height)),
+    };
 
-/// Puts a registry map on the canvas.
-fn show(app: &mut MyApp, map: Map) {
-    match map {
-        Map::Maze(grid) => {
-            *app.maze.lock().unwrap() = Wall4Grid::from(&grid);
-            app.mode = Mode::Maze;
-        }
-        Map::Dungeon(dungeon) => {
-            *app.dungeon.lock().unwrap() = dungeon;
-            app.mode = Mode::Dungeon;
-        }
-        Map::City(city) => {
-            app.city = city;
-            app.mode = Mode::City;
-        }
-    }
+    Some(map)
 }
 
 /// Generates a classic dungeon: chambers along a room graph, or a random walk that opens
@@ -196,6 +213,14 @@ pub(crate) fn select(app: &mut MyApp, choice: Choice) {
 /// regenerate on every frame.
 pub(crate) fn schedule(app: &mut MyApp, now: f64) {
     app.regenerate_at = Some(now + DEBOUNCE);
+}
+
+/// Regenerates now when a regeneration is waiting for its debounce, so whatever reads the
+/// map next sees the current settings.
+pub(crate) fn flush(app: &mut MyApp) {
+    if app.regenerate_at.is_some() {
+        regenerate(app);
+    }
 }
 
 /// Regenerates when a scheduled regeneration is due.

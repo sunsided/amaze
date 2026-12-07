@@ -36,10 +36,10 @@ those rows.
 | Wilson | `wilson` | Maze | A uniform spanning tree from loop-erased random walks. |
 | Aldous-Broder | `aldous-broder` | Maze | A uniform spanning tree from one random walk. |
 | Reverse Aldous-Broder | `reverse-aldous-broder` | Maze | A uniform spanning tree that finishes faster than Aldous-Broder. |
-| Fast-forward Aldous-Broder | `fast-forward-aldous-broder` | Maze | Aldous-Broder that jumps straight to the next new cell once its walk dawdles. |
+| Fast-forward Aldous-Broder | `fast-forward-aldous-broder` | Maze | Aldous-Broder that jumps straight to the next new cell once its walk dawdles; at most 64 × 64. |
 | Houston | `houston` | Maze | Aldous-Broder until a third is visited, then Wilson. |
 | Kruskal | `kruskal` | Maze | Joins random walls between separate regions; many short dead ends. |
-| Prim | `prim` | Maze | Grows from one cell through random frontier cells; radial texture. |
+| Prim | `prim` | Maze | Grows from one cell through random frontier cells; radial texture; at most 128 × 128 with a direction bias. |
 | True Prim | `true-prim` | Maze | Prim over random edge weights; even more short dead ends. |
 | Hunt and kill | `hunt-and-kill` | Maze | Random walks that restart beside the carved area; long passages. |
 | Recursive division | `recursive-division` | Maze | Splits open space with walls that each have one door; long straight walls. |
@@ -50,7 +50,7 @@ those rows.
 | Fractal maze | `fractal-maze` | Maze | Every cell of a small maze holds another, levels deep, up to the map size. |
 | Maze around rooms | `room-maze` | Maze | Open rooms first, a backtracker maze around them, doors joining both. |
 | Unicursal labyrinth | `unicursal-labyrinth` | Maze | A maze of half the size doubled so one path runs along both sides of every passage. |
-| Block synthesis | `block-synthesis` | Maze | Tiled WFC with the 16 road pieces, solved in overlapping blocks; roads need not connect. |
+| Block synthesis | `block-synthesis` | Maze | Tiled WFC with the 16 road pieces, solved in overlapping blocks; roads need not connect; at most 64 × 64. |
 | Sketch path | `sketch-path` | Maze | A chiseled path from start to goal through the blocks of a fixed 8 × 7 winding sketch, scaled to the largest size that fits. |
 | BSP dungeon | `bsp-dungeon` | Dungeon or cave | Splits the map into leaves, puts a room in each and joins siblings. |
 | Rooms and mazes | `rooms-and-mazes` | Dungeon or cave | Rooms first, a maze in the gaps, doors between them, dead ends removed. |
@@ -58,32 +58,32 @@ those rows.
 | Cathedral | `cathedral` | Dungeon or cave | Nested splits into halls and side rooms, like early action RPG churches. |
 | Cellular caves | `caves` | Dungeon or cave | Random noise smoothed by the 4-5 rule into connected caverns. |
 | Infinite maze | `infinite-maze` | Dungeon or cave | An endless maze whose chunks are generated independently and always fit. |
-| Land-use growth | `land-use` | City | A village grows into a zoned town: road agents branch streets, developers pick lots. |
-| Ant caves | `ant-caves` | Dungeon or cave | Ruins dug by Langton's ants: blobs of pillars and rubble. |
-| Reaction-diffusion | `reaction-diffusion` | Dungeon or cave | Gray-Scott stripes as walls: an organic, fingerprint-like labyrinth. |
+| Land-use growth | `land-use` | City | A village grows into a zoned town: road agents branch streets, developers pick lots; at most 200 × 200. |
+| Ant caves | `ant-caves` | Dungeon or cave | Ruins dug by Langton's ants: blobs of pillars and rubble; at most 128 × 128. |
+| Reaction-diffusion | `reaction-diffusion` | Dungeon or cave | Gray-Scott stripes as walls: an organic, fingerprint-like labyrinth; at most 80 × 80. |
 | Noise caves | `noise-caves` | Dungeon or cave | Coherent noise cut at a threshold, then joined into one cave. |
 | Drunkard's walk | `drunkards-walk` | Dungeon or cave | Random walkers dig until enough of the map is floor. |
-| Diffusion-limited aggregation | `dla` | Dungeon or cave | Walkers stick to a growing cave, which branches like coral. |
+| Diffusion-limited aggregation | `dla` | Dungeon or cave | Walkers stick to a growing cave, which branches like coral; at most 128 × 128. |
 | Voronoi hive | `voronoi-hive` | Dungeon or cave | Voronoi cells become rooms, with doors along a spanning tree and some loops. |
 | Tunnelers | `tunnelers` | Dungeon or cave | Agents dig corridors, turn, branch and drop rooms as they go. |
-| Space colonization | `space-colonization` | Dungeon or cave | Branches grow towards scattered attractors, like roots or rivers. |
+| Space colonization | `space-colonization` | Dungeon or cave | Branches grow towards scattered attractors, like roots or rivers; at most 96 × 96. |
 | TinyKeep | `tinykeep` | Dungeon or cave | Rooms scattered in a disc and pushed apart, the large ones joined along a Delaunay tree; sized by its rooms. |
 | Grid dungeon | `grid-dungeon` | Dungeon or cave | One room or junction per macro cell, joined where a Wilson maze over the cells has passages. |
 | Cyclic dungeon | `cyclic-dungeon` | Dungeon or cave | Rooms on cycles grown by rewrite rules, with locked shortcuts and the goal behind a lock. |
 | Template level | `template-level` | Dungeon or cave | A path of 10 × 8 template rooms from top to bottom row, Spelunky style. |
-| Automaton maze | `automaton-maze` | Dungeon or cave | Life-like rules grow maze walls from random noise; on maps up to 128 × 128 the fewest walls that join every region are removed. |
-| Overlapping WFC | `overlapping-wfc` | Dungeon or cave | Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 64 × 64. |
-| Rewrite rules | `rewrite-rules` | Dungeon or cave | MarkovJunior-style pattern rules rewrite rock into a maze or a blob until none applies; at most 100 × 100. |
-| Chiseled path | `chiseled-path` | Dungeon or cave | Closes random cells while the corners stay joined, leaving one path that never touches itself; at most 128 × 128. |
+| Automaton maze | `automaton-maze` | Dungeon or cave | Life-like rules grow maze walls from random noise, then the fewest walls that join every region are removed. |
+| Overlapping WFC | `overlapping-wfc` | Dungeon or cave | Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 128 × 128. |
+| Rewrite rules | `rewrite-rules` | Dungeon or cave | MarkovJunior-style pattern rules rewrite rock into a maze or a blob until none applies; at most 64 × 64. |
+| Chiseled path | `chiseled-path` | Dungeon or cave | Closes random cells while the corners stay joined, leaving one path that never touches itself; at most 64 × 64. |
 | Block city | `block-city` | City | Splits the map into blocks along roads, widest first, into a grid city. |
 | Light cycles | `light-cycles` | City | Riders leave trails that never run side by side; a circuit-like network. |
 | Road growth | `road-growth` | City | Highways and streets grow segment by segment and snap to crossings. |
 | Tensor streets | `tensor-streets` | City | Streets follow a field blended from grids and radial patterns. |
 | Medieval town | `medieval-town` | City | Voronoi wards inside a wall with gates, farmland outside. |
-| Evolved WFC | `evolved-wfc` | Dungeon or cave | Overlapping WFC from a 6 × 6 sample evolved to hit a floor share in one region. |
-| Repaired caves | `repaired-caves` | Dungeon or cave | Cellular-automaton caves joined by evolved repair: tunnel or fill, whichever edits fewer tiles. |
+| Evolved WFC | `evolved-wfc` | Dungeon or cave | Overlapping WFC from a 6 × 6 sample evolved to hit a floor share in one region; at most 40 × 40. |
+| Repaired caves | `repaired-caves` | Dungeon or cave | Cellular-automaton caves joined by evolved repair: tunnel or fill, whichever edits fewer tiles; at most 64 × 64. |
 | Mission elites | `mission-elites` | Dungeon or cave | Lock-and-key dungeons from a MAP-Elites archive, picked by locks and linearity. |
-| Elite lanes | `elite-lanes` | City | Road networks from a MAP-Elites archive, picked by how many roads can close without cutting anyone off. |
+| Elite lanes | `elite-lanes` | City | Road networks from a MAP-Elites archive, picked by how many roads can close without cutting anyone off; at most 72 × 72. |
 | Circuit board | `circuit-board` | City | Chips with pads joined by routed traces, like a printed circuit board. |
 | Routed rooms | `routed-rooms` | Dungeon or cave | Rooms whose corridors are routed all at once, so they bend rarely and keep apart. |
 | RRT caves | `rrt-caves` | Dungeon or cave | A rapidly-exploring random tree from the middle, carved as tunnels that widen towards the trunk. |
@@ -329,7 +329,7 @@ City generators build a `city::CityGrid` of square tiles (`CityTile`: empty grou
 
 ## Constraint-based generation
 
-None of these needs a cargo feature. The registry runs each on a fixed preset: `block-synthesis` solves the road tileset `wfc::samples::roads` (single-run `Wfc` is library only: it keeps a snapshot of every domain per choice, so its time grows faster than quadratically with the map), `overlapping-wfc` the dungeon and cave samples, `rewrite-rules` the programs in `rewrite::examples`, `chiseled-path` a path between opposite corners and `sketch-path` the sketch `chisel::WINDING`. The evolved WFC entry also wraps `OverlappingModel` (see [Evolutionary search](#evolutionary-search)).
+None of these needs a cargo feature. The registry runs each on a fixed preset: `block-synthesis` solves the road tileset `wfc::samples::roads` (single-run `Wfc` is library only), `overlapping-wfc` the dungeon and cave samples, `rewrite-rules` the programs in `rewrite::examples`, `chiseled-path` a path between opposite corners and `sketch-path` the sketch `chisel::WINDING`. The evolved WFC entry also wraps `OverlappingModel` (see [Evolutionary search](#evolutionary-search)).
 
 ### Wave Function Collapse
 
@@ -337,7 +337,7 @@ None of these needs a cargo feature. The registry runs each on a fixed preset: `
 
 ### Overlapping Wave Function Collapse
 
-`wfc::OverlappingModel` (square) learns every N × N window of an ASCII sample (periodic, with up to eight rotations and reflections) as a pattern weighted by its count; two patterns may neighbour when they agree on their overlap. Generation collapses pattern positions by lowest entropy and propagates bans with support counts (AC-4), restarting with the next seed on a contradiction. Every N × N window of the output is a learned pattern. `wfc::samples` ships dungeon, cave and city samples.
+`wfc::OverlappingModel` (square) learns every N × N window of an ASCII sample (periodic, with up to eight rotations and reflections) as a pattern weighted by its count; two patterns may neighbour when they agree on their overlap. Generation collapses pattern positions by lowest entropy and propagates bans with support counts (AC-4). A contradiction undoes the latest choice and bans its pattern there; failures that keep coming back undo twice as many choices each time, and a run that spends its backtrack budget restarts with the next seed. Every N × N window of the output is a learned pattern. `wfc::samples` ships dungeon, cave and city samples.
 
 ### Block-wise model synthesis
 

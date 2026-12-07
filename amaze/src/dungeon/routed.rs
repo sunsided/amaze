@@ -184,7 +184,7 @@ impl RoutedRooms {
             }
 
             let (w, h) = (rng.random_range(6..=12), rng.random_range(6..=10));
-            if width < w + 10 || height < h + 10 {
+            if width <= w + 10 || height <= h + 10 {
                 continue;
             }
 

@@ -552,6 +552,8 @@ pub(crate) fn map_state(app: &mut MyApp) -> MapState<'_> {
 
 /// Records the steps of the current map and starts replaying them from a blank map.
 pub(crate) fn start(app: &mut MyApp) {
+    // The steps follow the settings and the finished map the canvas: both must agree.
+    crate::flush(app);
     let (steps, finished) = record(app);
     let mut timeline = Timeline::new(steps, finished);
     timeline.seek(&mut map_state(app), 0);
@@ -569,7 +571,7 @@ fn record(app: &MyApp) -> (Steps, Finished) {
             from_registry(&map, &trace)
         }
         #[cfg(feature = "generators-hex")]
-        Choice::Maze(algorithm) if algorithm.is_hex() => {
+        Choice::HexMaze(algorithm) => {
             let steps = crate::generate_hex_steps(algorithm, settings.seed, width, height);
             let maze = app.hex_maze.lock().unwrap().clone();
             let maze = maze.unwrap_or_else(|| Wall6Grid::new(width, height));
@@ -682,5 +684,24 @@ mod tests {
         timeline.seek(&mut MapState::Square(&mut maze), len / 2);
         assert_eq!(maze, halfway);
         assert_ne!(halfway, done);
+    }
+
+    /// Animating while a size change waits for its debounce replays the new map instead of
+    /// mixing the new settings' steps with the old map.
+    #[test]
+    fn starting_with_a_pending_change_replays_the_new_map() {
+        let mut app = MyApp {
+            choice: Choice::Maze(crate::state::AlgorithmChoice::Eller),
+            ..MyApp::default()
+        };
+        app.settings.width = 5;
+        crate::regenerate(&mut app);
+        app.settings.width = 6;
+        crate::schedule(&mut app, 0.0);
+
+        start(&mut app);
+
+        assert_eq!(app.regenerate_at, None);
+        assert_eq!(app.maze.lock().unwrap().width(), 6);
     }
 }

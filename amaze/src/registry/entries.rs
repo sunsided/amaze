@@ -75,8 +75,9 @@ pub(super) static ALL: &[Generator] = &[
     maze(
         "fast-forward-aldous-broder",
         "Fast-forward Aldous-Broder",
-        "Aldous-Broder that jumps straight to the next new cell once its walk dawdles.",
+        "Aldous-Broder that jumps straight to the next new cell once its walk dawdles; at most 64 × 64.",
         |s, t| {
+            let s = &capped(s, 64);
             braided(
                 s,
                 FastForwardAldousBroder::new(s.seed).generate_with(square(s), t),
@@ -105,12 +106,19 @@ pub(super) static ALL: &[Generator] = &[
     weighted_maze(
         "prim",
         "Prim",
-        "Grows from one cell through random frontier cells; radial texture.",
+        "Grows from one cell through random frontier cells; radial texture; at most 128 × 128 with a direction bias.",
         |s, t| {
+            // A bias makes every pick scan the frontier, quadratic in the cells.
+            let weights = bias(s);
+            let s = &if weights.is_uniform() {
+                s.clone()
+            } else {
+                capped(s, 128)
+            };
             braided(
                 s,
                 Prim::new(s.seed)
-                    .with_slot_weights(bias(s))
+                    .with_slot_weights(weights)
                     .generate_with(square(s), t),
             )
         },
@@ -259,8 +267,9 @@ pub(super) static ALL: &[Generator] = &[
         ..maze(
             "block-synthesis",
             "Block synthesis",
-            "Tiled WFC with the 16 road pieces, solved in overlapping blocks; roads need not connect.",
+            "Tiled WFC with the 16 road pieces, solved in overlapping blocks; roads need not connect; at most 64 × 64.",
             |s, _| {
+                let s = &capped(s, 64);
                 let tiles = BlockSynthesis::new(&roads(), s.seed)
                     .with_block(uint(s, 0))
                     .solve(s.width, s.height);
@@ -406,11 +415,12 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "land-use",
         name: "Land-use growth",
-        description: "A village grows into a zoned town: road agents branch streets, developers pick lots.",
+        description: "A village grows into a zoned town: road agents branch streets, developers pick lots; at most 200 × 200.",
         category: Category::City,
         default_size: (80, 60),
         params: &[int("ticks", "Ticks", 0, 200, 60)],
         build: |s, _| {
+            let s = &capped(s, 200);
             Map::City(
                 LandUseGrowth::new(s.seed)
                     .with_ticks(uint(s, 0))
@@ -422,7 +432,7 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "ant-caves",
         name: "Ant caves",
-        description: "Ruins dug by Langton's ants: blobs of pillars and rubble.",
+        description: "Ruins dug by Langton's ants: blobs of pillars and rubble; at most 128 × 128.",
         category: Category::Dungeon,
         default_size: (80, 50),
         params: &[
@@ -431,9 +441,10 @@ pub(super) static ALL: &[Generator] = &[
             int("steps", "Steps per ant", 1_000, 40_000, 15_000),
         ],
         build: |s, _| {
+            let s = &capped(s, 128);
             Map::Dungeon(
                 AntCaves::new(s.seed)
-                    .with_rule(ANT_RULES[uint(s, 0)])
+                    .with_rule(ANT_RULES[pick(s, 0)])
                     .with_ants(uint(s, 1))
                     .with_steps(uint(s, 2))
                     .generate(s.width, s.height),
@@ -443,7 +454,7 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "reaction-diffusion",
         name: "Reaction-diffusion",
-        description: "Gray-Scott stripes as walls: an organic, fingerprint-like labyrinth.",
+        description: "Gray-Scott stripes as walls: an organic, fingerprint-like labyrinth; at most 80 × 80.",
         category: Category::Dungeon,
         default_size: (80, 50),
         params: &[
@@ -452,6 +463,7 @@ pub(super) static ALL: &[Generator] = &[
             float("kill", "Kill rate", 0.05, 0.07, 0.057),
         ],
         build: |s, _| {
+            let s = &capped(s, 80);
             Map::Dungeon(
                 ReactionDiffusion::new(s.seed)
                     .with_steps(uint(s, 0))
@@ -507,7 +519,7 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "dla",
         name: "Diffusion-limited aggregation",
-        description: "Walkers stick to a growing cave, which branches like coral.",
+        description: "Walkers stick to a growing cave, which branches like coral; at most 128 × 128.",
         category: Category::Dungeon,
         default_size: (80, 50),
         params: &[
@@ -520,6 +532,7 @@ pub(super) static ALL: &[Generator] = &[
             float("floor", "Floor share", 0.05, 0.6, 0.25),
         ],
         build: |s, t| {
+            let s = &capped(s, 128);
             let aggregation = [
                 Aggregation::WalkInwards,
                 Aggregation::WalkOutwards,
@@ -573,7 +586,7 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "space-colonization",
         name: "Space colonization",
-        description: "Branches grow towards scattered attractors, like roots or rivers.",
+        description: "Branches grow towards scattered attractors, like roots or rivers; at most 96 × 96.",
         category: Category::Dungeon,
         default_size: (80, 50),
         params: &[
@@ -581,6 +594,7 @@ pub(super) static ALL: &[Generator] = &[
             int("trunk", "Trunk width", 1, 5, 2),
         ],
         build: |s, t| {
+            let s = &capped(s, 96);
             Map::Dungeon(
                 SpaceColonization::new(s.seed)
                     .with_count(uint(s, 0))
@@ -675,7 +689,7 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "automaton-maze",
         name: "Automaton maze",
-        description: "Life-like rules grow maze walls from random noise; on maps up to 128 × 128 the fewest walls that join every region are removed.",
+        description: "Life-like rules grow maze walls from random noise, then the fewest walls that join every region are removed.",
         category: Category::Dungeon,
         default_size: (60, 40),
         params: &[
@@ -688,7 +702,7 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "overlapping-wfc",
         name: "Overlapping WFC",
-        description: "Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 64 × 64.",
+        description: "Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 128 × 128.",
         category: Category::Dungeon,
         default_size: (40, 24),
         params: &[
@@ -696,7 +710,8 @@ pub(super) static ALL: &[Generator] = &[
             int("pattern", "Pattern size", 2, 4, 3),
         ],
         build: |s, _| {
-            let (width, height) = capped(s, 64);
+            let s = &capped(s, 128);
+            let (width, height) = (s.width, s.height);
             let sample = [samples::DUNGEON, samples::CAVE][pick(s, 0)];
             let rows = OverlappingModel::learn(sample, uint(s, 1))
                 .expect("the samples are larger than any pattern")
@@ -708,7 +723,7 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "rewrite-rules",
         name: "Rewrite rules",
-        description: "MarkovJunior-style pattern rules rewrite rock into a maze or a blob until none applies; at most 100 × 100.",
+        description: "MarkovJunior-style pattern rules rewrite rock into a maze or a blob until none applies; at most 64 × 64.",
         category: Category::Dungeon,
         default_size: (31, 21),
         params: &[choice(
@@ -723,7 +738,8 @@ pub(super) static ALL: &[Generator] = &[
                 examples::MAZE_GROWTH,
                 examples::GROWTH,
             ][pick(s, 0)];
-            let (width, height) = capped(s, 100);
+            let s = &capped(s, 64);
+            let (width, height) = (s.width, s.height);
             let rows = Program::parse(program)
                 .expect("the example programs parse")
                 .run(width, height, s.seed);
@@ -733,12 +749,13 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "chiseled-path",
         name: "Chiseled path",
-        description: "Closes random cells while the corners stay joined, leaving one path that never touches itself; at most 128 × 128.",
+        description: "Closes random cells while the corners stay joined, leaving one path that never touches itself; at most 64 × 64.",
         category: Category::Dungeon,
         default_size: (32, 20),
         params: &[],
         build: |s, _| {
-            let (width, height) = capped(s, 128);
+            let s = &capped(s, 64);
+            let (width, height) = (s.width, s.height);
             let topology = SquareTopology::new(width, height);
             let goal = (width * height).saturating_sub(1);
             let open = ChiseledPath::new(&topology, 0, goal, s.seed)
@@ -849,27 +866,27 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "evolved-wfc",
         name: "Evolved WFC",
-        description: "Overlapping WFC from a 6 × 6 sample evolved to hit a floor share in one region.",
+        description: "Overlapping WFC from a 6 × 6 sample evolved to hit a floor share in one region; at most 40 × 40.",
         category: Category::Dungeon,
         default_size: (40, 24),
         params: &[
             float("open", "Floor share", 0.3, 0.8, 0.55),
             int("evaluations", "Evaluations", 1, 600, 150),
         ],
-        build: |s, _| Map::Dungeon(evolved_wfc(s)),
+        build: |s, _| Map::Dungeon(evolved_wfc(&capped(s, 40))),
     },
     #[cfg(feature = "evolve")]
     Generator {
         id: "repaired-caves",
         name: "Repaired caves",
-        description: "Cellular-automaton caves joined by evolved repair: tunnel or fill, whichever edits fewer tiles.",
+        description: "Cellular-automaton caves joined by evolved repair: tunnel or fill, whichever edits fewer tiles; at most 64 × 64.",
         category: Category::Dungeon,
         default_size: (64, 40),
         params: &[
             float("density", "Rock density", 0.35, 0.6, 0.47),
             int("evaluations", "Evaluations", 0, 10_000, 1_500),
         ],
-        build: |s, _| Map::Dungeon(repaired_caves(s)),
+        build: |s, _| Map::Dungeon(repaired_caves(&capped(s, 64))),
     },
     #[cfg(feature = "evolve")]
     Generator {
@@ -908,14 +925,14 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "elite-lanes",
         name: "Elite lanes",
-        description: "Road networks from a MAP-Elites archive, picked by how many roads can close without cutting anyone off.",
+        description: "Road networks from a MAP-Elites archive, picked by how many roads can close without cutting anyone off; at most 72 × 72.",
         category: Category::City,
         default_size: (72, 48),
         params: &[
             float("redundancy", "Redundancy", 0.0, 1.0, 0.5),
             int("evaluations", "Evaluations", 50, 5_000, 1_000),
         ],
-        build: |s, _| Map::City(elite_lanes(s)),
+        build: |s, _| Map::City(elite_lanes(&capped(s, 72))),
     },
     #[cfg(feature = "circuit")]
     Generator {
@@ -1090,12 +1107,17 @@ const fn choice(
     }
 }
 
-/// Returns the settings' size cut to at most `side` on each axis.
+/// Returns the settings with their size cut to at most `side` on each axis, so a map, a
+/// link or the CLI cannot ask a slow generator for minutes of work.
 ///
 /// shortcut: generators whose time grows faster than linearly with the cells draw at most
 /// this size and return a smaller map; lift the cap once they scale.
-fn capped(settings: &Settings, side: usize) -> (usize, usize) {
-    (settings.width.min(side), settings.height.min(side))
+fn capped(settings: &Settings, side: usize) -> Settings {
+    Settings {
+        width: settings.width.min(side),
+        height: settings.height.min(side),
+        ..settings.clone()
+    }
 }
 
 /// Columns and rows of blocks in [`WINDING`].
@@ -1214,8 +1236,8 @@ fn road_maze(topology: SquareTopology, tiles: &[usize]) -> PassageGrid<SquareTop
     grid
 }
 
-/// Runs the maze rule chosen by the first parameter on random walls and, on maps up to
-/// [`MAX_JOINED_CELLS`], joins the open regions; dead cells become floor.
+/// Runs the maze rule chosen by the first parameter on random walls and joins the open
+/// regions; dead cells become floor.
 fn automaton_maze(settings: &Settings) -> DungeonGrid {
     let rule = [Rule::MAZE, Rule::MAZECTRIC][pick(settings, 0)];
     let mut walls = CellularAutomaton::random(
@@ -1225,19 +1247,12 @@ fn automaton_maze(settings: &Settings) -> DungeonGrid {
         real(settings, 1),
     );
     walls.run(uint(settings, 2));
-    // shortcut: joining relabels the map once per join, quadratic in the cells; larger maps
-    // stay unjoined until `connect_open_regions` joins all regions in one pass.
-    if settings.width * settings.height <= MAX_JOINED_CELLS {
-        walls.connect_open_regions();
-    }
+    walls.connect_open_regions();
 
     floor_map(settings.width, settings.height, |cell| {
         !walls.is_alive(cell)
     })
 }
-
-/// The largest map, in cells, whose automaton maze is joined into one region: 128 × 128.
-const MAX_JOINED_CELLS: usize = 128 * 128;
 
 /// Returns a dungeon whose floor is every cell, numbered row by row, where `floor` holds,
 /// with walls around it.

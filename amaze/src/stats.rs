@@ -4,8 +4,9 @@ mod texture;
 pub use range::ExpressiveRange;
 pub use texture::Texture;
 
-use crate::grid_coord_2d::{GridCoord2D, LinearizeCoords2D};
+use crate::grid_coord_2d::GridCoord2D;
 use crate::hex_coord::HexCoord;
+use crate::wall_cell::WallCell;
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;
 
@@ -21,38 +22,21 @@ pub struct MazeStats {
 
 impl MazeStats {
     pub fn from_grid(grid: &Wall4Grid) -> Self {
-        let mut dead_ends = 0usize;
-        let mut corridors = 0usize;
-        let mut junctions = 0usize;
-
-        for cell in grid.coords() {
-            let degree = grid.open_neighbors(cell).count();
-            match degree {
-                0 | 1 => dead_ends += 1,
-                2 => corridors += 1,
-                _ => junctions += 1,
-            }
-        }
-
-        let avg = average_shortest_path_length(grid);
-        let longest_path = maze_diameter(grid);
-
-        Self {
-            dead_ends,
-            corridors,
-            junctions,
-            longest_path,
-            average_path_length: avg,
-        }
+        Self::of::<GridCoord2D>(grid)
     }
 
     pub fn from_grid_hex(grid: &Wall6Grid) -> Self {
+        Self::of::<HexCoord>(grid)
+    }
+
+    /// Counts the cells of `grid` by their open sides and measures its paths.
+    fn of<C: WallCell>(grid: &C::Grid) -> Self {
         let mut dead_ends = 0usize;
         let mut corridors = 0usize;
         let mut junctions = 0usize;
 
-        for cell in grid.coords() {
-            let degree = grid.open_neighbors(cell).count();
+        for cell in C::cells(grid) {
+            let degree = C::open_neighbors(grid, cell).count();
             match degree {
                 0 | 1 => dead_ends += 1,
                 2 => corridors += 1,
@@ -60,35 +44,35 @@ impl MazeStats {
             }
         }
 
-        let avg = average_shortest_path_length_hex(grid);
-        let longest_path = maze_diameter_hex(grid);
-
         Self {
             dead_ends,
             corridors,
             junctions,
-            longest_path,
-            average_path_length: avg,
+            longest_path: maze_diameter::<C>(grid),
+            average_path_length: average_shortest_path_length::<C>(grid),
         }
     }
 }
 
-fn maze_diameter(grid: &Wall4Grid) -> usize {
-    if grid.width() == 0 || grid.height() == 0 {
+/// The longest passage distance found by two sweeps from the origin cell.
+fn maze_diameter<C: WallCell>(grid: &C::Grid) -> usize {
+    let (width, height) = C::size(grid);
+    if width == 0 || height == 0 {
         return 0;
     }
 
-    let start = GridCoord2D::default();
-    let first = farthest_from(grid, start).0;
-    farthest_from(grid, first).1
+    let first = farthest_from::<C>(grid, C::origin()).0;
+    farthest_from::<C>(grid, first).1
 }
 
-fn farthest_from(grid: &Wall4Grid, start: GridCoord2D) -> (GridCoord2D, usize) {
-    let dist = grid.bfs_distances(start);
+/// The cell farthest from `start` along the passages, with its distance.
+fn farthest_from<C: WallCell>(grid: &C::Grid, start: C) -> (C, usize) {
+    let (width, height) = C::size(grid);
+    let dist = C::distances(grid, start);
     let mut farthest = (start, 0usize);
 
-    for cell in grid.coords() {
-        if let Some(d) = dist[grid.linearize_coords(cell)] {
+    for cell in C::cells(grid) {
+        if let Some(d) = dist[cell.index(width, height)] {
             if d > farthest.1 {
                 farthest = (cell, d);
             }
@@ -98,72 +82,21 @@ fn farthest_from(grid: &Wall4Grid, start: GridCoord2D) -> (GridCoord2D, usize) {
     farthest
 }
 
-fn average_shortest_path_length(grid: &Wall4Grid) -> f64 {
-    if grid.width() == 0 || grid.height() == 0 {
+/// The mean passage distance over every pair of connected cells.
+fn average_shortest_path_length<C: WallCell>(grid: &C::Grid) -> f64 {
+    let (width, height) = C::size(grid);
+    if width == 0 || height == 0 {
         return 0.0;
     }
 
-    let cells: Vec<_> = grid.coords().collect();
+    let cells: Vec<C> = C::cells(grid).collect();
     let mut sum = 0usize;
     let mut count = 0usize;
 
     for (i, start) in cells.iter().copied().enumerate() {
-        let dist = grid.bfs_distances(start);
+        let dist = C::distances(grid, start);
         for end in cells.iter().copied().skip(i + 1) {
-            if let Some(d) = dist[grid.linearize_coords(end)] {
-                sum += d;
-                count += 1;
-            }
-        }
-    }
-
-    if count == 0 {
-        0.0
-    } else {
-        sum as f64 / count as f64
-    }
-}
-
-fn maze_diameter_hex(grid: &Wall6Grid) -> usize {
-    if grid.width() == 0 || grid.height() == 0 {
-        return 0;
-    }
-
-    let start = HexCoord::new(0, 0);
-    let first = farthest_from_hex(grid, start).0;
-    farthest_from_hex(grid, first).1
-}
-
-fn farthest_from_hex(grid: &Wall6Grid, start: HexCoord) -> (HexCoord, usize) {
-    let dist = grid.bfs_distances(start);
-    let mut farthest = (start, 0usize);
-
-    for cell in grid.coords() {
-        let idx = (cell.r as usize) * grid.width() + cell.q as usize;
-        if let Some(d) = dist[idx] {
-            if d > farthest.1 {
-                farthest = (cell, d);
-            }
-        }
-    }
-
-    farthest
-}
-
-fn average_shortest_path_length_hex(grid: &Wall6Grid) -> f64 {
-    if grid.width() == 0 || grid.height() == 0 {
-        return 0.0;
-    }
-
-    let cells: Vec<_> = grid.coords().collect();
-    let mut sum = 0usize;
-    let mut count = 0usize;
-
-    for (i, start) in cells.iter().copied().enumerate() {
-        let dist = grid.bfs_distances(start);
-        for end in cells.iter().copied().skip(i + 1) {
-            let idx = (end.r as usize) * grid.width() + end.q as usize;
-            if let Some(d) = dist[idx] {
+            if let Some(d) = dist[end.index(width, height)] {
                 sum += d;
                 count += 1;
             }

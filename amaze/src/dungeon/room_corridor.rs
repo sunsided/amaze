@@ -64,10 +64,10 @@ impl RoomCorridorGenerator {
         Self::with_seed(rand::random())
     }
 
-    /// Create a generator with a specific seed. A seed of `0` is replaced by a
-    /// random seed (matching [`DungeonWalkGenerator`](crate::dungeon::DungeonWalkGenerator)).
+    /// Create a generator with a specific seed; the same seed, including `0`, gives the
+    /// same dungeon.
     pub fn new_from_seed(seed: u64) -> Self {
-        Self::with_seed(if seed == 0 { rand::random() } else { seed })
+        Self::with_seed(seed)
     }
 
     fn with_seed(rng_seed: u64) -> Self {
@@ -557,6 +557,13 @@ mod tests {
         let f2: std::collections::HashSet<_> = g2.floor_iter().collect();
         assert_eq!(f1, f2);
         assert_eq!(g1.exit(), g2.exit());
+    }
+
+    #[test]
+    fn seed_zero_is_a_seed_like_any_other() {
+        let g1 = RoomCorridorGenerator::new_from_seed(0).generate(60, 60);
+        let g2 = RoomCorridorGenerator::new_from_seed(0).generate(60, 60);
+        assert_eq!(g1, g2);
     }
 
     #[test]

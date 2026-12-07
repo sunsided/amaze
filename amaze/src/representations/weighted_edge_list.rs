@@ -1,33 +1,44 @@
-use crate::grid_coord_2d::GridCoord2D;
-use crate::wall4_grid::Wall4Grid;
+//! Weighted passage lists of the square and hex wall grids.
 
+use crate::grid_coord_2d::GridCoord2D;
+use crate::wall_cell::WallCell;
+
+/// An open passage between two neighbouring cells with its cost, `from` sorting before
+/// `to`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct WeightedEdge {
-    pub from: GridCoord2D,
-    pub to: GridCoord2D,
+pub struct WeightedEdgeOf<C> {
+    pub from: C,
+    pub to: C,
     pub weight: f32,
 }
 
+/// Every open passage of a wall grid with its cost, each listed once.
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct WeightedEdgeList {
+pub struct WeightedEdgeListOf<C> {
     pub width: usize,
     pub height: usize,
-    pub edges: Vec<WeightedEdge>,
+    pub edges: Vec<WeightedEdgeOf<C>>,
 }
 
-impl WeightedEdgeList {
-    pub fn from_wall_grid_with<F>(value: &Wall4Grid, mut weight_fn: F) -> Self
+/// A weighted passage of a [`Wall4Grid`](crate::wall4_grid::Wall4Grid).
+pub type WeightedEdge = WeightedEdgeOf<GridCoord2D>;
+
+/// Every weighted passage of a [`Wall4Grid`](crate::wall4_grid::Wall4Grid).
+pub type WeightedEdgeList = WeightedEdgeListOf<GridCoord2D>;
+
+impl<C: WallCell> WeightedEdgeListOf<C> {
+    pub fn from_wall_grid_with<F>(value: &C::Grid, mut weight_fn: F) -> Self
     where
-        F: FnMut(GridCoord2D, GridCoord2D) -> f32,
+        F: FnMut(C, C) -> f32,
     {
         let mut edges = Vec::new();
 
-        for from in value.coords() {
-            for to in value.open_neighbors(from) {
+        for from in C::cells(value) {
+            for to in C::open_neighbors(value, from) {
                 if from < to {
-                    edges.push(WeightedEdge {
+                    edges.push(WeightedEdgeOf {
                         from,
                         to,
                         weight: weight_fn(from, to),
@@ -36,21 +47,24 @@ impl WeightedEdgeList {
             }
         }
 
+        let (width, height) = C::size(value);
         Self {
-            width: value.width(),
-            height: value.height(),
+            width,
+            height,
             edges,
         }
     }
+}
 
+impl<C> WeightedEdgeListOf<C> {
     #[inline]
-    pub fn iter_edges(&self) -> impl Iterator<Item = &WeightedEdge> {
+    pub fn iter_edges(&self) -> impl Iterator<Item = &WeightedEdgeOf<C>> {
         self.edges.iter()
     }
 }
 
-impl From<&Wall4Grid> for WeightedEdgeList {
-    fn from(value: &Wall4Grid) -> Self {
+impl<C: WallCell> From<&C::Grid> for WeightedEdgeListOf<C> {
+    fn from(value: &C::Grid) -> Self {
         Self::from_wall_grid_with(value, |_, _| 1.0)
     }
 }

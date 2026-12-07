@@ -1,52 +1,12 @@
+//! Per-cell neighbour lists of the hex wall grid.
+
+use super::adjacency_list::AdjacencyListOf;
 use crate::hex_coord::HexCoord;
+#[cfg(all(test, feature = "generator-hex-recursive-backtracker"))]
 use crate::wall6_grid::Wall6Grid;
 
-#[derive(Debug, Clone, Eq, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct HexAdjacencyList {
-    pub width: usize,
-    pub height: usize,
-    pub neighbors: Vec<Vec<HexCoord>>,
-}
-
-impl HexAdjacencyList {
-    pub fn neighbors(&self, coord: HexCoord) -> &[HexCoord] {
-        &self.neighbors[self.linearize_coord(coord)]
-    }
-
-    pub fn get_neighbors(&self, coord: HexCoord) -> Option<&[HexCoord]> {
-        if coord.q < 0
-            || coord.q >= self.width as isize
-            || coord.r < 0
-            || coord.r >= self.height as isize
-        {
-            return None;
-        }
-        Some(self.neighbors(coord))
-    }
-
-    #[inline]
-    fn linearize_coord(&self, coord: HexCoord) -> usize {
-        (coord.r as usize) * self.width + (coord.q as usize)
-    }
-}
-
-impl From<&Wall6Grid> for HexAdjacencyList {
-    fn from(value: &Wall6Grid) -> Self {
-        let mut neighbors = vec![Vec::with_capacity(6); value.width() * value.height()];
-
-        for cell in value.coords() {
-            let idx = (cell.r as usize) * value.width() + (cell.q as usize);
-            neighbors[idx] = value.open_neighbors(cell).collect();
-        }
-
-        Self {
-            width: value.width(),
-            height: value.height(),
-            neighbors,
-        }
-    }
-}
+/// The open neighbours of every cell of a [`Wall6Grid`](crate::wall6_grid::Wall6Grid).
+pub type HexAdjacencyList = AdjacencyListOf<HexCoord>;
 
 #[cfg(all(test, feature = "generator-hex-recursive-backtracker"))]
 mod tests {

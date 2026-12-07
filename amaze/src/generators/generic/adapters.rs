@@ -116,8 +116,8 @@ pub(crate) use hex::{build_hex, run_hex};
 
 /// Defines a grid-specific wrapper around a seeded generic generator.
 ///
-/// The wrapper keeps the historic API of the `*4` and `*6` types: a seed of `0` picks a
-/// random seed, and `generate`/`generate_steps` take a width and height.
+/// The wrapper keeps the historic API of the `*4` and `*6` types: `generate` and
+/// `generate_steps` take a width and height.
 macro_rules! wall_grid_generator {
     (
         $(#[$meta:meta])*
@@ -147,14 +147,10 @@ macro_rules! wall_grid_generator {
                 }
             }
 
-            /// Creates a deterministic generator; a seed of `0` picks a random seed instead.
+            /// Creates a deterministic generator: the same seed, including `0`, gives the same maze.
             #[must_use]
             pub fn new_from_seed(rng_seed: u64) -> Self {
-                if rng_seed == 0 {
-                    Self::new_random()
-                } else {
-                    Self { rng_seed }
-                }
+                Self { rng_seed }
             }
 
             /// Generates a maze of `width` × `height` cells.

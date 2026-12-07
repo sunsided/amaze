@@ -60,3 +60,16 @@ fn bad_sizes_and_clues_are_rejected() {
 fn same_seed_gives_same_puzzle() {
     assert_eq!(NumberPath::generate(4, 3, 2), NumberPath::generate(4, 3, 2));
 }
+
+#[test]
+fn a_budget_cut_keeps_the_puzzle_unique() {
+    // Seed 0 needed about 2,000 search nodes, over the budget, so some proofs are cut short.
+    let puzzle = NumberPath::generate(4, 4, 0).unwrap();
+    let (w, h) = (puzzle.width(), puzzle.height());
+
+    assert_eq!(
+        NumberPath::solve(w, h, puzzle.clues()),
+        Some(puzzle.solution().to_vec())
+    );
+    assert!(puzzle.clue_count() < w * h / 2);
+}

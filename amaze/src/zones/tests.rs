@@ -62,6 +62,12 @@ fn impossible_requests_fail() {
 }
 
 #[test]
+fn sizes_out_of_reach_fail_without_searching() {
+    // 40 000 cells do not split into 7 equal zones; this took half a minute before.
+    assert_eq!(partition(&SquareTopology::new(200, 200), 7, 0.0, 1), None);
+}
+
+#[test]
 fn same_seed_gives_same_zones() {
     let grid = SquareTopology::new(16, 16);
     assert_eq!(partition(&grid, 4, 0.05, 9), partition(&grid, 4, 0.05, 9));

@@ -12,6 +12,7 @@ use evolutionary_planning::operators::discrete::{BitFlip, RandomBits};
 use evolutionary_planning::operators::selection::Tournament;
 use evolutionary_planning::operators::sequence::UniformCrossover;
 use evolutionary_planning::{Limits, SplitMix64};
+use std::collections::HashMap;
 
 /// Cost of a sample whose output could not be generated.
 const CONTRADICTION: f64 = 10.0;
@@ -123,7 +124,13 @@ impl SampleEvolver {
                 repair: NoRepair,
             },
         );
-        let mut cost = |bits: &Vec<bool>| self.cost(&self.decode(bits, seed));
+        // Crossover of equal parents and mutation that flips nothing repeat genomes.
+        let mut costs: HashMap<Vec<bool>, f64> = HashMap::new();
+        let mut cost = |bits: &Vec<bool>| {
+            *costs
+                .entry(bits.clone())
+                .or_insert_with(|| self.cost(&self.decode(bits, seed)))
+        };
         let outcome = ga.run(
             &mut cost,
             &mut Limits::evaluations(self.evaluations.max(1)),
@@ -151,6 +158,7 @@ impl SampleEvolver {
             .and_then(|model| {
                 model
                     .with_attempts(2)
+                    .with_budget(10)
                     .generate(self.width, self.height, seed)
                     .ok()
             })

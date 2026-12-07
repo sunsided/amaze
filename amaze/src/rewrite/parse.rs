@@ -24,9 +24,16 @@ impl Element {
     }
 }
 
+/// The deepest nesting of elements a program may use.
+const MAX_DEPTH: usize = 256;
+
 /// Parses `text` into a program.
 pub(super) fn program(text: &str) -> Result<Program, ParseError> {
-    let mut cursor = Cursor { text, at: 0 };
+    let mut cursor = Cursor {
+        text,
+        at: 0,
+        depth: 0,
+    };
     let root = cursor.element()?.ok_or(ParseError::Syntax(0))?;
     let values: Vec<char> = root
         .attribute("values")
@@ -165,6 +172,8 @@ struct Cursor<'t> {
     text: &'t str,
     /// Byte offset of the next character.
     at: usize,
+    /// How many elements are open around the next character.
+    depth: usize,
 }
 
 impl Cursor<'_> {
@@ -205,11 +214,18 @@ impl Cursor<'_> {
             attributes.push((key, self.quoted()?));
         }
 
+        // Each open element costs a stack frame, so deep nesting is refused, not overflowed.
+        if self.depth == MAX_DEPTH {
+            return Err(ParseError::Syntax(self.at));
+        }
+
+        self.depth += 1;
         let mut children = Vec::new();
         while let Some(child) = self.element()? {
             children.push(child);
         }
 
+        self.depth -= 1;
         self.closing(&name)?;
         Ok(Some(Element {
             name,

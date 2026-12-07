@@ -1,5 +1,7 @@
 #[cfg(feature = "binary-format")]
 mod binary_format;
+#[cfg(any(feature = "binary-format", feature = "json-format"))]
+mod cells;
 #[cfg(feature = "file-io")]
 mod file_io;
 #[cfg(feature = "json-format")]

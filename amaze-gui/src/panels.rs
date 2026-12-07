@@ -5,6 +5,7 @@ use eframe::egui;
 use rand::RngExt;
 
 use crate::icons;
+use crate::link::{MAX_SIZE, MIN_SIZE};
 use crate::map_theme::{MapPalette, MapTheme};
 use crate::state::{Choice, Mode, MyApp};
 use crate::theme::TITLE;
@@ -134,13 +135,13 @@ fn size_and_seed(app: &mut MyApp, ui: &mut egui::Ui) -> bool {
         .show(ui, |ui| {
             ui.label("Width");
             changed |= ui
-                .add(egui::DragValue::new(&mut app.settings.width).range(2..=400))
+                .add(egui::DragValue::new(&mut app.settings.width).range(MIN_SIZE..=MAX_SIZE))
                 .changed();
             ui.end_row();
 
             ui.label("Height");
             changed |= ui
-                .add(egui::DragValue::new(&mut app.settings.height).range(2..=400))
+                .add(egui::DragValue::new(&mut app.settings.height).range(MIN_SIZE..=MAX_SIZE))
                 .changed();
             ui.end_row();
 
@@ -354,8 +355,12 @@ fn actions(app: &mut MyApp, ui: &mut egui::Ui) {
         export_menu(app, ui);
 
         if ui
-            .selectable_label(app.compare.on, format!("{} Compare", icons::COLUMNS))
+            .add_enabled(
+                crate::compare::comparable(app.choice),
+                egui::Button::selectable(app.compare.on, format!("{} Compare", icons::COLUMNS)),
+            )
             .on_hover_text("Show generators side by side with the same seed and size (C)")
+            .on_disabled_hover_text("Hex mazes cannot be compared yet")
             .clicked()
         {
             app.compare.toggle(app.choice);

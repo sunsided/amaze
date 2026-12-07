@@ -7,20 +7,58 @@ use std::collections::VecDeque;
 use std::ops::{Index, IndexMut};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(try_from = "RawWall4Grid")
+)]
 pub struct Wall4Grid {
     width: usize,
     height: usize,
     walls: Vec<Wall4>,
 }
 
+/// A [`Wall4Grid`] as read by serde, before its wall count is checked.
+#[cfg(feature = "serde")]
+#[derive(serde::Deserialize)]
+struct RawWall4Grid {
+    /// The width in cells.
+    width: usize,
+    /// The height in cells.
+    height: usize,
+    /// The walls of each cell, row by row.
+    walls: Vec<Wall4>,
+}
+
+#[cfg(feature = "serde")]
+impl TryFrom<RawWall4Grid> for Wall4Grid {
+    type Error = &'static str;
+
+    fn try_from(raw: RawWall4Grid) -> Result<Self, Self::Error> {
+        Self::from_walls(raw.width, raw.height, raw.walls)
+            .ok_or("the wall count does not match width × height")
+    }
+}
+
 impl Wall4Grid {
     pub fn new(width: usize, height: usize) -> Self {
+        let cells = width.checked_mul(height).expect("the grid size overflows");
         Self {
             width,
             height,
-            walls: vec![Wall4::ALL; width * height],
+            walls: vec![Wall4::ALL; cells],
         }
+    }
+
+    /// Builds a grid from its walls, row by row, or `None` when there are not
+    /// `width × height` of them.
+    #[cfg(any(feature = "serde", feature = "binary-format", feature = "json-format"))]
+    pub(crate) fn from_walls(width: usize, height: usize, walls: Vec<Wall4>) -> Option<Self> {
+        (width.checked_mul(height) == Some(walls.len())).then_some(Self {
+            width,
+            height,
+            walls,
+        })
     }
 
     pub fn get(&self, coords: GridCoord2D) -> Option<&Wall4> {

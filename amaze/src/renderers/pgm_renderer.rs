@@ -5,9 +5,9 @@ use std::ops::Index;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum ImageFormat {
-    /// Portable Pixmap (black white)
+    /// Portable pixmap (colors)
     PPM,
-    /// Portable bitmap (colors)
+    /// Portable bitmap (black and white)
     PBM,
 }
 
@@ -75,45 +75,9 @@ impl ImageRenderer {
 
     /// Renders the maze as a PPM image.
     fn render_ppm(&self, grid: &Wall4Grid) -> String {
-        let image_width = grid.width() * 2 + 1;
-        let image_height = grid.height() * 2 + 1;
+        let pixels = carve(grid, self.wall_color, self.path_color);
+        let mut ppm = format!("P3\n{} {}\n255\n", pixels[0].len(), pixels.len());
 
-        let mut ppm = String::new();
-
-        // PPM Header
-        ppm.push_str(&format!("P3\n{} {}\n255\n", image_width, image_height));
-
-        // Initialize all pixels to walls (black)
-        let mut pixels = vec![vec![self.wall_color; image_width]; image_height];
-
-        // Carve out paths
-        for y in 0..grid.height() {
-            for x in 0..grid.width() {
-                let cell = GridCoord2D::new(x, y);
-                let img_x = x * 2 + 1;
-                let img_y = y * 2 + 1;
-
-                // Set the cell position to path color
-                pixels[img_y][img_x] = self.path_color;
-
-                // Check and carve passages
-                let wall = grid.index(cell);
-                if !wall.contains(Wall4::NORTH) && y > 0 {
-                    pixels[img_y - 1][img_x] = self.path_color;
-                }
-                if !wall.contains(Wall4::SOUTH) && y < grid.height() - 1 {
-                    pixels[img_y + 1][img_x] = self.path_color;
-                }
-                if !wall.contains(Wall4::EAST) && x < grid.width() - 1 {
-                    pixels[img_y][img_x + 1] = self.path_color;
-                }
-                if !wall.contains(Wall4::WEST) && x > 0 {
-                    pixels[img_y][img_x - 1] = self.path_color;
-                }
-            }
-        }
-
-        // Convert pixel data to PPM format
         for row in pixels {
             for (i, pixel) in row.iter().enumerate() {
                 ppm.push_str(&format!("{} {} {} ", pixel.0, pixel.1, pixel.2));
@@ -130,45 +94,9 @@ impl ImageRenderer {
 
     /// Renders the maze as a PBM image.
     fn render_pbm(&self, grid: &Wall4Grid) -> String {
-        let image_width = grid.width() * 2 + 1;
-        let image_height = grid.height() * 2 + 1;
+        let pixels = carve(grid, 1, 0);
+        let mut pbm = format!("P1\n{} {}\n", pixels[0].len(), pixels.len());
 
-        let mut pbm = String::new();
-
-        // PBM Header
-        pbm.push_str(&format!("P1\n{} {}\n", image_width, image_height));
-
-        // Initialize all pixels to walls (1)
-        let mut pixels = vec![vec![1; image_width]; image_height];
-
-        // Carve out paths
-        for y in 0..grid.height() {
-            for x in 0..grid.width() {
-                let cell = GridCoord2D::new(x, y);
-                let img_x = x * 2 + 1;
-                let img_y = y * 2 + 1;
-
-                // Set the cell position to path (0)
-                pixels[img_y][img_x] = 0;
-
-                // Check and carve passages
-                let wall = grid.index(cell);
-                if !wall.contains(Wall4::NORTH) && y > 0 {
-                    pixels[img_y - 1][img_x] = 0;
-                }
-                if !wall.contains(Wall4::SOUTH) && y < grid.height() - 1 {
-                    pixels[img_y + 1][img_x] = 0;
-                }
-                if !wall.contains(Wall4::EAST) && x < grid.width() - 1 {
-                    pixels[img_y][img_x + 1] = 0;
-                }
-                if !wall.contains(Wall4::WEST) && x > 0 {
-                    pixels[img_y][img_x - 1] = 0;
-                }
-            }
-        }
-
-        // Convert pixel data to PBM format
         for row in pixels {
             for pixel in row {
                 pbm.push_str(&format!("{} ", pixel));
@@ -178,4 +106,36 @@ impl ImageRenderer {
 
         pbm
     }
+}
+
+/// Draws `grid` as rows of pixels, two per cell plus a border: `wall` everywhere, with
+/// cells and the passages between them carved out as `path`.
+fn carve<P: Copy>(grid: &Wall4Grid, wall: P, path: P) -> Vec<Vec<P>> {
+    let mut pixels = vec![vec![wall; grid.width() * 2 + 1]; grid.height() * 2 + 1];
+
+    for y in 0..grid.height() {
+        for x in 0..grid.width() {
+            let cell = GridCoord2D::new(x, y);
+            let img_x = x * 2 + 1;
+            let img_y = y * 2 + 1;
+
+            pixels[img_y][img_x] = path;
+
+            let walls = grid.index(cell);
+            if !walls.contains(Wall4::NORTH) && y > 0 {
+                pixels[img_y - 1][img_x] = path;
+            }
+            if !walls.contains(Wall4::SOUTH) && y < grid.height() - 1 {
+                pixels[img_y + 1][img_x] = path;
+            }
+            if !walls.contains(Wall4::EAST) && x < grid.width() - 1 {
+                pixels[img_y][img_x + 1] = path;
+            }
+            if !walls.contains(Wall4::WEST) && x > 0 {
+                pixels[img_y][img_x - 1] = path;
+            }
+        }
+    }
+
+    pixels
 }

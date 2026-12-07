@@ -7,7 +7,7 @@ authors = ["Markus Mayer <widemeadows@gmail.com>"]
 repository = "https://github.com/sunsided/amaze"
 license = "EUPL-1.2 OR MIT OR Apache-2.0"
 readme = "../README.md"
-version = "0.4.1"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.85.0"
 

@@ -27,8 +27,8 @@ pub(crate) enum Mode {
     City,
 }
 
-/// The fixed-function maze algorithms of the classic generator API, for the mazes the
-/// registry does not offer.
+/// The fixed-function square maze algorithms of the classic generator API, for the mazes
+/// the registry does not offer.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub(crate) enum AlgorithmChoice {
     /// Growing tree, mixing newest and random cell selection.
@@ -39,15 +39,6 @@ pub(crate) enum AlgorithmChoice {
     Sidewinder,
     /// Binary tree.
     BinaryTree,
-    /// Recursive backtracker on a hexagonal grid.
-    #[cfg(feature = "generators-hex")]
-    RecursiveBacktracker6,
-    /// Growing tree on a hexagonal grid.
-    #[cfg(feature = "generators-hex")]
-    GrowingTree6,
-    /// Aldous-Broder on a hexagonal grid.
-    #[cfg(feature = "generators-hex")]
-    AldousBroder6,
 }
 
 impl AlgorithmChoice {
@@ -58,12 +49,6 @@ impl AlgorithmChoice {
             Self::Eller => "Eller",
             Self::Sidewinder => "Sidewinder",
             Self::BinaryTree => "Binary tree",
-            #[cfg(feature = "generators-hex")]
-            Self::RecursiveBacktracker6 => "Hex recursive backtracker",
-            #[cfg(feature = "generators-hex")]
-            Self::GrowingTree6 => "Hex growing tree",
-            #[cfg(feature = "generators-hex")]
-            Self::AldousBroder6 => "Hex Aldous-Broder",
         }
     }
 
@@ -82,20 +67,31 @@ impl AlgorithmChoice {
             Self::BinaryTree => {
                 "Opens north or east in every cell: the simplest maze, with two open borders and a diagonal grain."
             }
-            #[cfg(feature = "generators-hex")]
-            Self::RecursiveBacktracker6 | Self::GrowingTree6 | Self::AldousBroder6 => {
-                "The same algorithm on hexagonal cells, with six walls each."
-            }
         }
     }
+}
 
-    /// Returns whether the maze is on a hexagonal grid.
-    #[cfg(feature = "generators-hex")]
-    pub(crate) const fn is_hex(self) -> bool {
-        matches!(
-            self,
-            Self::RecursiveBacktracker6 | Self::GrowingTree6 | Self::AldousBroder6
-        )
+/// The fixed-function hexagonal maze algorithms of the classic generator API.
+#[cfg(feature = "generators-hex")]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub(crate) enum HexAlgorithm {
+    /// Recursive backtracker on a hexagonal grid.
+    RecursiveBacktracker,
+    /// Growing tree on a hexagonal grid.
+    GrowingTree,
+    /// Aldous-Broder on a hexagonal grid.
+    AldousBroder,
+}
+
+#[cfg(feature = "generators-hex")]
+impl HexAlgorithm {
+    /// Returns the name shown in the browser.
+    pub(crate) const fn as_str(self) -> &'static str {
+        match self {
+            Self::RecursiveBacktracker => "Hex recursive backtracker",
+            Self::GrowingTree => "Hex growing tree",
+            Self::AldousBroder => "Hex Aldous-Broder",
+        }
     }
 }
 
@@ -105,8 +101,11 @@ impl AlgorithmChoice {
 pub(crate) enum Choice {
     /// A registered generator, with its parameter schema.
     Registry(&'static Generator),
-    /// A classic maze algorithm without parameters.
+    /// A classic square maze algorithm without parameters.
     Maze(AlgorithmChoice),
+    /// A classic hexagonal maze algorithm without parameters.
+    #[cfg(feature = "generators-hex")]
+    HexMaze(HexAlgorithm),
     /// A classic random-walk or chamber dungeon without parameters.
     Dungeon(DungeonType),
 }
@@ -121,16 +120,16 @@ impl Choice {
     /// Returns every generator in browser order: the registry's, then the classic ones.
     pub(crate) fn all() -> Vec<Self> {
         let classic_mazes = [
-            AlgorithmChoice::GrowingTree,
-            AlgorithmChoice::Eller,
-            AlgorithmChoice::Sidewinder,
-            AlgorithmChoice::BinaryTree,
+            Self::Maze(AlgorithmChoice::GrowingTree),
+            Self::Maze(AlgorithmChoice::Eller),
+            Self::Maze(AlgorithmChoice::Sidewinder),
+            Self::Maze(AlgorithmChoice::BinaryTree),
             #[cfg(feature = "generators-hex")]
-            AlgorithmChoice::RecursiveBacktracker6,
+            Self::HexMaze(HexAlgorithm::RecursiveBacktracker),
             #[cfg(feature = "generators-hex")]
-            AlgorithmChoice::GrowingTree6,
+            Self::HexMaze(HexAlgorithm::GrowingTree),
             #[cfg(feature = "generators-hex")]
-            AlgorithmChoice::AldousBroder6,
+            Self::HexMaze(HexAlgorithm::AldousBroder),
         ];
         let classic_dungeons = [
             DungeonType::Rooms,
@@ -142,7 +141,7 @@ impl Choice {
         registry::all()
             .iter()
             .map(Self::Registry)
-            .chain(classic_mazes.into_iter().map(Self::Maze))
+            .chain(classic_mazes)
             .chain(classic_dungeons.into_iter().map(Self::Dungeon))
             .collect()
     }
@@ -152,6 +151,8 @@ impl Choice {
         match self {
             Self::Registry(generator) => generator.name,
             Self::Maze(algorithm) => algorithm.as_str(),
+            #[cfg(feature = "generators-hex")]
+            Self::HexMaze(algorithm) => algorithm.as_str(),
             Self::Dungeon(DungeonType::Rooms) => "Walker rooms",
             Self::Dungeon(DungeonType::Winding) => "Winding walker",
             Self::Dungeon(DungeonType::Caverns) => "Walker caverns",
@@ -176,6 +177,8 @@ impl Choice {
         match self {
             Self::Registry(generator) => generator.description,
             Self::Maze(algorithm) => algorithm.description(),
+            #[cfg(feature = "generators-hex")]
+            Self::HexMaze(_) => "The same algorithm on hexagonal cells, with six walls each.",
             Self::Dungeon(DungeonType::Chambers) => {
                 "Rectangular rooms joined by corridors along a room graph."
             }
@@ -190,6 +193,8 @@ impl Choice {
         match self {
             Self::Registry(generator) => generator.category,
             Self::Maze(_) => Category::Maze,
+            #[cfg(feature = "generators-hex")]
+            Self::HexMaze(_) => Category::Maze,
             Self::Dungeon(_) => Category::Dungeon,
         }
     }
@@ -212,6 +217,13 @@ impl Choice {
                 height: 20,
                 values: Vec::new(),
             },
+            #[cfg(feature = "generators-hex")]
+            Self::HexMaze(_) => Settings {
+                seed,
+                width: 30,
+                height: 20,
+                values: Vec::new(),
+            },
             Self::Dungeon(_) => Settings {
                 seed,
                 width: 80,
@@ -227,7 +239,7 @@ impl Choice {
     /// Returns whether this generator draws hexagonal mazes.
     #[cfg(feature = "generators-hex")]
     pub(crate) const fn is_hex(&self) -> bool {
-        matches!(self, Self::Maze(algorithm) if algorithm.is_hex())
+        matches!(self, Self::HexMaze(_))
     }
 }
 
@@ -383,8 +395,25 @@ impl MyApp {
         app.seed_input = link.settings.seed.to_string();
         app.settings = link.settings;
         app.reveal_choice = true;
+        // The default map drawn above was never the user's: undo must not lead back to it.
+        app.history = History::default();
         crate::regenerate(&mut app);
 
         app
+    }
+}
+
+/// Tests of opening the app.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Opening a link starts a fresh history: undo does not jump to the default map.
+    #[test]
+    fn a_link_opens_without_undo() {
+        let app = MyApp::from_link(&egui::Context::default(), Some("#g=bsp-dungeon&seed=9"));
+
+        assert_eq!(app.settings.seed, 9);
+        assert!(!app.history.can_undo());
     }
 }

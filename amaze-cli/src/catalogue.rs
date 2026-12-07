@@ -3,7 +3,11 @@
 use amaze::moving_ai::{MovingAiMap, Scenario};
 use amaze::preamble::PassabilityGrid;
 use amaze::registry::{self, Category, Map, ParamKind, Settings, Value};
+use clap::builder::RangedU64ValueParser;
 use clap::{Arg, Command, value_parser};
+
+/// The most scenarios `movingai --scen` writes.
+const MAX_SCENARIOS: u64 = 1_000_000;
 
 /// Returns the definition of the `movingai` subcommand.
 pub fn moving_ai_command() -> Command {
@@ -27,20 +31,20 @@ pub fn moving_ai_command() -> Command {
                 .short('W')
                 .long("width")
                 .help("width in cells or tiles; the generator's default when left out")
-                .value_parser(value_parser!(usize)),
+                .value_parser(crate::side()),
         )
         .arg(
             Arg::new("height")
                 .short('H')
                 .long("height")
                 .help("height in cells or tiles; the generator's default when left out")
-                .value_parser(value_parser!(usize)),
+                .value_parser(crate::side()),
         )
         .arg(
             Arg::new("scen")
                 .long("scen")
                 .help("also write this many random scenarios to <generator>.map.scen")
-                .value_parser(value_parser!(usize)),
+                .value_parser(RangedU64ValueParser::<usize>::new().range(1..=MAX_SCENARIOS)),
         )
         .arg(
             Arg::new("query")
@@ -127,7 +131,7 @@ pub fn choices(classic: &[&'static str], category: Category) -> Vec<&'static str
     classic.iter().copied().chain(registered).collect()
 }
 
-/// Returns `seed`, or a random seed for 0, the way the classic generators read a seed.
+/// Returns `seed`, or a random seed for 0, so `gen` without `--seed` draws a new map each run.
 pub fn seed_or_random(seed: u64) -> u64 {
     use std::hash::BuildHasher;
 

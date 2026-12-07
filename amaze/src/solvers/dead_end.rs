@@ -1,6 +1,6 @@
 use crate::grid_coord_2d::{GridCoord2D, LinearizeCoords2D};
 use crate::path::Path;
-use crate::solvers::MazeSolver;
+use crate::solvers::{MazeSolver, rebuild_path};
 use crate::wall4_grid::Wall4Grid;
 use std::collections::{HashSet, VecDeque};
 
@@ -46,27 +46,55 @@ impl MazeSolver for DeadEndFillingSolver {
             }
         }
 
-        let mut current = start;
-        let mut path = vec![start];
-        let mut prev: Option<GridCoord2D> = None;
+        // Filling leaves the corridors that lead somewhere: loops stay, so search them.
+        let cells = maze.width() * maze.height();
+        let mut seen = vec![false; cells];
+        let mut parent = vec![None; cells];
+        let mut queue = VecDeque::from([start]);
+        seen[maze.linearize_coords(start)] = true;
 
-        while current != end {
-            let mut next_options = maze
-                .open_neighbors(current)
-                .filter(|n| Some(*n) != prev)
-                .filter(|n| !removed.contains(n) || *n == end)
-                .collect::<Vec<_>>();
-
-            if next_options.is_empty() {
-                return None;
+        while let Some(cell) = queue.pop_front() {
+            if cell == end {
+                return rebuild_path(&parent, maze, start, end);
             }
 
-            let next = next_options.swap_remove(0);
-            path.push(next);
-            prev = Some(current);
-            current = next;
+            for next in maze.open_neighbors(cell) {
+                let idx = maze.linearize_coords(next);
+                if !seen[idx] && !removed.contains(&next) {
+                    seen[idx] = true;
+                    parent[idx] = Some(cell);
+                    queue.push_back(next);
+                }
+            }
         }
 
-        Some(Path::new(path))
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A maze with a loop that holds neither the start nor the end is solved, not walked forever.
+    #[test]
+    fn solves_a_maze_with_a_loop() {
+        let mut maze = Wall4Grid::new(3, 2);
+        let c = GridCoord2D::new;
+        for (a, b) in [
+            (c(1, 0), c(2, 0)),
+            (c(2, 0), c(2, 1)),
+            (c(2, 1), c(1, 1)),
+            (c(1, 1), c(1, 0)),
+            (c(1, 0), c(0, 0)),
+            (c(0, 1), c(1, 1)),
+        ] {
+            maze.remove_wall_between(a, b);
+        }
+
+        let path = DeadEndFillingSolver
+            .solve(&maze, c(2, 1), c(0, 0))
+            .expect("a path");
+        assert_eq!(path.length, 4);
     }
 }
