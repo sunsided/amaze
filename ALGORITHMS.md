@@ -128,6 +128,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Cathedral
 `Cathedral` (after [Boris the Brave on Diablo 1](https://www.boristhebrave.com/2019/07/14/dungeon-generation-in-diablo-1/)): a central room, or with a coin flip a spine of three rooms joined by a three-tile hall, then rooms bud off every room's sides, each generation on the other axis, kept where they fit behind a one-tile wall with a door in its middle. Composable `FixUp` passes reshape the result: `Pillars` raises pillar grids in large rooms, `FillNooks` smooths notches in walls; both keep every floor reachable.
 
+### Evolutionary WFC
+`evolve::SampleEvolver` (feature `evolve`): after Rajesh, Khalifa and Togelius (arXiv 2607.02082), a genetic algorithm evolves the small input bitmap of overlapping WFC instead of its output. Each 6 × 6 sample is learned as 3 × 3 patterns and generates a map, scored by how far its floor share is from a target, a little per extra floor region, and a large penalty for contradictions. WFC keeps the local style; the evolved sample steers global goals WFC cannot express.
+
 ### Evolutionary level repair
 `evolve::LevelRepair` (feature `evolve`): a genetic algorithm after Bhaumik et al. (arXiv 2506.19359) evolves which tiles to flip between floor and rock so the floor becomes one region with the fewest edits. It starts from both deterministic repairs (tunnel through the fewest walls; keep the largest region), mutates by growing, shrinking or dropping flips, and ends with a pass that undoes every unneeded flip. Because it may fill a small pocket instead of digging to it, it ties or beats tunnelling.
 
