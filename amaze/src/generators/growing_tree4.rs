@@ -23,15 +23,9 @@ impl<S: CellSelector> GrowingTree4<S> {
         }
     }
 
-    /// Creates a deterministic generator; a seed of `0` picks a random seed instead.
+    /// Creates a deterministic generator: the same seed, including `0`, gives the same maze.
     #[must_use]
     pub fn new_from_seed_with_selector(rng_seed: u64, selector: S) -> Self {
-        let rng_seed = if rng_seed == 0 {
-            rand::random()
-        } else {
-            rng_seed
-        };
-
         Self { rng_seed, selector }
     }
 }

@@ -203,12 +203,11 @@ impl DungeonWalkGenerator {
         }
     }
 
-    /// Create a new generator with a specific seed.
+    /// Create a new generator with a specific seed; the same seed, including `0`, gives the
+    /// same dungeon.
     pub fn new_from_seed(dungeon_type: DungeonType, seed: u64) -> Self {
-        let rng_seed = if seed == 0 { rand::random() } else { seed };
-
         Self {
-            rng_seed,
+            rng_seed: seed,
             dungeon_type,
             winding_hall_probability: 50,
             long_walk_min: 9,

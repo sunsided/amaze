@@ -69,11 +69,7 @@ impl MazeGenerator2D for BinaryTree4 {
     }
 
     fn new_from_seed(rng_seed: u64) -> Self {
-        if rng_seed == 0 {
-            Self::new_random()
-        } else {
-            Self { rng_seed }
-        }
+        Self { rng_seed }
     }
 
     fn generate(&self, width: usize, height: usize) -> Wall4Grid {

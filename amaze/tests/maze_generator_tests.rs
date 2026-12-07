@@ -271,3 +271,25 @@ fn aldous_broder6_produces_valid_trees() {
     let maze = AldousBroder6::new_from_seed(789).generate(10, 10);
     assert_connected_tree_hex(&maze);
 }
+
+/// Seed 0 is an ordinary seed: it gives the same maze every time.
+#[test]
+fn seed_zero_is_deterministic() {
+    fn twice<G: MazeGenerator2D>() -> (Wall4Grid, Wall4Grid) {
+        (
+            G::new_from_seed(0).generate(9, 7),
+            G::new_from_seed(0).generate(9, 7),
+        )
+    }
+
+    let (a, b) = twice::<BinaryTree4>();
+    assert_eq!(a, b);
+    let (a, b) = twice::<Eller4>();
+    assert_eq!(a, b);
+    let (a, b) = twice::<Sidewinder4>();
+    assert_eq!(a, b);
+    let (a, b) = twice::<GrowingTree4>();
+    assert_eq!(a, b);
+    let (a, b) = twice::<RecursiveBacktracker4>();
+    assert_eq!(a, b);
+}
