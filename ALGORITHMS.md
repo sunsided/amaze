@@ -123,6 +123,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Cellular-automaton caves
 `CaveDungeon` ([RogueBasin](https://www.roguebasin.com/index.php/Cellular_Automata_Method_for_Generating_Random_Cave-Like_Levels), [Wolverson](https://bfnightly.bracketproductions.com/chapter_27.html)): random fill (45 % by default), then smoothing over the eight neighbours with the 4-5 rule (`Rule::FOUR_FIVE`, `B5678/S45678` with walls alive) while the ring of tiles just inside the map's border stays solid, then `CaveRepair::Connect` tunnels through the fewest walls between regions or `CaveRepair::KeepLargest` fills all but the largest. Fill, generations, rule and repair are parameters. The same rule and repairs (`connect_open_regions`, `keep_largest_open_region`) work on `CellularAutomaton` over any topology, hexagons included.
 
+### Drunkard's walk variants
+`DrunkardsWalk` ([Wolverson](https://bfnightly.bracketproductions.com/chapter_28.html)): walkers stagger in random edge directions for a set lifetime, digging a square brush and its mirror images, until a share of the map is floor; floors the start cannot reach are removed. Walkers start in the centre (`Spawn::Centre`) or on random dug floor (`Spawn::RandomFloor`), and `Symmetry` mirrors horizontally, vertically or both. Presets reproduce Wolverson's variants: `new` (open area), `open_halls`, `winding_passages`, `fat_passages` and `fearful_symmetry`. The Unity-style `DungeonWalkGenerator` stays as it is.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
