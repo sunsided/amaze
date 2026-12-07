@@ -77,8 +77,11 @@
 //! | `evolve` | MAP-Elites over generator settings, via `evolutionary-planning` |
 //! | `rrt` | Cave and road networks grown as RRT trees, via `sampling-planning` |
 //!
-//! Fine-grained sub-flags (e.g. `generator-kruskal`, `solver-bfs`) each enable one
-//! algorithm's type and are documented in `Cargo.toml` and on docs.rs. Any `solver-*`
+//! Fine-grained sub-flags are documented in `Cargo.toml` and on docs.rs. Each
+//! `generator-*` flag gates only one 4-connected convenience type (`generator-kruskal`
+//! gates `Kruskal4`); the generic generators on any topology, such as `Kruskal`, the
+//! registry and the other generator modules are always built. Each `solver-*` flag
+//! gates one maze solver (`solver-bfs` gates `BfsSolver`). Any `solver-*`
 //! flag on its own brings in the [`solvers`] module with [`preamble::MazeSolver`] and the
 //! maze walkers.
 //!
