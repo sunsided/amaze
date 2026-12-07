@@ -418,3 +418,58 @@ fn uniformity_check_rejects_a_biased_generator() {
     // Depth-first trees from a fixed start cannot reach every spanning tree.
     assert_uniform_on_3x3(RecursiveBacktracker::new);
 }
+
+#[test]
+fn true_prim_is_perfect() {
+    assert_generates_perfect_mazes(TruePrim::new);
+    assert_generates_spanning_forests(TruePrim::new);
+    assert_carves_match_grid(&TruePrim::new(3));
+}
+
+#[test]
+fn weighted_kruskal_is_perfect_for_every_weighting() {
+    let directional = EdgeWeights::Directional { bias: 0.8 };
+    let noise = EdgeWeights::Noise {
+        frequency: 0.2,
+        strength: 0.7,
+    };
+    for weights in [EdgeWeights::Uniform, directional, noise] {
+        assert_generates_perfect_mazes(|seed| WeightedKruskal::new(seed, weights));
+        assert_generates_spanning_forests(|seed| WeightedKruskal::new(seed, weights));
+        assert_carves_match_grid(&WeightedKruskal::new(3, weights));
+    }
+
+    assert_generates_perfect_mazes(|seed| TruePrim::new(seed).with_weights(noise));
+}
+
+/// Returns the number of open horizontal and vertical passages of a square maze.
+fn passage_directions(grid: &PassageGrid<SquareTopology>) -> (usize, usize) {
+    let cells = grid.topology().cells();
+    let horizontal = cells
+        .clone()
+        .filter(|&c| grid.is_open(c, SquareTopology::EAST))
+        .count();
+    let vertical = cells
+        .filter(|&c| grid.is_open(c, SquareTopology::SOUTH))
+        .count();
+
+    (horizontal, vertical)
+}
+
+#[test]
+fn directional_weights_favour_horizontal_passages() {
+    let topology = SquareTopology::new(20, 20);
+    let rivers = EdgeWeights::Directional { bias: 1.0 };
+
+    // Every horizontal passage is lighter than every vertical one, so Kruskal opens all
+    // 20 rows completely and joins them with 19 vertical passages.
+    let kruskal = WeightedKruskal::new(5, rivers).generate(topology);
+    assert_eq!(passage_directions(&kruskal), (380, 19));
+
+    let prim = TruePrim::new(5).with_weights(rivers).generate(topology);
+    let (horizontal, vertical) = passage_directions(&prim);
+    assert!(
+        horizontal > 3 * vertical,
+        "{horizontal} horizontal, {vertical} vertical"
+    );
+}

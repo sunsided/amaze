@@ -22,7 +22,18 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 
 ## Maze Generators
 
-Generic, any topology (`MazeGenerator`): `RecursiveBacktracker`, `GrowingTree<S>`, `Kruskal`, `Prim`, `Wilson`, `AldousBroder`, `Houston` (Aldous-Broder for the first third, then Wilson; faster than either alone and close to, but not exactly, uniform; Buck ch. 4), `ReverseAldousBroder` (keeps each cell's last exit instead of its first entry; also uniform, Hu, Lyons and Tang, arXiv 1907.10196), `HuntAndKill`. `RecursiveDivision` (straight walls with one gap through cell centres, TRON look; Pullen) and `BlobbyDivision` (regions split by two growing random seeds; Buck), both with an optional room size that leaves small regions open. `OriginShift` (CaptainLuma's origin-shift: moving a tree's root keeps the maze perfect after every step; `LiveOriginShift` animates a maze that keeps changing). On grids with crossing diagonals, Wilson, Aldous-Broder and Reverse Aldous-Broder are no longer exactly uniform. On topologies with several connected components, every generator carves a spanning forest: one perfect maze per component.
+Generic, any topology (`MazeGenerator`):
+
+- `RecursiveBacktracker`, `GrowingTree<S>`, `Kruskal`, `Prim`, `HuntAndKill`: the classic spanning-tree generators.
+- `Wilson`, `AldousBroder`: uniform spanning trees.
+- `Houston`: Aldous-Broder for the first third, then Wilson; faster than either alone and close to, but not exactly, uniform (Buck ch. 4).
+- `ReverseAldousBroder`: keeps each cell's last exit instead of its first entry; also uniform (Hu, Lyons and Tang, arXiv 1907.10196).
+- `TruePrim`, `WeightedKruskal`: minimum spanning trees over `EdgeWeights` (uniform, directional bias for "rivers", smooth value noise for swirls).
+- `RecursiveDivision`: straight walls with one gap through cell centres, TRON look (Pullen).
+- `BlobbyDivision`: regions split by two growing random seeds (Buck). Both divisions take an optional room size that leaves small regions open.
+- `OriginShift`: CaptainLuma's origin shift; moving a tree's root keeps the maze perfect after every step, and `LiveOriginShift` animates a maze that keeps changing.
+
+On grids with crossing diagonals, Wilson, Aldous-Broder and Reverse Aldous-Broder are no longer exactly uniform. On topologies with several connected components, every generator carves a spanning forest: one perfect maze per component.
 
 Grid-specific types (the generic ones above delegate for the `*4`/`*6` variants):
 

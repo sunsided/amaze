@@ -28,6 +28,9 @@ mod prim;
 mod recursive_backtracker;
 mod recursive_division;
 mod reverse_aldous_broder;
+mod true_prim;
+mod weighted_kruskal;
+mod weights;
 mod wilson;
 
 pub use aldous_broder::AldousBroder;
@@ -41,6 +44,9 @@ pub use prim::Prim;
 pub use recursive_backtracker::RecursiveBacktracker;
 pub use recursive_division::RecursiveDivision;
 pub use reverse_aldous_broder::ReverseAldousBroder;
+pub use true_prim::TruePrim;
+pub use weighted_kruskal::WeightedKruskal;
+pub use weights::EdgeWeights;
 pub use wilson::Wilson;
 
 use crate::topology::{CellId, PassageGrid, Topology};
