@@ -105,6 +105,8 @@ pub mod renderers;
 pub mod rewrite;
 pub mod room4;
 pub mod room4_list;
+#[cfg(feature = "rrt")]
+pub mod rrt;
 #[cfg(feature = "solvers")]
 pub mod solvers;
 pub mod stats;
