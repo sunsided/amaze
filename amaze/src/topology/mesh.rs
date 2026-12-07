@@ -1,5 +1,6 @@
 //! Irregular grids given as polygon meshes, where faces are cells.
 
+mod penrose;
 mod townscaper;
 
 use super::{CellId, MAX_SLOTS, Point2, Topology};

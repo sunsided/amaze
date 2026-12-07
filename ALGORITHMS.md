@@ -21,6 +21,7 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 - `Layered<T>`: stacks levels of any topology with up/down passages (3D mazes, multi-floor dungeons; Buck ch. 13).
 - `WeaveTopology`: square grid whose passages may tunnel under straight corridors (Buck's weave mazes); `Topology::permits` keeps every crossing clean.
 - `MeshTopology`: any polygon mesh, faces as cells. `MeshTopology::townscaper` builds an organic all-quad grid (triangle lattice, random merges, subdivision, relaxation; after Stålberg and Sylves).
+- `MeshTopology::penrose`: a patch of the Penrose rhombus tiling (P3), thick and thin rhombi that never repeat, from repeated golden-ratio deflation of Robinson triangles; halves that meet across their cut join into rhombi. Any generator carves aperiodic mazes on it.
 
 ## Maze Generators
 
