@@ -159,6 +159,7 @@ pub mod topology;
 pub mod visibility;
 mod wall4_grid;
 mod wall6_grid;
+mod wall_cell;
 pub mod wfc;
 pub mod zones;
 

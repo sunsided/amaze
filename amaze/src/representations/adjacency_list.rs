@@ -1,22 +1,31 @@
-use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
-use crate::wall4_grid::Wall4Grid;
+//! Per-cell neighbour lists of the square and hex wall grids, with `petgraph` traversal.
+
+use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
+use crate::wall_cell::WallCell;
 use std::ops::Index;
 
+/// The open neighbours of every cell of a wall grid, row by row.
+///
+/// With the `petgraph` feature, it can be traversed with `petgraph`'s `Bfs`, `Dfs` and
+/// other searches that only follow neighbours; each lookup takes constant time.
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct AdjacencyList {
+pub struct AdjacencyListOf<C> {
     pub width: usize,
     pub height: usize,
-    pub neighbors: Vec<Vec<GridCoord2D>>,
+    pub neighbors: Vec<Vec<C>>,
 }
 
-impl AdjacencyList {
-    pub fn neighbors(&self, coord: GridCoord2D) -> &[GridCoord2D] {
-        &self.neighbors[self.linearize_coords(coord)]
+/// The open neighbours of every cell of a [`Wall4Grid`](crate::wall4_grid::Wall4Grid).
+pub type AdjacencyList = AdjacencyListOf<GridCoord2D>;
+
+impl<C: WallCell> AdjacencyListOf<C> {
+    pub fn neighbors(&self, coord: C) -> &[C] {
+        &self.neighbors[coord.index(self.width, self.height)]
     }
 
-    pub fn get_neighbors(&self, coord: GridCoord2D) -> Option<&[GridCoord2D]> {
-        if coord.x >= self.width || coord.y >= self.height {
+    pub fn get_neighbors(&self, coord: C) -> Option<&[C]> {
+        if !coord.within(self.width, self.height) {
             return None;
         }
         Some(self.neighbors(coord))
@@ -35,27 +44,95 @@ impl GetCoordinateBounds2D for AdjacencyList {
     }
 }
 
-impl Index<GridCoord2D> for AdjacencyList {
-    type Output = [GridCoord2D];
+impl<C: WallCell> Index<C> for AdjacencyListOf<C> {
+    type Output = [C];
 
-    fn index(&self, index: GridCoord2D) -> &Self::Output {
+    fn index(&self, index: C) -> &Self::Output {
         self.neighbors(index)
     }
 }
 
-impl From<&Wall4Grid> for AdjacencyList {
-    fn from(value: &Wall4Grid) -> Self {
-        let mut neighbors = vec![Vec::with_capacity(4); value.width() * value.height()];
+impl<C: WallCell> From<&C::Grid> for AdjacencyListOf<C> {
+    fn from(value: &C::Grid) -> Self {
+        let (width, height) = C::size(value);
+        let mut neighbors = vec![Vec::new(); width * height];
 
-        for cell in value.coords() {
-            neighbors[value.linearize_coords(cell)] = value.open_neighbors(cell).collect();
+        for cell in C::cells(value) {
+            neighbors[cell.index(width, height)] = C::open_neighbors(value, cell).collect();
         }
 
         Self {
-            width: value.width(),
-            height: value.height(),
+            width,
+            height,
             neighbors,
         }
+    }
+}
+
+#[cfg(feature = "petgraph")]
+impl<C: WallCell> petgraph::visit::GraphBase for AdjacencyListOf<C> {
+    type NodeId = C;
+    /// A passage, named by the cells it joins in the order it was walked.
+    type EdgeId = (C, C);
+}
+
+#[cfg(feature = "petgraph")]
+impl<C: WallCell> petgraph::visit::NodeCount for AdjacencyListOf<C> {
+    fn node_count(&self) -> usize {
+        self.width * self.height
+    }
+}
+
+#[cfg(feature = "petgraph")]
+impl<C: WallCell> petgraph::visit::IntoNodeIdentifiers for &AdjacencyListOf<C> {
+    type NodeIdentifiers = super::edge_list::NodeIdentifiers<C>;
+
+    fn node_identifiers(self) -> Self::NodeIdentifiers {
+        super::edge_list::NodeIdentifiers::new(self.width, self.height)
+    }
+}
+
+#[cfg(feature = "petgraph")]
+impl<'a, C: WallCell> petgraph::visit::IntoNeighbors for &'a AdjacencyListOf<C> {
+    type Neighbors = std::iter::Copied<std::slice::Iter<'a, C>>;
+
+    fn neighbors(self, a: Self::NodeId) -> Self::Neighbors {
+        AdjacencyListOf::neighbors(self, a).iter().copied()
+    }
+}
+
+#[cfg(feature = "petgraph")]
+impl<C: WallCell> petgraph::visit::Visitable for AdjacencyListOf<C> {
+    type Map = std::collections::HashSet<C>;
+
+    fn visit_map(&self) -> Self::Map {
+        std::collections::HashSet::with_capacity(self.width * self.height)
+    }
+
+    fn reset_map(&self, map: &mut Self::Map) {
+        map.clear();
+    }
+}
+
+#[cfg(all(test, feature = "petgraph"))]
+mod petgraph_tests {
+    use super::*;
+    use crate::generators::RecursiveBacktracker4;
+    use petgraph::visit::{Bfs, IntoNodeIdentifiers, NodeCount};
+
+    #[test]
+    fn bfs_visits_every_cell_of_a_perfect_maze() {
+        let maze = RecursiveBacktracker4::new_from_seed(7).generate(8, 8);
+        let adjacency = AdjacencyList::from(&maze);
+
+        let mut bfs = Bfs::new(&adjacency, GridCoord2D::new(0, 0));
+        let mut visited = 0;
+        while bfs.next(&adjacency).is_some() {
+            visited += 1;
+        }
+
+        assert_eq!(visited, adjacency.node_count());
+        assert_eq!((&adjacency).node_identifiers().count(), visited);
     }
 }
 

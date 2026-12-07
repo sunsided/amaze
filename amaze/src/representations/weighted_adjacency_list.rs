@@ -1,44 +1,52 @@
-use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
-use crate::wall4_grid::Wall4Grid;
+//! Weighted per-cell neighbour lists of the square and hex wall grids.
+
+use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
+use crate::wall_cell::WallCell;
 use std::ops::Index;
 
+/// The open neighbours of every cell of a wall grid with the cost to reach each, row by
+/// row.
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct WeightedAdjacencyList {
+pub struct WeightedAdjacencyListOf<C> {
     pub width: usize,
     pub height: usize,
-    pub neighbors: Vec<Vec<(GridCoord2D, f32)>>,
+    pub neighbors: Vec<Vec<(C, f32)>>,
 }
 
-impl WeightedAdjacencyList {
-    pub fn from_wall_grid_with<F>(value: &Wall4Grid, mut weight_fn: F) -> Self
-    where
-        F: FnMut(GridCoord2D, GridCoord2D) -> f32,
-    {
-        let mut neighbors = vec![Vec::with_capacity(4); value.width() * value.height()];
+/// The weighted open neighbours of every cell of a
+/// [`Wall4Grid`](crate::wall4_grid::Wall4Grid).
+pub type WeightedAdjacencyList = WeightedAdjacencyListOf<GridCoord2D>;
 
-        for from in value.coords() {
-            let weighted_neighbors = value
-                .open_neighbors(from)
+impl<C: WallCell> WeightedAdjacencyListOf<C> {
+    pub fn from_wall_grid_with<F>(value: &C::Grid, mut weight_fn: F) -> Self
+    where
+        F: FnMut(C, C) -> f32,
+    {
+        let (width, height) = C::size(value);
+        let mut neighbors = vec![Vec::new(); width * height];
+
+        for from in C::cells(value) {
+            let weighted_neighbors = C::open_neighbors(value, from)
                 .map(|to| (to, weight_fn(from, to)))
                 .collect();
 
-            neighbors[value.linearize_coords(from)] = weighted_neighbors;
+            neighbors[from.index(width, height)] = weighted_neighbors;
         }
 
         Self {
-            width: value.width(),
-            height: value.height(),
+            width,
+            height,
             neighbors,
         }
     }
 
-    pub fn neighbors(&self, coord: GridCoord2D) -> &[(GridCoord2D, f32)] {
-        &self.neighbors[self.linearize_coords(coord)]
+    pub fn neighbors(&self, coord: C) -> &[(C, f32)] {
+        &self.neighbors[coord.index(self.width, self.height)]
     }
 
-    pub fn get_neighbors(&self, coord: GridCoord2D) -> Option<&[(GridCoord2D, f32)]> {
-        if coord.x >= self.width || coord.y >= self.height {
+    pub fn get_neighbors(&self, coord: C) -> Option<&[(C, f32)]> {
+        if !coord.within(self.width, self.height) {
             return None;
         }
         Some(self.neighbors(coord))
@@ -57,16 +65,16 @@ impl GetCoordinateBounds2D for WeightedAdjacencyList {
     }
 }
 
-impl Index<GridCoord2D> for WeightedAdjacencyList {
-    type Output = [(GridCoord2D, f32)];
+impl<C: WallCell> Index<C> for WeightedAdjacencyListOf<C> {
+    type Output = [(C, f32)];
 
-    fn index(&self, index: GridCoord2D) -> &Self::Output {
+    fn index(&self, index: C) -> &Self::Output {
         self.neighbors(index)
     }
 }
 
-impl From<&Wall4Grid> for WeightedAdjacencyList {
-    fn from(value: &Wall4Grid) -> Self {
+impl<C: WallCell> From<&C::Grid> for WeightedAdjacencyListOf<C> {
+    fn from(value: &C::Grid) -> Self {
         Self::from_wall_grid_with(value, |_, _| 1.0)
     }
 }
