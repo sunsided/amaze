@@ -5,6 +5,7 @@ use eframe::egui;
 use rand::RngExt;
 
 use crate::icons;
+use crate::map_theme::{MapPalette, MapTheme};
 use crate::state::{Choice, Mode, MyApp};
 use crate::theme::TITLE;
 
@@ -86,6 +87,7 @@ pub(crate) fn inspector(app: &mut MyApp, ui: &mut egui::Ui) {
             crate::schedule(app, now);
         }
 
+        map_themes(app, ui);
         if app.mode != Mode::City {
             overlay_toggles(app, ui);
         }
@@ -221,6 +223,83 @@ fn param_widget(ui: &mut egui::Ui, param: &Param, value: &mut Value) -> bool {
         }
         _ => false,
     }
+}
+
+/// Draws the map theme switcher: a swatch per theme, previewing its backdrop, cells and
+/// walls.
+fn map_themes(app: &mut MyApp, ui: &mut egui::Ui) {
+    ui.add_space(12.0);
+    ui.heading("Map theme");
+    let chrome = crate::theme::Palette::of(ui.ctx().theme());
+    ui.horizontal_wrapped(|ui| {
+        for theme in MapTheme::ALL {
+            let (rect, response) =
+                ui.allocate_exact_size(egui::vec2(44.0, 32.0), egui::Sense::click());
+            swatch(ui.painter(), rect, theme.palette());
+            let selected = theme == app.map_theme;
+            let ring = if selected {
+                Some(egui::Stroke::new(2.0_f32, chrome.highlighter))
+            } else {
+                response
+                    .hovered()
+                    .then(|| egui::Stroke::new(1.0_f32, chrome.ink_faint))
+            };
+            if let Some(ring) = ring {
+                ui.painter()
+                    .rect_stroke(rect.expand(2.0), 4.0, ring, egui::StrokeKind::Outside);
+            }
+
+            let response = response.on_hover_text(theme.name());
+            response.widget_info(|| {
+                egui::WidgetInfo::selected(
+                    egui::WidgetType::RadioButton,
+                    true,
+                    selected,
+                    theme.name(),
+                )
+            });
+            if response.clicked() && !selected {
+                app.map_theme = theme;
+            }
+        }
+    });
+    ui.label(egui::RichText::new(app.map_theme.name()).small().weak());
+}
+
+/// Paints a preview of a map theme into `rect`: the backdrop, a two-by-two checker of
+/// cells and an L of wall, with the theme's glow.
+fn swatch(painter: &egui::Painter, rect: egui::Rect, palette: &MapPalette) {
+    painter.rect_filled(rect, 4.0, palette.backdrop);
+    let inner = rect.shrink(6.0);
+    let half = inner.size() / 2.0;
+    for (i, offset) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)]
+        .into_iter()
+        .enumerate()
+    {
+        let min = inner.min + egui::vec2(offset.0 * half.x, offset.1 * half.y);
+        painter.rect_filled(
+            egui::Rect::from_min_size(min, half),
+            0.0,
+            palette.cells[i % 2],
+        );
+    }
+
+    let wall = [
+        egui::pos2(inner.center().x, inner.top()),
+        inner.center(),
+        egui::pos2(inner.right(), inner.center().y),
+    ];
+    if let Some(glow) = palette.glow {
+        painter.line(wall.to_vec(), egui::Stroke::new(6.0_f32, glow));
+    }
+
+    painter.line(wall.to_vec(), egui::Stroke::new(2.0_f32, palette.wall));
+    painter.rect_stroke(
+        inner,
+        0.0,
+        egui::Stroke::new(2.0_f32, palette.wall),
+        egui::StrokeKind::Middle,
+    );
 }
 
 /// Draws the overlay switches and the heatmap opacity.

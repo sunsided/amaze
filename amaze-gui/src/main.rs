@@ -10,6 +10,7 @@ mod export;
 mod generate;
 mod icons;
 mod link;
+mod map_theme;
 mod panels;
 mod render;
 mod state;

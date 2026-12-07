@@ -4,16 +4,16 @@ use amaze::dungeon::{TileType, solve_bfs};
 use amaze::preamble::*;
 use eframe::egui::{self, Color32, ColorImage, Painter, Pos2, Response};
 
-use super::{GOAL, HOVER, ROUTE, START, Thumbnail, cell_at, cell_rect};
+use super::{Thumbnail, cell_at, cell_rect};
 use crate::MyApp;
-
-/// Fill of the dungeon's exit.
-const EXIT: Color32 = Color32::from_rgb(255, 215, 0);
+use crate::map_theme::MapPalette;
 
 /// Draws the dungeon from its texture, picks start and goal on floor tiles and marks the
 /// route, the exit and the hovered tile on top.
 pub(crate) fn render_dungeon(painter: &Painter, response: &Response, app: &mut MyApp) -> Thumbnail {
     let dungeon = app.dungeon.lock().unwrap();
+    let texture_key = app.texture_key();
+    let palette = app.map_theme.palette();
     let (width, height) = (dungeon.width(), dungeon.height());
     let hovered = response
         .hover_pos()
@@ -28,7 +28,7 @@ pub(crate) fn render_dungeon(painter: &Painter, response: &Response, app: &mut M
 
     let texture = app
         .texture
-        .get(painter.ctx(), app.map_version, || draw_tiles(&dungeon))
+        .get(painter.ctx(), texture_key, || draw_tiles(&dungeon, palette))
         .id();
     painter.image(
         texture,
@@ -58,15 +58,15 @@ pub(crate) fn render_dungeon(painter: &Painter, response: &Response, app: &mut M
     };
     let marks = route
         .iter()
-        .map(|&i| (GridCoord2D::new(i % width, i / width), ROUTE))
-        .chain(dungeon.exit().map(|c| (c, EXIT)))
+        .map(|&i| (GridCoord2D::new(i % width, i / width), palette.route))
+        .chain(dungeon.exit().map(|c| (c, palette.exit)))
         .chain(
             hovered
                 .filter(|&c| dungeon.get(c) == Some(TileType::Floor))
-                .map(|c| (c, HOVER)),
+                .map(|c| (c, palette.hover)),
         )
-        .chain(app.start_cell.map(|c| (c, START)))
-        .chain(app.end_cell.map(|c| (c, GOAL)));
+        .chain(app.start_cell.map(|c| (c, palette.start)))
+        .chain(app.end_cell.map(|c| (c, palette.goal)));
     for (coord, colour) in marks {
         painter.rect_filled(cell_rect(&app.camera, coord.x, coord.y), 0.0, colour);
     }
@@ -78,22 +78,12 @@ pub(crate) fn render_dungeon(painter: &Painter, response: &Response, app: &mut M
 }
 
 /// Draws the dungeon with one texel per tile.
-pub(super) fn draw_tiles(dungeon: &DungeonGrid) -> ColorImage {
+pub(super) fn draw_tiles(dungeon: &DungeonGrid, palette: &MapPalette) -> ColorImage {
     let (width, height) = (dungeon.width(), dungeon.height());
     let pixels = (0..height)
         .flat_map(|y| (0..width).map(move |x| GridCoord2D::new(x, y)))
-        .map(|coord| colour(dungeon.get(coord).unwrap_or(TileType::Empty)))
+        .map(|coord| palette.tile(dungeon.get(coord).unwrap_or(TileType::Empty)))
         .collect();
 
     ColorImage::new([width, height], pixels)
-}
-
-/// Returns the fill of a dungeon tile.
-const fn colour(tile: TileType) -> Color32 {
-    match tile {
-        TileType::Wall => Color32::from_rgb(40, 40, 40),
-        TileType::Floor => Color32::from_rgb(220, 220, 200),
-        TileType::Empty => Color32::from_rgb(10, 10, 10),
-        TileType::Water => Color32::from_rgb(60, 110, 170),
-    }
 }
