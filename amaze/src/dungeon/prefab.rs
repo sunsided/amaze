@@ -166,10 +166,15 @@ impl Prefab {
     /// dungeon, and every tile that is not a wildcard on a floor that is not the exit.
     #[must_use]
     pub fn fits(&self, dungeon: &DungeonGrid, at: GridCoord2D) -> bool {
-        self.placed(at).all(|(coord, _)| {
-            dungeon.get(coord) == Some(TileType::Floor) && dungeon.exit() != Some(coord)
-        }) && at.x + self.width <= dungeon.width()
-            && at.y + self.height <= dungeon.height()
+        let inside = at.x <= dungeon.width().saturating_sub(self.width)
+            && at.y <= dungeon.height().saturating_sub(self.height)
+            && self.width <= dungeon.width()
+            && self.height <= dungeon.height();
+
+        inside
+            && self.placed(at).all(|(coord, _)| {
+                dungeon.get(coord) == Some(TileType::Floor) && dungeon.exit() != Some(coord)
+            })
     }
 
     /// Returns the map tiles the prefab's non-wildcard tiles cover at `at`, with their tile.
@@ -208,7 +213,7 @@ pub fn decorate<V: DungeonGenerationVisitor>(
     let mut rng = StdRng::seed_from_u64(seed);
     let variants: Vec<Prefab> = prefabs.iter().flat_map(Prefab::variants).collect();
     let mut stamped = 0;
-    for _ in 0..count * 4 {
+    for _ in 0..count.saturating_mul(4) {
         if stamped == count || variants.is_empty() {
             break;
         }

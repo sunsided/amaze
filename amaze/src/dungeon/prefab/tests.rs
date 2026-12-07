@@ -77,3 +77,15 @@ fn same_seed_gives_same_decoration() {
     assert_eq!(decorated(1), decorated(1));
     assert_ne!(decorated(1), decorated(2));
 }
+
+#[test]
+fn far_away_spots_do_not_fit() {
+    let dungeon = BspDungeon::new(1).generate(30, 20);
+    let pool: Prefab = "~~\n~~".parse().unwrap();
+
+    assert!(!pool.fits(
+        &dungeon,
+        crate::grid_coord_2d::GridCoord2D::new(usize::MAX - 1, 3)
+    ));
+    assert!(!pool.fits(&dungeon, crate::grid_coord_2d::GridCoord2D::new(29, 3)));
+}
