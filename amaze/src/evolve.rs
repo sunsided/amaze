@@ -5,12 +5,14 @@
 
 mod missions;
 mod repair;
+mod roads;
 #[cfg(test)]
 mod tests;
 mod wfc;
 
 pub use missions::{MissionElite, MissionExplorer, MissionMeasure};
 pub use repair::{LevelRepair, RepairedLevel};
+pub use roads::{RoadElite, RoadExplorer};
 pub use wfc::{EvolvedSample, SampleEvolver};
 
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
