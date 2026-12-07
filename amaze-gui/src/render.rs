@@ -1,13 +1,201 @@
-//! Canvas renderers, one per grid kind.
+//! Canvas renderers, one per grid kind, and what they share: culling, cached map
+//! textures and the cached route between the picked cells.
+//!
+//! Tile maps draw as one nearest-filtered texture with one texel per tile, so their cost
+//! does not grow with the map. Mazes draw only the visible cells as one mesh, and fall
+//! back to a texture once cells are too small to show walls.
 
 mod city;
 mod dungeon;
 #[cfg(feature = "generators-hex")]
 mod hex;
 mod maze;
+mod minimap;
+
+use std::ops::Range;
+
+use eframe::egui::{self, Color32, ColorImage, Mesh, Pos2, TextureHandle, TextureOptions};
+
+use crate::camera::Camera;
 
 pub(crate) use city::render_city;
 pub(crate) use dungeon::render_dungeon;
 #[cfg(feature = "generators-hex")]
-pub(crate) use hex::render_hex_maze;
+pub(crate) use hex::{hex_extent, render_hex_maze};
 pub(crate) use maze::render_maze;
+pub(crate) use minimap::{Thumbnail, minimap};
+
+/// Returns the columns and rows of a `width × height` grid of unit cells that the camera
+/// shows, clamped to the grid.
+pub(crate) fn visible_cells(
+    camera: &Camera,
+    width: usize,
+    height: usize,
+) -> (Range<usize>, Range<usize>) {
+    let world = camera.visible_world();
+    let span = |min: f32, max: f32, len: usize| {
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "clamped to the grid, which is far below f32 precision"
+        )]
+        let range =
+            (min.floor().max(0.0) as usize).min(len)..(max.ceil().max(0.0) as usize).min(len);
+        range
+    };
+
+    (
+        span(world.min.x, world.max.x, width),
+        span(world.min.y, world.max.y, height),
+    )
+}
+
+/// Returns the grid cell under the screen point `pointer`, if it is on the grid.
+pub(crate) fn cell_at(
+    camera: &Camera,
+    pointer: Pos2,
+    width: usize,
+    height: usize,
+) -> Option<(usize, usize)> {
+    let world = camera.to_world(pointer);
+    if world.x < 0.0 || world.y < 0.0 {
+        return None;
+    }
+
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "non-negative and checked against the grid below"
+    )]
+    let (x, y) = (world.x as usize, world.y as usize);
+    (x < width && y < height).then_some((x, y))
+}
+
+/// Returns the screen rectangle of the unit cell at column `x`, row `y`.
+pub(crate) fn cell_rect(camera: &Camera, x: usize, y: usize) -> egui::Rect {
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "grid sizes are far below f32 precision"
+    )]
+    let min = Pos2::new(x as f32, y as f32);
+
+    egui::Rect::from_min_max(
+        camera.to_screen(min),
+        camera.to_screen(min + egui::vec2(1.0, 1.0)),
+    )
+}
+
+/// Adds a straight segment from `a` to `b`, `width` points wide, to `mesh` as one quad.
+pub(crate) fn add_segment(mesh: &mut Mesh, a: Pos2, b: Pos2, width: f32, color: Color32) {
+    let along = (b - a).normalized();
+    let across = along.rot90() * (width / 2.0);
+    let (a, b) = (a - along * (width / 2.0), b + along * (width / 2.0));
+    let base = u32::try_from(mesh.vertices.len()).expect("meshes stay below 4 billion vertices");
+    for pos in [a - across, a + across, b + across, b - across] {
+        mesh.colored_vertex(pos, color);
+    }
+
+    mesh.add_triangle(base, base + 1, base + 2);
+    mesh.add_triangle(base, base + 2, base + 3);
+}
+
+/// Makes `clicked` the start when none is picked or both are, and the goal otherwise.
+pub(crate) fn pick<T>(start: &mut Option<T>, goal: &mut Option<T>, clicked: T) {
+    if start.is_none() || goal.is_some() {
+        *start = Some(clicked);
+        *goal = None;
+    } else {
+        *goal = Some(clicked);
+    }
+}
+
+/// A map drawn into a texture, rebuilt only when the map changes.
+#[derive(Default)]
+pub(crate) struct MapTexture {
+    /// The map version the texture shows, and the texture.
+    cached: Option<(u64, TextureHandle)>,
+}
+
+impl MapTexture {
+    /// Returns the texture of map `version`, drawing it with `draw` if the cached one is
+    /// older.
+    pub(crate) fn get(
+        &mut self,
+        ctx: &egui::Context,
+        version: u64,
+        draw: impl FnOnce() -> ColorImage,
+    ) -> &TextureHandle {
+        match &mut self.cached {
+            Some((cached, handle)) if *cached == version => {}
+            Some((cached, handle)) => {
+                handle.set(draw(), TextureOptions::NEAREST);
+                *cached = version;
+            }
+            None => {
+                let handle = ctx.load_texture("map", draw(), TextureOptions::NEAREST);
+                self.cached = Some((version, handle));
+            }
+        }
+
+        &self.cached.as_ref().expect("filled above").1
+    }
+}
+
+/// The cells on the path between the picked start and goal, solved once per map version
+/// and pair of picks rather than every frame.
+#[derive(Default)]
+pub(crate) struct RouteCache {
+    /// Map version, start index and goal index of the cached route.
+    key: Option<(u64, usize, usize)>,
+    /// Whether each cell, by index, is on the route.
+    on_route: Vec<bool>,
+    /// The route's cells by index, from start to goal.
+    cells: Vec<usize>,
+}
+
+impl RouteCache {
+    /// Returns the route for `key`, solving it with `solve` when the key changed. `solve`
+    /// returns cell indices below `len`, or nothing when the goal is unreachable.
+    pub(crate) fn get(
+        &mut self,
+        key: (u64, usize, usize),
+        len: usize,
+        solve: impl FnOnce() -> Vec<usize>,
+    ) -> &Self {
+        if self.key != Some(key) {
+            self.cells = solve();
+            self.on_route = vec![false; len];
+            for &cell in &self.cells {
+                if let Some(slot) = self.on_route.get_mut(cell) {
+                    *slot = true;
+                }
+            }
+
+            self.key = Some(key);
+        }
+
+        self
+    }
+
+    /// Returns whether the cell with index `cell` is on the route.
+    pub(crate) fn contains(&self, cell: usize) -> bool {
+        self.on_route.get(cell).copied().unwrap_or(false)
+    }
+
+    /// Returns the route's cell indices.
+    pub(crate) fn cells(&self) -> &[usize] {
+        &self.cells
+    }
+}
+
+/// Fill of the picked start cell.
+pub(crate) const START: Color32 = Color32::from_rgb(255, 200, 200);
+
+/// Fill of the picked goal cell.
+pub(crate) const GOAL: Color32 = Color32::from_rgb(200, 200, 255);
+
+/// Fill of the cells on the route between start and goal.
+pub(crate) const ROUTE: Color32 = Color32::from_rgb(180, 230, 180);
+
+/// Fill of the cell under the pointer.
+pub(crate) const HOVER: Color32 = Color32::from_rgb(255, 255, 200);

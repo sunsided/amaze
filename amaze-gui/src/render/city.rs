@@ -1,39 +1,41 @@
 //! Rendering cities: roads by class, sidewalks, buildings shaded by height, parks and
 //! water.
 
-use amaze::city::{CityTile, RoadClass};
+use amaze::city::{CityGrid, CityTile, RoadClass};
 use amaze::preamble::*;
-use eframe::{egui, epaint::Color32};
+use eframe::egui::{self, Color32, ColorImage, Painter, Pos2};
 
-use super::dungeon::fit_zoom_to_tiles;
+use super::Thumbnail;
 use crate::MyApp;
 
-/// Side of a tile at zoom 1, in points.
-const TILE: f32 = 30.0;
+/// Draws the city from its texture, one texel per tile.
+pub(crate) fn render_city(painter: &Painter, app: &mut MyApp) -> Thumbnail {
+    let city = &app.city;
+    let texture = app
+        .texture
+        .get(painter.ctx(), app.map_version, || draw_tiles(city))
+        .id();
+    painter.image(
+        texture,
+        app.camera.map_rect(),
+        egui::Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0)),
+        Color32::WHITE,
+    );
 
-/// Draws the city centred on the canvas, panned and zoomed like the other maps.
-pub(crate) fn render_city(ui: &mut egui::Ui, app: &mut MyApp) {
-    let (width, height) = (app.city.width(), app.city.height());
-    let available = ui.available_size();
-    let (response, painter) = ui.allocate_painter(available, egui::Sense::hover());
-    if app.auto_fit_pending {
-        app.zoom = fit_zoom_to_tiles(width, height, available);
-        app.auto_fit_pending = false;
+    Thumbnail {
+        texture,
+        world: egui::Rect::from_min_max(Pos2::ZERO, app.camera.extent().to_pos2()),
+    }
+}
+
+/// Draws the city with one texel per tile.
+fn draw_tiles(city: &CityGrid) -> ColorImage {
+    let mut image = ColorImage::filled([city.width(), city.height()], Color32::BLACK);
+    for (coord, tile) in city.iter() {
+        image[(coord.x, coord.y)] = colour(tile);
     }
 
-    let size = TILE * app.zoom;
-    #[expect(clippy::cast_precision_loss, reason = "map sizes are small")]
-    let extent = egui::vec2(width as f32, height as f32) * size;
-    let origin = response.rect.center() - extent / 2.0 + app.pan;
-    for (coord, tile) in app.city.iter() {
-        #[expect(clippy::cast_precision_loss, reason = "map sizes are small")]
-        let min = origin + egui::vec2(coord.x as f32, coord.y as f32) * size;
-        painter.rect_filled(
-            egui::Rect::from_min_size(min, egui::vec2(size, size)),
-            0.0,
-            colour(tile),
-        );
-    }
+    image
 }
 
 /// Returns the fill of a city tile.

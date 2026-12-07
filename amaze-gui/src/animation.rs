@@ -6,10 +6,13 @@ use amaze::generators::HexGenerationStep;
 
 use crate::*;
 
+/// Replays the next few recorded carving steps on the maze and marks the map changed.
 pub(crate) fn tick_animation(app: &mut MyApp) {
     if !app.is_animating {
         return;
     }
+
+    app.map_version += 1;
 
     #[cfg(feature = "generators-hex")]
     if !app.hex_animation_steps.is_empty() {

@@ -156,8 +156,8 @@ pub(crate) fn regenerate(app: &mut MyApp) {
         app.hex_start_cell = None;
         app.hex_end_cell = None;
     }
-    app.auto_fit_pending = true;
-    app.pan = egui::Vec2::ZERO;
+    app.camera.fit();
+    app.map_version += 1;
 
     let Settings {
         seed,
