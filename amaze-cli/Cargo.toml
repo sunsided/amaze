@@ -12,5 +12,5 @@ default = ["generators-hex"]
 generators-hex= ["amaze/generators-hex"]
 
 [dependencies]
-amaze = { workspace = true, features = ["renderers"] }
+amaze = { workspace = true, features = ["renderers", "moving-ai"] }
 clap.workspace = true

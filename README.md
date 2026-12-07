@@ -24,6 +24,7 @@ or run it locally with `cargo run -p amaze-gui` (native) or `task web:serve` (we
 - **GUI**: Interactive visualization with pan/zoom, pathfinding overlay, and mode switching
 - **CLI**: Command-line generation with ASCII and image output
 - **Animation**: Progressive rendering support for both mazes and dungeons
+- **Benchmarks**: Moving AI `.map` and `.scen` export and import (`moving-ai` feature), so any generated map can serve as a pathfinding or MAPF benchmark
 
 ## Example Usage
 
@@ -76,6 +77,20 @@ Alternatively, you can generate a PPM image using:
 ```bash
 task example:ppm
 ```
+
+### CLI - Registry and benchmarks
+
+`list` prints every registered generator with its parameters. `movingai` writes a
+generated map in the [Moving AI format](https://movingai.com/benchmarks/formats.html),
+and with `--scen N` also N random start and goal pairs with their optimal octile lengths:
+
+```bash
+cargo run --package amaze-cli -- list
+cargo run --package amaze-cli -- movingai bsp-dungeon --seed 7 --scen 100 > bsp-dungeon.map
+```
+
+In the library, enable the `moving-ai` feature and use `amaze::moving_ai::MovingAiMap`
+(from a `DungeonGrid`, `CityGrid` or `PassabilityGrid`) and `Scenario`.
 
 ### CLI - Dungeons
 
