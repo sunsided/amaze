@@ -35,6 +35,8 @@ Generic, any topology (`MazeGenerator`):
 
 On grids with crossing diagonals, Wilson, Aldous-Broder and Reverse Aldous-Broder are no longer exactly uniform. On topologies with several connected components, every generator carves a spanning forest: one perfect maze per component.
 
+Fractal mazes (`FractalMaze`, square): a `block`×`block` maze whose cells each hold a smaller maze, `levels` times over; every coarse passage becomes one random passage between the two sub-mazes, so every level is perfect and zooming out shows the coarser ones ([Pullen](https://www.astrolog.org/labyrnth/algrithm.htm)). Any generator makes the blocks.
+
 Labyrinths (`labyrinth`): `unicursal` doubles a perfect square maze and follows both sides of every passage, giving one closed path through every cell ([Pullen](https://www.astrolog.org/labyrnth/algrithm.htm)); `classical` lays out the seven-circuit Cretan labyrinth (circuit order 3-2-1-4-7-6-5, then the centre) on a uniform polar grid (`PolarTopology::uniform`).
 
 Cellular automata (`automaton::CellularAutomaton`, any topology): life-like B/S rules on cells that are walls (alive) or floor (dead). `Rule::MAZE` (`B3/S12345`) and `Rule::MAZECTRIC` (`B3/S1234`) grow corridors from random noise ([LifeWiki](https://conwaylife.com/wiki/OCA:Maze)), `Rule::CAVE` (`B678/S345678`) smooths noise into caves; any rule parses from B/S notation. The Moore neighbourhood comes from `Square8Topology`. `connect_open_regions` carves the fewest walls that join all floor regions (0-1 BFS), so the result is connected but not perfect.

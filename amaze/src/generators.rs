@@ -7,6 +7,7 @@ mod aldous_broder4;
 mod binary_tree4;
 mod cell_selector;
 mod eller4;
+mod fractal;
 mod generic;
 mod growing_tree4;
 mod helpers;
@@ -38,6 +39,7 @@ pub use aldous_broder4::AldousBroder4;
 pub use binary_tree4::BinaryTree4;
 pub use cell_selector::{CellSelector, MixedCell, NewestCell, OldestCell, RandomCell};
 pub use eller4::Eller4;
+pub use fractal::FractalMaze;
 pub use generic::{
     AldousBroder, BlobbyDivision, CellStep, CellVisitor, EdgeWeights, GrowingTree, Houston,
     HuntAndKill, Kruskal, LiveOriginShift, MazeGenerator, OriginShift, Prim, RecursiveBacktracker,
