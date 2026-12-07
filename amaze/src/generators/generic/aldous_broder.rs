@@ -26,10 +26,7 @@ impl MazeGenerator for AldousBroder {
         }
 
         let mut rng = rng_from(self.seed);
-        let mut walk = Walk {
-            visited: vec![false; cell_count],
-            buffer: Vec::new(),
-        };
+        let mut walk = Walk::new(cell_count);
         let sizes = component_sizes(grid.topology());
         let mut scan = 0;
         let mut start = rng.random_range(0..cell_count);
@@ -54,7 +51,7 @@ impl MazeGenerator for AldousBroder {
 }
 
 /// State of a random walk over the grid.
-struct Walk {
+pub(super) struct Walk {
     /// Whether each cell is part of the maze.
     visited: Vec<bool>,
     /// Scratch space for neighbour selection.
@@ -62,9 +59,23 @@ struct Walk {
 }
 
 impl Walk {
-    /// Random-walks from `start` until all `size` cells of its component are visited,
-    /// opening the passage into every cell on its first visit.
-    fn cover_component<T: Topology, V: CellVisitor>(
+    /// Starts a walk over a grid of `cell_count` cells, none of them visited.
+    pub(super) fn new(cell_count: usize) -> Self {
+        Self {
+            visited: vec![false; cell_count],
+            buffer: Vec::new(),
+        }
+    }
+
+    /// Returns which cells the walk has visited.
+    pub(super) fn into_visited(self) -> Vec<bool> {
+        self.visited
+    }
+
+    /// Random-walks from `start` until `size` cells of its component are visited (all of
+    /// them when `size` is the component size), opening the passage into every cell on its
+    /// first visit.
+    pub(super) fn cover_component<T: Topology, V: CellVisitor>(
         &mut self,
         grid: &mut PassageGrid<T>,
         start: CellId,
@@ -108,7 +119,7 @@ impl Walk {
 }
 
 /// Returns, for every cell, the number of cells in its connected component.
-fn component_sizes<T: Topology>(topology: &T) -> Vec<usize> {
+pub(super) fn component_sizes<T: Topology>(topology: &T) -> Vec<usize> {
     let (labels, count) = component_labels(topology);
     let mut sizes = vec![0; count];
     for &label in &labels {

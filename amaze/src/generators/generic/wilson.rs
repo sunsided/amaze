@@ -25,40 +25,11 @@ impl MazeGenerator for Wilson {
 
         let mut rng = rng_from(self.seed);
         let mut in_maze = vec![false; cell_count];
-        let mut next = vec![usize::MAX; cell_count];
-        let (labels, components) = component_labels(grid.topology());
-        let mut rooted = vec![false; components];
         let root = rng.random_range(0..cell_count);
         in_maze[root] = true;
-        rooted[labels[root]] = true;
         visitor.on_step(CellStep::Visit { cell: root });
 
-        // Crossing diagonals can cut a walk short, so sweep until no cell can be added.
-        let mut progress = true;
-        while progress {
-            progress = false;
-            for start in grid.topology().cells() {
-                if in_maze[start] {
-                    continue;
-                }
-
-                // The first cell seen in a component without maze cells becomes its root.
-                if !rooted[labels[start]] {
-                    rooted[labels[start]] = true;
-                    in_maze[start] = true;
-                    visitor.on_step(CellStep::Visit { cell: start });
-                    progress = true;
-                    continue;
-                }
-
-                if !walk_until_maze(grid, start, &in_maze, &mut next, &mut rng) {
-                    continue;
-                }
-
-                add_walk(grid, start, &mut in_maze, &next, visitor);
-                progress = true;
-            }
-        }
+        grow_from(grid, in_maze, &mut rng, visitor);
     }
 
     fn name(&self) -> &'static str {
@@ -67,6 +38,51 @@ impl MazeGenerator for Wilson {
 
     fn description(&self) -> &'static str {
         "Wilson's loop-erased random walk algorithm"
+    }
+}
+
+/// Adds every cell outside the maze (`in_maze` is `false`) with loop-erased random walks.
+///
+/// Components without any maze cell are rooted at the first cell seen. Used by [`Wilson`]
+/// after picking its root and by the Houston hybrid after its Aldous-Broder phase.
+pub(super) fn grow_from<T: Topology, V: CellVisitor>(
+    grid: &mut PassageGrid<T>,
+    mut in_maze: Vec<bool>,
+    rng: &mut StdRng,
+    visitor: &mut V,
+) {
+    let mut next = vec![usize::MAX; in_maze.len()];
+    let (labels, components) = component_labels(grid.topology());
+    let mut rooted = vec![false; components];
+    for cell in grid.topology().cells().filter(|&cell| in_maze[cell]) {
+        rooted[labels[cell]] = true;
+    }
+
+    // Crossing diagonals can cut a walk short, so sweep until no cell can be added.
+    let mut progress = true;
+    while progress {
+        progress = false;
+        for start in grid.topology().cells() {
+            if in_maze[start] {
+                continue;
+            }
+
+            // The first cell seen in a component without maze cells becomes its root.
+            if !rooted[labels[start]] {
+                rooted[labels[start]] = true;
+                in_maze[start] = true;
+                visitor.on_step(CellStep::Visit { cell: start });
+                progress = true;
+                continue;
+            }
+
+            if !walk_until_maze(grid, start, &in_maze, &mut next, rng) {
+                continue;
+            }
+
+            add_walk(grid, start, &mut in_maze, &next, visitor);
+            progress = true;
+        }
     }
 }
 

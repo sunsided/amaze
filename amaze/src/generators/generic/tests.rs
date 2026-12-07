@@ -258,3 +258,10 @@ fn empty_topology_yields_only_complete() {
     assert!(grid.is_perfect());
     assert_eq!(steps, vec![CellStep::Complete]);
 }
+
+#[test]
+fn houston_is_perfect() {
+    assert_generates_perfect_mazes(Houston::new);
+    assert_generates_spanning_forests(Houston::new);
+    assert_carves_match_grid(&Houston::new(3));
+}

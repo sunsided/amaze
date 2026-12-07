@@ -3,12 +3,14 @@
 //! Algorithms are organized around the [`MazeGenerator2D`] trait, which supports
 //! full generation and step-by-step event streams for animation.
 
+mod aldous_broder4;
 mod binary_tree4;
 mod cell_selector;
 mod eller4;
 mod generic;
 mod growing_tree4;
 mod helpers;
+mod houston4;
 mod hunt_and_kill4;
 mod kruskal4;
 mod prim4;
@@ -32,14 +34,16 @@ pub use growing_tree6::GrowingTree6;
 #[cfg(feature = "generator-hex-recursive-backtracker")]
 pub use recursive_backtracker6::RecursiveBacktracker6;
 
+pub use aldous_broder4::AldousBroder4;
 pub use binary_tree4::BinaryTree4;
 pub use cell_selector::{CellSelector, MixedCell, NewestCell, OldestCell, RandomCell};
 pub use eller4::Eller4;
 pub use generic::{
-    AldousBroder, CellStep, CellVisitor, GrowingTree, HuntAndKill, Kruskal, MazeGenerator, Prim,
-    RecursiveBacktracker, Wilson,
+    AldousBroder, CellStep, CellVisitor, GrowingTree, Houston, HuntAndKill, Kruskal, MazeGenerator,
+    Prim, RecursiveBacktracker, Wilson,
 };
 pub use growing_tree4::GrowingTree4;
+pub use houston4::Houston4;
 pub use hunt_and_kill4::HuntAndKill4;
 pub use kruskal4::Kruskal4;
 pub use prim4::Prim4;

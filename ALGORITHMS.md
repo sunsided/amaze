@@ -22,7 +22,7 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 
 ## Maze Generators
 
-Generic, any topology (`MazeGenerator`): `RecursiveBacktracker`, `GrowingTree<S>`, `Kruskal`, `Prim`, `Wilson`, `AldousBroder`, `HuntAndKill`. On grids with crossing diagonals, Wilson and Aldous-Broder are no longer exactly uniform. On topologies with several connected components, every generator carves a spanning forest: one perfect maze per component.
+Generic, any topology (`MazeGenerator`): `RecursiveBacktracker`, `GrowingTree<S>`, `Kruskal`, `Prim`, `Wilson`, `AldousBroder`, `Houston` (Aldous-Broder for the first third, then Wilson; uniform and faster than either alone, Buck ch. 4), `HuntAndKill`. On grids with crossing diagonals, Wilson and Aldous-Broder are no longer exactly uniform. On topologies with several connected components, every generator carves a spanning forest: one perfect maze per component.
 
 Grid-specific types (the generic ones above delegate for the `*4`/`*6` variants):
 
@@ -34,6 +34,8 @@ Grid-specific types (the generic ones above delegate for the `*4`/`*6` variants)
 - `HuntAndKill4`: walk until dead end, then hunt next viable seed.
 - `Sidewinder4`: fast horizontal runs with periodic northward links.
 - `BinaryTree4`: very fast directional-bias algorithm.
+- `AldousBroder4`: uniform spanning trees by random walk.
+- `Houston4`: Aldous-Broder then Wilson hybrid.
 - `Prim4`: randomized Prim's algorithm with many short corridors and branches.
 
 ## Dungeon Generators
