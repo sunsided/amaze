@@ -24,6 +24,11 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
             assert_no_crossings(&zeta);
             let upsilon = make(seed).generate(OctagonSquareTopology::new(width, height));
             assert!(upsilon.is_perfect(), "upsilon {width}x{height} seed {seed}");
+            let again = make(seed).generate(OctagonSquareTopology::new(width, height));
+            assert_eq!(
+                upsilon, again,
+                "upsilon {width}x{height} seed {seed} is deterministic"
+            );
             assert_eq!(square.1.last(), Some(&CellStep::Complete));
             assert_eq!(
                 make(seed).generate(SquareTopology::new(width, height)),
