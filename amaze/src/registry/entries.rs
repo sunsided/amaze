@@ -20,7 +20,7 @@ use crate::topology::{PassageGrid, SquareTopology};
 use crate::{
     automaton::{CellularAutomaton, Rule},
     dungeon::{DungeonGrid, TileType},
-    evolve::{LevelRepair, MissionElite, MissionExplorer, MissionMeasure},
+    evolve::{LevelRepair, MissionElite, MissionExplorer, MissionMeasure, SampleEvolver},
     grid_coord_2d::GridCoord2D,
     topology::Square8Topology,
 };
@@ -458,6 +458,19 @@ pub(super) static ALL: &[Generator] = &[
     },
     #[cfg(feature = "evolve")]
     Generator {
+        id: "evolved-wfc",
+        name: "Evolved WFC",
+        description: "Overlapping WFC from a 6 × 6 sample evolved to hit a floor share in one region.",
+        category: Category::Dungeon,
+        default_size: (40, 24),
+        params: &[
+            float("open", "Floor share", 0.3, 0.8, 0.55),
+            int("evaluations", "Evaluations", 1, 600, 150),
+        ],
+        build: |s| Map::Dungeon(evolved_wfc(s)),
+    },
+    #[cfg(feature = "evolve")]
+    Generator {
         id: "repaired-caves",
         name: "Repaired caves",
         description: "Cellular-automaton caves joined by evolved repair: tunnel or fill, whichever edits fewer tiles.",
@@ -659,4 +672,26 @@ fn repaired_caves(settings: &Settings) -> DungeonGrid {
         .with_evaluations(uint(settings, 1) as u64)
         .repair(&caves)
         .grid
+}
+
+/// Evolves a WFC sample for the requested floor share and turns its map into floor tiles.
+#[cfg(feature = "evolve")]
+fn evolved_wfc(settings: &Settings) -> DungeonGrid {
+    let best = SampleEvolver::new(6)
+        .with_output(settings.width, settings.height)
+        .with_target_open(real(settings, 0))
+        .with_evaluations(uint(settings, 1) as u64)
+        .run(settings.seed);
+    let mut grid = DungeonGrid::new(settings.width, settings.height);
+    for (y, row) in best.output.iter().enumerate() {
+        for (x, tile) in row.chars().enumerate() {
+            if tile == '.' {
+                grid.set(GridCoord2D::new(x, y), TileType::Floor);
+            }
+        }
+    }
+
+    grid.place_walls();
+
+    grid
 }
