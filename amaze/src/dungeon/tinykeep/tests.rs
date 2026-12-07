@@ -22,10 +22,9 @@ fn delaunay_of_a_grid_is_planar_sized() {
         .collect();
     let edges = delaunay_edges(&points);
 
-    // A triangulation of n points has at most 3n - 6 edges and, inside a convex hull of
-    // h points, exactly 3n - 3 - h.
-    assert!(edges.len() <= 3 * 36 - 6);
-    assert!(edges.len() >= 3 * 36 - 3 - 20);
+    // A triangulation of n points with h of them on the convex hull's boundary has exactly
+    // 3n - 3 - h edges; the 20 perimeter points of the 6 x 6 grid lie on the boundary.
+    assert_eq!(edges.len(), 3 * 36 - 3 - 20);
 }
 
 #[test]
@@ -87,4 +86,12 @@ fn same_seed_gives_same_dungeon() {
 
     assert_eq!(tiles(3), tiles(3));
     assert_ne!(tiles(3), tiles(4));
+}
+
+#[test]
+fn no_rooms_give_an_empty_dungeon() {
+    let dungeon = TinyKeep::new(1).with_rooms(0, 5).generate();
+
+    assert_eq!(dungeon.floor_count(), 0);
+    assert_eq!(dungeon.exit(), None);
 }

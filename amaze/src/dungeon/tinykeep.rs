@@ -116,7 +116,8 @@ impl TinyKeep {
         Self::new(rand::random())
     }
 
-    /// Sets how many rooms to scatter and their largest side.
+    /// Sets how many rooms to scatter and their largest side; no rooms give an empty
+    /// dungeon without exit.
     ///
     /// # Panics
     ///
@@ -129,9 +130,15 @@ impl TinyKeep {
         self
     }
 
-    /// Sets the share of non-tree Delaunay edges that become loops.
+    /// Sets the share of non-tree Delaunay edges that become loops; values outside `0..=1`
+    /// are clamped.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `loop_share` is NaN.
     #[must_use]
     pub const fn with_loop_share(mut self, loop_share: f64) -> Self {
+        assert!(!loop_share.is_nan(), "the loop share must be a number");
         self.loop_share = loop_share.clamp(0.0, 1.0);
         self
     }
@@ -215,7 +222,8 @@ fn round(value: f64) -> i64 {
 }
 
 /// Pushes overlapping rooms apart, along the axis that needs the shorter push, until every
-/// two rooms keep a wall between them; drops rooms still overlapping after 2,000 rounds.
+/// two rooms keep a wall between them; drops rooms still overlapping after 2,000 rounds,
+/// largest first.
 fn separate(mut rooms: Vec<Area>) -> Vec<Area> {
     for _ in 0..2000 {
         let mut moved = false;
@@ -245,6 +253,8 @@ fn separate(mut rooms: Vec<Area>) -> Vec<Area> {
         }
     }
 
+    // Keep the largest rooms first: they are the candidates for main rooms.
+    rooms.sort_by_key(|room| std::cmp::Reverse(room.size()));
     let mut kept: Vec<Area> = Vec::new();
     for room in rooms {
         if kept.iter().all(|&other| {

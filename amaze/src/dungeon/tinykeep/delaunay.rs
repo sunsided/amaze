@@ -1,5 +1,7 @@
 //! Delaunay triangulation by Bowyer-Watson, for picking loop corridors.
 
+use std::collections::HashMap;
+
 /// Returns the edges `(a, b)`, `a < b`, of the Delaunay triangulation of `points`, sorted.
 ///
 /// Bowyer-Watson inserts the points one by one into a triangulation that starts as one huge
@@ -90,15 +92,13 @@ fn cavity_boundary(triangles: &[[usize; 3]], bad: &[usize]) -> Vec<(usize, usize
         })
         .collect();
 
+    let mut counts: HashMap<(usize, usize), usize> = HashMap::with_capacity(edges.len());
+    for &(a, b) in &edges {
+        *counts.entry((a.min(b), a.max(b))).or_default() += 1;
+    }
+
     edges
-        .iter()
-        .copied()
-        .filter(|&(a, b)| {
-            edges
-                .iter()
-                .filter(|&&(c, d)| (a == c && b == d) || (a == d && b == c))
-                .count()
-                == 1
-        })
+        .into_iter()
+        .filter(|&(a, b)| counts[&(a.min(b), a.max(b))] == 1)
         .collect()
 }
