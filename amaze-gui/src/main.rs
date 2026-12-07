@@ -7,6 +7,7 @@ mod analysis;
 mod app;
 mod camera;
 mod command;
+mod compare;
 mod export;
 mod generate;
 mod history;
