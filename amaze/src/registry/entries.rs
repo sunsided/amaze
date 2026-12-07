@@ -6,7 +6,8 @@ use crate::city::CircuitBoard;
 use crate::city::{BlockCity, LightCycles, MedievalTown, RoadGrowth, TensorStreets};
 use crate::dungeon::{
     Aggregation, BspDungeon, Cathedral, CaveDungeon, DiffusionLimitedAggregation, DrunkardsWalk,
-    NoiseCaves, NoiseKind, RoomAccretion, RoomsAndMazes, SpaceColonization, Tunnelers, VoronoiHive,
+    NoiseCaves, NoiseKind, ReactionDiffusion, RoomAccretion, RoomsAndMazes, SpaceColonization,
+    Tunnelers, VoronoiHive,
 };
 use crate::generators::{
     AldousBroder, BlobbyDivision, FastForwardAldousBroder, Houston, HuntAndKill, Kruskal,
@@ -177,6 +178,26 @@ pub(super) static ALL: &[Generator] = &[
                 CaveDungeon::new(s.seed)
                     .with_fill(real(s, 0))
                     .with_generations(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "reaction-diffusion",
+        name: "Reaction-diffusion",
+        description: "Gray-Scott stripes as walls: an organic, fingerprint-like labyrinth.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            int("steps", "Steps", 200, 6_000, 3_000),
+            float("feed", "Feed rate", 0.02, 0.06, 0.029),
+            float("kill", "Kill rate", 0.05, 0.07, 0.057),
+        ],
+        build: |s| {
+            Map::Dungeon(
+                ReactionDiffusion::new(s.seed)
+                    .with_steps(uint(s, 0))
+                    .with_rates(real(s, 1), real(s, 2))
                     .generate(s.width, s.height),
             )
         },
