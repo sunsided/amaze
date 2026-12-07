@@ -49,9 +49,10 @@ fn main() {
         if let Some(loading) = document.get_element_by_id("loading") {
             match started {
                 Ok(()) => loading.remove(),
-                Err(error) => loading.set_inner_html(&format!(
-                    "<p>The app could not start: {error:?}</p><p>Reload the page, or try another browser.</p>"
-                )),
+                // Text, not HTML: the error comes from the browser and the GPU adapter.
+                Err(error) => loading.set_text_content(Some(&format!(
+                    "The app could not start: {error:?}. Reload the page, or try another browser."
+                ))),
             }
         }
     });
