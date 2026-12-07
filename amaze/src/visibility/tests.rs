@@ -9,8 +9,10 @@ fn parse(lines: &[&str]) -> DungeonGrid {
     let mut dungeon = DungeonGrid::new(lines[0].len(), lines.len());
     for (y, line) in lines.iter().enumerate() {
         for (x, c) in line.chars().enumerate() {
-            if c == '.' {
-                dungeon.set(GridCoord2D::new(x, y), TileType::Floor);
+            match c {
+                '.' => dungeon.set(GridCoord2D::new(x, y), TileType::Floor),
+                '~' => dungeon.set(GridCoord2D::new(x, y), TileType::Water),
+                _ => {}
             }
         }
     }
@@ -37,6 +39,15 @@ fn sight_between_floors_is_symmetric() {
             }
         }
     }
+}
+
+#[test]
+fn water_is_seen_across() {
+    let dungeon = parse(&["..~~..", "..~~..", "..~~.."]);
+    let view = field_of_view(&dungeon, GridCoord2D::new(0, 1), None);
+
+    assert!(view[6 + 5], "the far shore is visible across the lake");
+    assert!(view[6 + 2], "the water itself is visible");
 }
 
 #[test]

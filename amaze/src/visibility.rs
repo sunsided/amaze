@@ -131,9 +131,13 @@ impl Isovists {
     }
 }
 
-/// Converts a count to `f64`; counts here stay far below 2^52.
+/// Converts a count to `f64`; counts here stay far below 2^52, so this is exact.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "tile counts stay far below 2^52"
+)]
 fn to_f64(count: usize) -> f64 {
-    f64::from(u32::try_from(count).unwrap_or(u32::MAX))
+    count as f64
 }
 
 /// One of the four 90° wedges a field of view is cast in.
@@ -275,10 +279,15 @@ impl Caster<'_> {
         (x < self.dungeon.width() && y < self.dungeon.height()).then(|| GridCoord2D::new(x, y))
     }
 
-    /// Returns whether the tile at `depth`, `col` blocks sight; off the map counts as wall.
+    /// Returns whether the tile at `depth`, `col` blocks sight: walls, solid rock and the
+    /// area off the map do; floor and water do not.
     fn is_wall(&self, depth: i64, col: i64) -> bool {
-        self.tile(depth, col)
-            .is_none_or(|tile| self.dungeon.get(tile) != Some(TileType::Floor))
+        self.tile(depth, col).is_none_or(|tile| {
+            !matches!(
+                self.dungeon.get(tile),
+                Some(TileType::Floor | TileType::Water)
+            )
+        })
     }
 
     /// Marks the tile at `depth`, `col` seen, when it is on the map and within the radius.
