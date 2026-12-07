@@ -11,9 +11,12 @@ impl App for MyApp {
         handle_panning_zooming(&ctx, self);
         tick_animation(self);
 
-        egui::Panel::left("controls_panel").show_inside(ui, |ui| {
-            crate::panels::controls(self, ui);
-        });
+        let panel = egui::Frame::side_top_panel(ui.style()).inner_margin(12);
+        egui::Panel::left("controls_panel")
+            .frame(panel)
+            .show_inside(ui, |ui| {
+                crate::panels::controls(self, ui);
+            });
 
         egui::CentralPanel::default().show_inside(ui, |ui| {
             ui.heading(match self.mode {

@@ -9,7 +9,13 @@ use crate::*;
 
 /// Draws the controls panel's contents and applies their changes to `app`.
 pub(crate) fn controls(app: &mut MyApp, ui: &mut egui::Ui) {
-    ui.heading("Controls");
+    ui.horizontal(|ui| {
+        ui.heading("Controls");
+        ui.with_layout(
+            egui::Layout::right_to_left(egui::Align::Center),
+            theme_switch,
+        );
+    });
 
     ui.label("Mode:");
     let previous_mode = app.mode;
@@ -217,14 +223,17 @@ pub(crate) fn controls(app: &mut MyApp, ui: &mut egui::Ui) {
 
     ui.separator();
 
-    ui.label("Seed (u64):");
+    ui.label("Seed");
     ui.horizontal(|ui| {
         let seed_response = ui.add(
             egui::TextEdit::singleline(&mut app.seed_input)
-                .hint_text("Enter seed (u64)")
+                .hint_text("Any whole number")
                 .desired_width(150.0),
         );
-        if ui.button("Random").clicked() {
+        if ui
+            .button(format!("{} New seed", crate::icons::DICE_FIVE))
+            .clicked()
+        {
             let new_seed = rand::rng().random_range(0..1_000_000u64);
             app.seed = new_seed;
             app.seed_input = new_seed.to_string();
@@ -298,7 +307,11 @@ pub(crate) fn controls(app: &mut MyApp, ui: &mut egui::Ui) {
     }
 
     ui.separator();
-    if app.mode == Mode::Maze && ui.button("Animate Generation").clicked() {
+    if app.mode == Mode::Maze
+        && ui
+            .button(format!("{} Animate generation", crate::icons::PLAY))
+            .clicked()
+    {
         #[cfg(feature = "generators-hex")]
         if app.algorithm.is_hex() {
             app.hex_animation_steps =
@@ -325,7 +338,10 @@ pub(crate) fn controls(app: &mut MyApp, ui: &mut egui::Ui) {
         }
     }
 
-    if ui.button("Reset View").clicked() {
+    if ui
+        .button(format!("{} Reset view", crate::icons::CORNERS_OUT))
+        .clicked()
+    {
         app.auto_fit_pending = true;
         app.pan = egui::Vec2::new(0.0, 0.0);
         app.start_cell = None;
@@ -354,4 +370,21 @@ pub(crate) fn controls(app: &mut MyApp, ui: &mut egui::Ui) {
     ui.label("Middle mouse: pan");
     ui.label("Mouse wheel: zoom");
     ui.label("Click: set start/end cells");
+}
+
+/// Draws the light and dark mode switch: a sun in dark mode, a moon in light mode.
+fn theme_switch(ui: &mut egui::Ui) {
+    let dark = ui.ctx().theme() == egui::Theme::Dark;
+    let (icon, hint, next) = if dark {
+        (
+            crate::icons::SUN,
+            "Switch to light mode",
+            egui::Theme::Light,
+        )
+    } else {
+        (crate::icons::MOON, "Switch to dark mode", egui::Theme::Dark)
+    };
+    if ui.button(icon).on_hover_text(hint).clicked() {
+        ui.ctx().set_theme(next);
+    }
 }
