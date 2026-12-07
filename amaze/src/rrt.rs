@@ -103,8 +103,10 @@ impl RrtNetwork {
 
         for (index, &(from, to)) in tree.edges.iter().enumerate() {
             let radius = 0.4 + 0.3 * f64::from(tree.weights[index]).ln();
-            for tile in stamp(from, to, radius.min(2.6), width, height) {
-                if self.is_open(tile, width) {
+            for tile in stamp(from, to, radius.min(2.6), width, height, &|t| {
+                self.is_open(t, width, height)
+            }) {
+                if self.is_open(tile, width, height) {
                     dungeon.set(tile, TileType::Floor);
                 }
             }
@@ -138,8 +140,10 @@ impl RrtNetwork {
                 _ => RoadClass::Alley,
             };
             let (from, to) = tree.edges[index];
-            for tile in stamp(from, to, 0.0, width, height) {
-                if self.is_open(tile, width) {
+            for tile in stamp(from, to, 0.0, width, height, &|t| {
+                self.is_open(t, width, height)
+            }) {
+                if self.is_open(tile, width, height) {
                     city.set(tile, CityTile::Road(class));
                 }
             }
@@ -189,14 +193,15 @@ impl RrtNetwork {
             && point[0] < width as f64
             && point[1] < height as f64;
 
-        inside && self.is_open(tile_of(*point), width)
+        inside && self.is_open(tile_of(*point), width, height)
     }
 
-    /// Returns whether `tile` is not blocked by the mask.
-    fn is_open(&self, tile: GridCoord2D, width: usize) -> bool {
-        self.blocked
-            .get(tile.y * width + tile.x)
-            .is_none_or(|&blocked| !blocked)
+    /// Returns whether `tile` is not blocked by the mask; every tile is open when the mask
+    /// does not match the `width` × `height` map.
+    fn is_open(&self, tile: GridCoord2D, width: usize, height: usize) -> bool {
+        let matches = width.checked_mul(height) == Some(self.blocked.len());
+
+        !matches || tile.x >= width || tile.y >= height || !self.blocked[tile.y * width + tile.x]
     }
 }
 
@@ -284,15 +289,29 @@ fn samples(a: Point, b: Point, spacing: f64) -> impl Iterator<Item = Point> {
 
 /// Returns the tiles within `radius` of the segment from `a` to `b` that lie on the map,
 /// always including a 4-connected line of tiles along it, so thin branches stay
-/// connected.
-fn stamp(a: Point, b: Point, radius: f64, width: usize, height: usize) -> Vec<GridCoord2D> {
+/// connected. On a diagonal step the corner tile is the open one of the two, by `open`.
+fn stamp(
+    a: Point,
+    b: Point,
+    radius: f64,
+    width: usize,
+    height: usize,
+    open: &dyn Fn(GridCoord2D) -> bool,
+) -> Vec<GridCoord2D> {
     let mut tiles = Vec::new();
     let mut previous: Option<GridCoord2D> = None;
     for [x, y] in samples(a, b, 0.25) {
         let here = tile_of([x, y]);
         if let Some(before) = previous.filter(|b| b.x != here.x && b.y != here.y) {
-            // A diagonal step: add the corner tile so the line stays 4-connected.
-            tiles.push(GridCoord2D::new(here.x, before.y));
+            // A diagonal step: add a corner tile so the line stays 4-connected. The tree
+            // only grows through free space, so when one corner is blocked the other is
+            // open, unless the segment squeezes between two blocked corners.
+            let corner = GridCoord2D::new(here.x, before.y);
+            tiles.push(if open(corner) {
+                corner
+            } else {
+                GridCoord2D::new(before.x, here.y)
+            });
         }
 
         tiles.push(here);

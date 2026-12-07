@@ -104,3 +104,34 @@ fn same_seed_gives_same_network() {
     );
 }
 
+#[test]
+fn roads_stay_connected_along_a_diagonal_shore() {
+    // Water above a diagonal shoreline: diagonal steps along it often meet a wet corner.
+    let blocked: Vec<bool> = (0..60 * 60).map(|i| i % 60 > i / 60 + 8).collect();
+    for seed in 0..6 {
+        let city = RrtNetwork::new(seed)
+            .with_blocked(blocked.clone())
+            .generate_roads(60, 60);
+        let roads: Vec<GridCoord2D> = city
+            .iter()
+            .filter_map(|(c, t)| t.road().map(|_| c))
+            .collect();
+        let road = |c: GridCoord2D| city.get(c).and_then(CityTile::road).is_some();
+
+        assert!(
+            roads.iter().all(|c| !blocked[c.y * 60 + c.x]),
+            "seed {seed}"
+        );
+        assert_eq!(reach(roads[0], 60, 60, road), roads.len(), "seed {seed}");
+    }
+}
+
+#[test]
+fn mismatched_masks_are_ignored() {
+    let free = RrtNetwork::new(3).generate(40, 30);
+    let mismatched = RrtNetwork::new(3)
+        .with_blocked(vec![true; 7])
+        .generate(40, 30);
+
+    assert_eq!(free, mismatched);
+}
