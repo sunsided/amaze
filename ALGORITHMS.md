@@ -20,7 +20,8 @@ generates this table from the registry and fails when the two drift apart; after
 renaming a generator, run `UPDATE_ALGORITHMS=1 cargo test -p amaze --all-features
 algorithms_md` to rewrite it. Elite Lanes, Mission elites and the other quality-diversity
 entries need the `evolve` feature; the circuit board needs `circuit`. The GUI enables both
-by default (its `all-generators` feature); `amaze-cli` does not enable them itself.
+by default (its `all-generators` feature). `amaze-cli` enables neither, so `amaze-cli list`
+omits those rows.
 
 <!-- registry:start -->
 | Generator | Id | Kind | What it does |
@@ -214,7 +215,8 @@ Dungeon generators build a `DungeonGrid` of square tiles (`TileType`: empty, flo
 
 ## Cave generators
 
-Cave generators also build a `DungeonGrid` of square tiles; the registry lists them as "Dungeon or cave". None needs a cargo feature. `RrtNetwork` (feature `rrt`) is described under [Integrations](#integrations).
+Cave generators also build a `DungeonGrid` of square tiles; the registry lists them as "Dungeon or cave". None needs a cargo feature. `RrtNetwork` (feature `rrt`) builds either a cave `DungeonGrid` or a road `CityGrid`; it is
+described under [Integrations](#integrations).
 
 ### Cellular-automaton caves
 
