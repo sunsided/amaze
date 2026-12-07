@@ -688,7 +688,7 @@ pub(super) static ALL: &[Generator] = &[
     Generator {
         id: "automaton-maze",
         name: "Automaton maze",
-        description: "Life-like rules grow maze walls from random noise; on maps up to 128 × 128 the fewest walls that join every region are removed.",
+        description: "Life-like rules grow maze walls from random noise, then the fewest walls that join every region are removed.",
         category: Category::Dungeon,
         default_size: (60, 40),
         params: &[
@@ -1235,8 +1235,8 @@ fn road_maze(topology: SquareTopology, tiles: &[usize]) -> PassageGrid<SquareTop
     grid
 }
 
-/// Runs the maze rule chosen by the first parameter on random walls and, on maps up to
-/// [`MAX_JOINED_CELLS`], joins the open regions; dead cells become floor.
+/// Runs the maze rule chosen by the first parameter on random walls and joins the open
+/// regions; dead cells become floor.
 fn automaton_maze(settings: &Settings) -> DungeonGrid {
     let rule = [Rule::MAZE, Rule::MAZECTRIC][pick(settings, 0)];
     let mut walls = CellularAutomaton::random(
@@ -1246,19 +1246,12 @@ fn automaton_maze(settings: &Settings) -> DungeonGrid {
         real(settings, 1),
     );
     walls.run(uint(settings, 2));
-    // shortcut: joining relabels the map once per join, quadratic in the cells; larger maps
-    // stay unjoined until `connect_open_regions` joins all regions in one pass.
-    if settings.width * settings.height <= MAX_JOINED_CELLS {
-        walls.connect_open_regions();
-    }
+    walls.connect_open_regions();
 
     floor_map(settings.width, settings.height, |cell| {
         !walls.is_alive(cell)
     })
 }
-
-/// The largest map, in cells, whose automaton maze is joined into one region: 128 × 128.
-const MAX_JOINED_CELLS: usize = 128 * 128;
 
 /// Returns a dungeon whose floor is every cell, numbered row by row, where `floor` holds,
 /// with walls around it.

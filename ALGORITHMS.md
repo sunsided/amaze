@@ -71,7 +71,7 @@ those rows.
 | Grid dungeon | `grid-dungeon` | Dungeon or cave | One room or junction per macro cell, joined where a Wilson maze over the cells has passages. |
 | Cyclic dungeon | `cyclic-dungeon` | Dungeon or cave | Rooms on cycles grown by rewrite rules, with locked shortcuts and the goal behind a lock. |
 | Template level | `template-level` | Dungeon or cave | A path of 10 × 8 template rooms from top to bottom row, Spelunky style. |
-| Automaton maze | `automaton-maze` | Dungeon or cave | Life-like rules grow maze walls from random noise; on maps up to 128 × 128 the fewest walls that join every region are removed. |
+| Automaton maze | `automaton-maze` | Dungeon or cave | Life-like rules grow maze walls from random noise, then the fewest walls that join every region are removed. |
 | Overlapping WFC | `overlapping-wfc` | Dungeon or cave | Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 48 × 48. |
 | Rewrite rules | `rewrite-rules` | Dungeon or cave | MarkovJunior-style pattern rules rewrite rock into a maze or a blob until none applies; at most 64 × 64. |
 | Chiseled path | `chiseled-path` | Dungeon or cave | Closes random cells while the corners stay joined, leaving one path that never touches itself; at most 64 × 64. |
