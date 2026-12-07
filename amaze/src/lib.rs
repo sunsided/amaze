@@ -87,6 +87,7 @@ pub mod grid_rect;
 mod hex_coord;
 pub mod labyrinth;
 pub mod path;
+pub mod postprocess;
 #[cfg(feature = "representations")]
 pub mod representations;
 

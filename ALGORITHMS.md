@@ -35,6 +35,12 @@ Generic, any topology (`MazeGenerator`):
 
 On grids with crossing diagonals, Wilson, Aldous-Broder and Reverse Aldous-Broder are no longer exactly uniform. On topologies with several connected components, every generator carves a spanning forest: one perfect maze per component.
 
+Post-processing (`postprocess`, any topology, seeded):
+
+- `braid`: opens each dead end with probability p, preferring dead-end neighbours; reports dead ends before and after.
+- `sparsify`: fills dead ends round by round until a share of the cells is solid (Rooms and Mazes style sparse corridors).
+- `add_loops`: reopens walls between open cells, at random (`LoopRule::Random`) or only when the two sides are more than `min_detour` passages apart (`LoopRule::Shortcut`, Brogue's rule).
+
 Fractal mazes (`FractalMaze`, square): a `block`×`block` maze whose cells each hold a smaller maze, `levels` times over; every coarse passage becomes one random passage between the two sub-mazes, so every level is perfect and zooming out shows the coarser ones ([Pullen](https://www.astrolog.org/labyrnth/algrithm.htm)). Any generator makes the blocks.
 
 Labyrinths (`labyrinth`): `unicursal` doubles a perfect square maze and follows both sides of every passage, giving one closed path through every cell ([Pullen](https://www.astrolog.org/labyrnth/algrithm.htm)); `classical` lays out the seven-circuit Cretan labyrinth (circuit order 3-2-1-4-7-6-5, then the centre) on a uniform polar grid (`PolarTopology::uniform`).
