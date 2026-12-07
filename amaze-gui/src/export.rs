@@ -8,7 +8,7 @@ use amaze::moving_ai::MovingAiMap;
 use amaze::renderers::{SvgStyle, passages_svg, tiles_svg};
 use amaze::representations::PassabilityGrid;
 use amaze::topology::{PassageGrid, SquareTopology};
-use eframe::egui::Color32;
+use eframe::egui::{self, Color32};
 
 use crate::state::{Mode, MyApp};
 
@@ -83,8 +83,9 @@ impl Format {
     }
 }
 
-/// Exports the current map as `format` and saves it; returns a line for the user.
-pub(crate) fn export(app: &MyApp, format: Format) -> String {
+/// Exports the current map as `format`, with its link in `theme`, and saves it; returns a
+/// line for the user.
+pub(crate) fn export(app: &MyApp, format: Format, theme: egui::Theme) -> String {
     let name = format!(
         "{}-{}-{}x{}.{}",
         app.choice.id(),
@@ -96,7 +97,7 @@ pub(crate) fn export(app: &MyApp, format: Format) -> String {
     let bytes = match format {
         Format::Png => png(app),
         Format::Svg => Ok(svg(app).into_bytes()),
-        Format::Json => json(app).map(String::into_bytes),
+        Format::Json => json(app, theme).map(String::into_bytes),
         Format::MovingAi => Ok(moving_ai(app).into_bytes()),
     };
 
@@ -184,8 +185,9 @@ fn css(colour: Color32) -> String {
     format!("#{r:02x}{g:02x}{b:02x}")
 }
 
-/// Serialises the map with the generator and the link that recreates it.
-fn json(app: &MyApp) -> Result<String, String> {
+/// Serialises the map with the generator and the link that recreates it, encoded now so
+/// it is right even while the address bar waits for a pending regeneration.
+fn json(app: &MyApp, theme: egui::Theme) -> Result<String, String> {
     let map = match app.mode {
         #[cfg(feature = "generators-hex")]
         Mode::Maze if app.choice.is_hex() => serde_json::to_value(&*app.hex_maze.lock().unwrap()),
@@ -196,7 +198,7 @@ fn json(app: &MyApp) -> Result<String, String> {
     .map_err(|e| e.to_string())?;
     let document = serde_json::json!({
         "generator": app.choice.id(),
-        "settings": app.link,
+        "settings": crate::link::encode(app, theme),
         "map": map,
     });
 
@@ -269,7 +271,9 @@ mod tests {
 
         assert!(png(&app).unwrap().starts_with(b"\x89PNG"));
         assert!(svg(&app).starts_with("<svg"));
-        assert!(json(&app).unwrap().contains("\"generator\""));
+        let json = json(&app, egui::Theme::Dark).unwrap();
+        assert!(json.contains("\"generator\""));
+        assert!(json.contains("\"settings\": \"g="), "{json}");
         assert!(moving_ai(&app).starts_with("type octile"));
     }
 }

@@ -297,7 +297,10 @@ fn export_menu(app: &mut MyApp, ui: &mut egui::Ui) {
                 .on_disabled_hover_text(reason.unwrap_or_default());
             if item.clicked() {
                 let now = ui.input(|i| i.time);
-                app.notice = Some((crate::export::export(app, format), now + 4.0));
+                app.notice = Some((
+                    crate::export::export(app, format, ui.ctx().theme()),
+                    now + 4.0,
+                ));
                 ui.close();
             }
         }
