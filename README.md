@@ -27,6 +27,7 @@ or run it locally with `cargo run -p amaze-gui` (native) or `task web:serve` (we
 - **Search**: A*, bidirectional Dijkstra and an LRTA* real-time agent that learns an unknown maze, on any topology, via [`heuristic-search`](https://sunsided.github.io/planning-and-search/crates/heuristic-search/) (`heuristic-search` feature; see `cargo run -p amaze --example real_time_agent --features heuristic-search`)
 - **RRT networks**: branching caves and road networks grown as rapidly-exploring random trees via [`sampling-planning`](https://sunsided.github.io/planning-and-search/crates/sampling-planning/) (`rrt` feature, `amaze::rrt::RrtNetwork`)
 - **Routed corridors**: rooms joined by corridors routed all at once with [`connector-routing`](https://sunsided.github.io/planning-and-search/crates/connector-routing/), so they keep apart (`routing` feature, needs Rust 1.86, `amaze::dungeon::RoutedRooms`); the same router draws `CircuitBoard` traces
+- **Puzzles**: number-path puzzles (Numbrix) whose hidden path is a unicursal labyrinth, with clues pruned while [`constraint-search`](https://sunsided.github.io/planning-and-search/crates/constraint-search/) proves the solution unique (`puzzles` feature; `cargo run -p amaze --example number_path --features puzzles --release`)
 - **Benchmarks**: Moving AI `.map` and `.scen` export and import (`moving-ai` feature), so any generated map can serve as a pathfinding or MAPF benchmark
 
 ## Example Usage

@@ -159,6 +159,7 @@ name = "amaze"
 version = "0.4.1"
 dependencies = [
  "connector-routing",
+ "constraint-search",
  "criterion",
  "heuristic-search 0.4.0",
  "indoc",
@@ -824,6 +825,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f7505e0c877da55512ee763d8a8ff2e9ca3ae8214667c57b84330abc283901a4"
 dependencies = [
  "heuristic-search 0.2.2",
+]
+
+[[package]]
+name = "constraint-search"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "989d86839f6eefebb00736aa6016da0fe25ab93f8f0cf49dfcd55b82878d89fb"
+dependencies = [
+ "search-core",
 ]
 
 [[package]]

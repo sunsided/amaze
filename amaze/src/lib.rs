@@ -96,6 +96,8 @@ pub mod path;
 #[cfg(feature = "heuristic-search")]
 pub mod planning;
 pub mod postprocess;
+#[cfg(feature = "puzzles")]
+pub mod puzzle;
 pub mod registry;
 #[cfg(feature = "representations")]
 pub mod representations;
