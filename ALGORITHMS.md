@@ -7,11 +7,12 @@ planning crates. Each entry names the Rust type, how it works, the topologies it
 and, where it applies, the cargo feature that enables it.
 
 Three groups of algorithms are reachable from the front ends. The generators in the
-registry (the table below) run in the GUI and through `amaze-cli list` and `movingai`. The
-grid-specific maze generators (`*4`, `*6`) and the walk and chambers dungeons
-(`DungeonWalkGenerator`, `RoomCorridorGenerator`) run through `amaze-cli gen` and
-`gen-dungeon` and the GUI's classic maze and dungeon choices. Everything else is library
-API only.
+registry (the table below) run in the GUI and through `amaze-cli list` and `movingai`;
+registered mazes also run through `amaze-cli gen` and `range`, and registered dungeons and
+caves through `gen-dungeon`. The grid-specific maze generators (`*4`, `*6`) and the walk
+and chambers dungeons (`DungeonWalkGenerator`, `RoomCorridorGenerator`) run through the
+classic names of `amaze-cli gen` and `gen-dungeon` and the GUI's classic maze and dungeon
+choices. Everything else is library API only.
 
 ## Generators at a glance
 
@@ -127,7 +128,7 @@ On grids with crossing diagonals, Wilson, Aldous-Broder and Reverse Aldous-Brode
 
 ### Grid-specific generators
 
-These build a `Wall4Grid` (square) or `Wall6Grid` (hexagonal) directly and report `GenerationStep` or `HexGenerationStep` events. The ones marked "delegates" run the generic generator above through an adapter. `amaze-cli gen` and the GUI's classic maze list use these types.
+These build a `Wall4Grid` (square) or `Wall6Grid` (hexagonal) directly and report `GenerationStep` or `HexGenerationStep` events. The ones marked "delegates" run the generic generator above through an adapter. The classic names of `amaze-cli gen` and the GUI's classic maze list use these types.
 
 - `RecursiveBacktracker4`: depth-first style, long corridors (delegates).
 - `GrowingTree4<S>`: configurable frontier selector (`NewestCell`, `OldestCell`, `RandomCell`, `MixedCell`) (delegates).
@@ -348,7 +349,7 @@ None of these needs a cargo feature.
 
 ### Expressive range
 
-`stats::ExpressiveRange::sample(seeds, metrics)` records two metrics per seed, then bins them into a 2D histogram (`histogram`) or writes CSV (`to_csv`). This is the standard way in procedural content generation to compare what kinds of maps generators make. `amaze-cli range -a <algorithm> -n <count>` prints every `Texture` measure per seed as CSV for plotting.
+`stats::ExpressiveRange::sample(seeds, metrics)` records two metrics per seed, then bins them into a 2D histogram (`histogram`) or writes CSV (`to_csv`). This is the standard way in procedural content generation to compare what kinds of maps generators make. `amaze-cli range -a <registry id> -n <count>` prints every `Texture` measure per seed as CSV for plotting.
 
 ### Chokepoints
 
