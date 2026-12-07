@@ -111,6 +111,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Template-path levels
 `TemplateLevel` (after Derek Yu's Spelunky, as explained by [Darius Kazemi](http://tinysubversions.com/spelunkyGen/)): a grid of 10 × 8 rooms (4 × 4 by default) and a solution path that starts in the top row, runs left or right, and drops a row with chance 1/5 or at the edge until it leaves the bottom row. Each room gets an ASCII template whose exit markers cover the sides it needs; rooms off the path open random sides. Random chunks turn solid only where the room stays connected, and floors the entrance cannot reach are removed.
 
+### Prefabs
+`Prefab` and `decorate` (after [Josh Ge's map prefabs](https://www.gridsagegames.com/blog/2017/01/map-prefabs-in-depth/)): hand-made ASCII pieces (`#` wall, `.` floor, `~` water, `?` or space a wildcard) are stamped into a finished dungeon in any of their up to eight rotations and mirror images. A prefab fits where every non-wildcard tile lands on floor other than the exit; a stamp that would split the floor apart is undone, so the dungeon stays connected.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

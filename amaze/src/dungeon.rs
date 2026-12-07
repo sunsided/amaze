@@ -14,6 +14,7 @@ mod dungeon_type;
 mod dyn_dungeon_grid;
 pub mod generators;
 pub mod grid_dungeon;
+mod prefab;
 pub mod room_corridor;
 pub mod rooms_and_mazes;
 #[cfg(all(feature = "representations", feature = "solvers"))]
@@ -34,6 +35,7 @@ pub use generators::{
     DungeonWalkGenerator, VecDungeonGenerationVisitor,
 };
 pub use grid_dungeon::GridDungeon;
+pub use prefab::{Prefab, PrefabError, decorate};
 pub use room_corridor::{RoomCorridorGenerator, RoomTag};
 pub use rooms_and_mazes::RoomsAndMazes;
 #[cfg(all(feature = "representations", feature = "solvers"))]
