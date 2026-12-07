@@ -1,7 +1,7 @@
 //! Tests of the overlapping model.
 
 use super::OverlappingModel;
-use crate::wfc::{SampleError, samples};
+use crate::wfc::{SampleError, WfcError, samples};
 use std::collections::HashSet;
 
 /// Returns every `n × n` window of `rows`.
@@ -89,4 +89,25 @@ fn backtracking_finishes_a_large_cave() {
     let rows = model.generate(100, 100, 0).unwrap();
 
     assert!(windows(&rows, 3).is_subset(&learned));
+}
+#[test]
+fn a_non_periodic_sample_keeps_every_window_learned() {
+    // The `bc` window has nothing to its east, so no output wider than 3 exists.
+    let model = OverlappingModel::learn_with("abc\nabc\nabc\n", 2, 1, false).unwrap();
+
+    assert_eq!(model.generate(4, 3, 1), Err(WfcError::Unsatisfiable));
+    assert_eq!(model.generate(3, 3, 1).unwrap(), ["abc"; 3]);
+}
+
+#[test]
+fn non_periodic_outputs_hold_only_learned_windows() {
+    for sample in [samples::DUNGEON, samples::CAVE, samples::CITY] {
+        let model = OverlappingModel::learn_with(sample, 3, 8, false).unwrap();
+        let learned: HashSet<Vec<char>> = model.patterns.iter().cloned().collect();
+        for seed in 0..3 {
+            if let Ok(rows) = model.generate(30, 20, seed) {
+                assert!(windows(&rows, 3).is_subset(&learned), "seed {seed}");
+            }
+        }
+    }
 }

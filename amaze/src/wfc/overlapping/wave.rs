@@ -114,6 +114,19 @@ impl<'m> Wave<'m> {
             heap: BinaryHeap::new(),
             contradiction: false,
         };
+
+        // A support count that starts at zero never drops to zero, so a pattern that accepts
+        // nothing on some side is banned wherever that side has a position.
+        for (side, accepted) in propagator.iter().enumerate() {
+            for (pattern, _) in accepted.iter().enumerate().filter(|(_, a)| a.is_empty()) {
+                for position in 0..positions {
+                    if wave.neighbours(position)[side].is_some() {
+                        wave.ban(position, pattern);
+                    }
+                }
+            }
+        }
+
         wave.refill();
 
         wave
