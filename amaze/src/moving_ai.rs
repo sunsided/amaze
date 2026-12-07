@@ -92,20 +92,27 @@ impl MovingAiMap {
     ///
     /// # Errors
     ///
-    /// [`MovingAiError::Header`] when the four header lines are missing or malformed, and
+    /// [`MovingAiError::Header`] when the four header lines are missing, out of order or
+    /// malformed, or the type is not `octile`, and
     /// [`MovingAiError::Shape`] when the grid does not match the size or holds non-ASCII
     /// characters.
     pub fn parse(text: &str) -> Result<Self, MovingAiError> {
         let mut lines = text.lines().map(str::trim_end);
         let mut field = |key: &str| {
-            lines
-                .next()
-                .and_then(|line| line.strip_prefix(key))
-                .map(str::trim)
-                .ok_or(MovingAiError::Header)
+            let line = lines.next().ok_or(MovingAiError::Header)?;
+            let (name, value) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+
+            if name == key {
+                Ok(value.trim())
+            } else {
+                Err(MovingAiError::Header)
+            }
         };
 
-        field("type")?;
+        if field("type")? != "octile" {
+            return Err(MovingAiError::Header);
+        }
+
         let height = field("height")?
             .parse()
             .map_err(|_| MovingAiError::Header)?;

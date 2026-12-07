@@ -88,7 +88,11 @@ impl Scenario {
 impl MovingAiMap {
     /// Returns up to `count` random scenarios on the map named `map_name`, each joining
     /// two different passable tiles that can reach each other. The same seed gives the
-    /// same scenarios; fewer come back when the map has no two connected tiles.
+    /// same scenarios for the same map, independently of how the map was generated.
+    ///
+    /// Each scenario costs one octile Dijkstra from its start, which also gives its
+    /// optimal length. At most `4 × count` starts are tried, so fewer scenarios come back
+    /// when the map has no two connected tiles or most starts lie on isolated tiles.
     #[must_use]
     pub fn scenarios(&self, map_name: &str, count: usize, seed: u64) -> Vec<Scenario> {
         let passable: Vec<usize> = (0..self.width * self.height)

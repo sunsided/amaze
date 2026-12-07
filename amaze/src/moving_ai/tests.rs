@@ -69,6 +69,18 @@ fn malformed_input_is_rejected() {
         MovingAiMap::parse("type octile\nheight 1\n"),
         Err(MovingAiError::Header)
     );
+    for header in [
+        "types octile\nheight 1\nwidth 1\nmap\n.\n",
+        "type grid\nheight 1\nwidth 1\nmap\n.\n",
+        "type octile\nwidth 1\nheight 1\nmap\n.\n",
+        "type octile\nheight 1\nwidth 1\nmaps\n.\n",
+    ] {
+        assert_eq!(
+            MovingAiMap::parse(header),
+            Err(MovingAiError::Header),
+            "{header}"
+        );
+    }
     assert_eq!(
         MovingAiMap::parse("type octile\nheight 2\nwidth 2\nmap\n..\n.\n"),
         Err(MovingAiError::Shape)
