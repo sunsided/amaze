@@ -106,7 +106,7 @@ impl Tileset {
 
     /// Returns the tiles a neighbour may hold across `slot` of a cell holding one of
     /// `domain`, where the neighbour touches back through its slot `back`.
-    pub(super) fn supported(&self, domain: u64, slot: usize, back: usize) -> u64 {
+    pub(crate) fn supported(&self, domain: u64, slot: usize, back: usize) -> u64 {
         let Some(back_sockets) = self.by_socket.get(back) else {
             return 0;
         };

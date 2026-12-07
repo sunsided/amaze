@@ -165,6 +165,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Overlapping Wave Function Collapse
 `wfc::OverlappingModel` learns every N × N window of an ASCII sample (periodic, with up to eight rotations and reflections) as a pattern weighted by its count; two patterns may neighbour when they agree on their overlap. Generation collapses pattern positions by lowest entropy and propagates bans with support counts (AC-4), restarting with the next seed on a contradiction. Every N × N window of the output is a learned pattern. `wfc::samples` ships dungeon, cave and city samples.
 
+### Block-wise model synthesis
+`wfc::BlockSynthesis` solves large square maps in blocks that overlap by half ([Merrell](https://paulmerrell.org/model-synthesis/)): each block is solved anew with `Wfc::solve_within`, its edge pinned by the solved cells around it, so the map stays consistent after every block. A failed block is retried as a larger punched-out block with a new seed, after [Punch-Out Model Synthesis](https://arxiv.org/abs/2501.14786). `solve_with` streams each solved block.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

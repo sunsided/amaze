@@ -13,17 +13,19 @@
 #[cfg(test)]
 mod tests;
 
+mod blocks;
 mod overlapping;
 pub mod samples;
 mod tileset;
 
+pub use blocks::{BlockSynthesis, SolvedBlock};
 pub use overlapping::{OverlappingModel, SampleError};
 pub use tileset::{Tile, Tileset, TilesetError};
 
 use crate::topology::{CellId, Topology};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 
 /// One event of a [`Wfc`] run, for animation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -152,19 +154,43 @@ impl<'a, T: Topology> Wfc<'a, T> {
     /// # Errors
     ///
     /// As [`Self::solve`].
-    pub fn solve_with(&self, mut visit: impl FnMut(WfcStep)) -> Result<Vec<usize>, WfcError> {
+    pub fn solve_with(&self, visit: impl FnMut(WfcStep)) -> Result<Vec<usize>, WfcError> {
+        self.run(|_| u64::MAX, visit)
+    }
+
+    /// Returns the tile of every cell, each cell limited to the tiles set in its entry of
+    /// `allowed` (bit `t` for tile `t`); for pre-placed tiles or fixed borders.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::solve`].
+    ///
+    /// # Panics
+    ///
+    /// Panics when `allowed` is shorter than the topology's cell count.
+    pub fn solve_within(&self, allowed: &[u64]) -> Result<Vec<usize>, WfcError> {
+        self.run(|cell| allowed[cell], |_| {})
+    }
+
+    /// Runs the solver from the fitting tiles of each cell limited by `allowed`.
+    fn run(
+        &self,
+        allowed: impl Fn(CellId) -> u64,
+        mut visit: impl FnMut(WfcStep),
+    ) -> Result<Vec<usize>, WfcError> {
         let mut rng = StdRng::seed_from_u64(self.seed);
+        let mut entropies = HashMap::new();
         let mut domains: Vec<u64> = self
             .topology
             .cells()
-            .map(|cell| self.tileset.fitting(self.topology.slot_count(cell)))
+            .map(|cell| self.tileset.fitting(self.topology.slot_count(cell)) & allowed(cell))
             .collect();
         let mut trail: Vec<Choice> = Vec::new();
         let mut backtracks = 0;
         let mut pending: Vec<CellId> = self.topology.cells().collect();
         loop {
             if self.propagate(&mut domains, pending.drain(..), &mut visit) {
-                let Some(cell) = self.lowest_entropy(&domains, &mut rng) else {
+                let Some(cell) = self.lowest_entropy(&domains, &mut entropies, &mut rng) else {
                     return Ok(domains
                         .iter()
                         .map(|d| d.trailing_zeros() as usize)
@@ -243,17 +269,23 @@ impl<'a, T: Topology> Wfc<'a, T> {
     }
 
     /// Returns the undecided cell with the lowest weighted Shannon entropy, ties broken by
-    /// seeded noise, or `None` when every cell is decided.
-    fn lowest_entropy(&self, domains: &[u64], rng: &mut StdRng) -> Option<CellId> {
+    /// seeded noise, or `None` when every cell is decided. Entropies are cached by domain,
+    /// since few distinct domains occur.
+    fn lowest_entropy(
+        &self,
+        domains: &[u64],
+        entropies: &mut HashMap<u64, f64>,
+        rng: &mut StdRng,
+    ) -> Option<CellId> {
         domains
             .iter()
             .enumerate()
             .filter(|(_, domain)| domain.count_ones() > 1)
             .map(|(cell, &domain)| {
-                (
-                    self.tileset.entropy(domain) + rng.random_range(0.0..1e-6),
-                    cell,
-                )
+                let entropy = *entropies
+                    .entry(domain)
+                    .or_insert_with(|| self.tileset.entropy(domain));
+                (entropy + rng.random_range(0.0..1e-6), cell)
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, cell)| cell)
