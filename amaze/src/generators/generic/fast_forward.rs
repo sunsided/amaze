@@ -109,13 +109,25 @@ impl Walk {
         let label = self.labels[start];
         let size = self.labels.iter().filter(|&&l| l == label).count();
         let patience = PATIENCE_PER_CELL * size;
-        let (mut current, mut remaining, mut idle) = (start, size - 1, 0);
+        // Only the uncarved cells count: a restart may begin in a partly carved component.
+        let uncarved = self
+            .labels
+            .iter()
+            .zip(&self.visited)
+            .filter(|&(&l, &v)| l == label && !v)
+            .count();
+        let (mut current, mut remaining, mut idle) = (start, uncarved - 1, 0);
         self.visited[current] = true;
         visitor.on_step(CellStep::Visit { cell: current });
 
         while remaining > 0 {
             let next = if idle >= patience {
-                self.jump(grid, current, rng)
+                // No carved cell can open a passage out: leave the rest to a new tree.
+                let Some(edge) = self.jump(grid, current, rng) else {
+                    break;
+                };
+
+                edge
             } else {
                 let Some(next) = random_neighbour(grid.topology(), current, rng, &mut self.buffer)
                 else {
@@ -147,13 +159,14 @@ impl Walk {
     }
 
     /// Draws the edge through which a walk from `current` first leaves the carved cells of
-    /// its component, without walking.
+    /// its component, without walking; `None` when no carved cell can open a passage to an
+    /// uncarved one.
     fn jump<T: Topology>(
         &self,
         grid: &PassageGrid<T>,
         current: CellId,
         rng: &mut StdRng,
-    ) -> (CellId, CellId) {
+    ) -> Option<(CellId, CellId)> {
         let topology = grid.topology();
         let label = self.labels[current];
         let carved: Vec<CellId> = (0..self.visited.len())
@@ -206,10 +219,15 @@ impl Walk {
             weights = carved.iter().map(|&c| to_f64(exits(c).count())).collect();
         }
 
+        if !weights.iter().any(|&w| w > 0.0) {
+            return None;
+        }
+
+        // Every positive weight has a factor `exits(c).count()`, so `from` has an exit.
         let from = carved[pick(&weights, rng)];
         let choices: Vec<CellId> = exits(from).collect();
 
-        (from, choices[rng.random_range(0..choices.len())])
+        Some((from, choices[rng.random_range(0..choices.len())]))
     }
 }
 
