@@ -35,7 +35,7 @@ impl ZonedCity {
     #[must_use]
     pub fn zone(&self, coord: GridCoord2D) -> Option<Zone> {
         let width = self.city.width();
-        if coord.x >= width {
+        if coord.x >= width || coord.y >= self.city.height() {
             return None;
         }
 
@@ -239,6 +239,7 @@ impl Growth {
         for step in 1..=signed(length) {
             let (px, py) = (x + dx * step, y + dy * step);
             if self.is_road(px, py) {
+                // Meeting a road on the first step would only double the road beside it.
                 if step > 1 {
                     path.push((px, py));
                 }
@@ -403,7 +404,7 @@ impl Growth {
                 Zone::Residential => 1 + developed / 40,
                 _ => 1,
             };
-            let height = u8::try_from(height.min(40)).expect("at most 40 storeys");
+            let height = u8::try_from(height).unwrap_or(u8::MAX);
             self.city.set(coord, CityTile::Building { lot, height });
         }
 
