@@ -4,10 +4,12 @@
 //! measures, keeping the best-connected map for every combination.
 
 mod missions;
+mod repair;
 #[cfg(test)]
 mod tests;
 
 pub use missions::{MissionElite, MissionExplorer, MissionMeasure};
+pub use repair::{LevelRepair, RepairedLevel};
 
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::registry::{Generator, Map, ParamKind, Settings, Value};

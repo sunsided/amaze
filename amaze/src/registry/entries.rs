@@ -18,8 +18,11 @@ use crate::postprocess::braid;
 use crate::topology::{PassageGrid, SquareTopology};
 #[cfg(feature = "evolve")]
 use crate::{
-    dungeon::DungeonGrid,
-    evolve::{MissionElite, MissionExplorer, MissionMeasure},
+    automaton::{CellularAutomaton, Rule},
+    dungeon::{DungeonGrid, TileType},
+    evolve::{LevelRepair, MissionElite, MissionExplorer, MissionMeasure},
+    grid_coord_2d::GridCoord2D,
+    topology::Square8Topology,
 };
 
 /// Every registered generator, in the order [`super::all`] returns them.
@@ -455,6 +458,19 @@ pub(super) static ALL: &[Generator] = &[
     },
     #[cfg(feature = "evolve")]
     Generator {
+        id: "repaired-caves",
+        name: "Repaired caves",
+        description: "Cellular-automaton caves joined by evolved repair: tunnel or fill, whichever edits fewer tiles.",
+        category: Category::Dungeon,
+        default_size: (64, 40),
+        params: &[
+            float("density", "Rock density", 0.35, 0.6, 0.47),
+            int("evaluations", "Evaluations", 0, 10_000, 1_500),
+        ],
+        build: |s| Map::Dungeon(repaired_caves(s)),
+    },
+    #[cfg(feature = "evolve")]
+    Generator {
         id: "mission-elites",
         name: "Mission elites",
         description: "Lock-and-key dungeons from a MAP-Elites archive, picked by locks and linearity.",
@@ -617,3 +633,30 @@ fn pick(settings: &Settings, index: usize) -> usize {
 
 /// The ant rules offered in the registry, one letter per colour.
 const ANT_RULES: [&str; 4] = ["RL", "LLRR", "RLR", "LRRRRRLLR"];
+
+/// Grows unrepaired cellular-automaton caves and joins them with [`LevelRepair`].
+#[cfg(feature = "evolve")]
+fn repaired_caves(settings: &Settings) -> DungeonGrid {
+    let (width, height) = (settings.width, settings.height);
+    let mut rock = CellularAutomaton::random(
+        Square8Topology::new(width, height),
+        Rule::FOUR_FIVE,
+        settings.seed,
+        real(settings, 0),
+    );
+    rock.run(5);
+    let mut caves = DungeonGrid::new(width, height);
+    for cell in (0..width * height).filter(|&c| !rock.is_alive(c)) {
+        let (x, y) = (cell % width, cell / width);
+        if x > 0 && y > 0 && x + 1 < width && y + 1 < height {
+            caves.set(GridCoord2D::new(x, y), TileType::Floor);
+        }
+    }
+
+    caves.place_walls();
+
+    LevelRepair::new(settings.seed)
+        .with_evaluations(uint(settings, 1) as u64)
+        .repair(&caves)
+        .grid
+}
