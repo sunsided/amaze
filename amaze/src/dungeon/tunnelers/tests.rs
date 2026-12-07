@@ -38,8 +38,19 @@ fn the_floor_share_caps_digging() {
         .with_floor_share(0.2)
         .generate(60, 40);
 
-    // The last step may overshoot by one corridor cross-section or room.
-    assert!(dungeon.floor_count() <= 480 + 60);
+    // The last step may overshoot by one corridor cross-section and one room.
+    assert!(dungeon.floor_count() <= 480 + 3 + 48);
+}
+
+#[test]
+fn a_zero_lifetime_digs_one_step() {
+    let dungeon = Tunnelers::new(1).with_lifetime(0).generate(30, 20);
+
+    assert_eq!(
+        dungeon.reachable_floors(dungeon.exit().unwrap()).len(),
+        dungeon.floor_count()
+    );
+    assert!(dungeon.floor_count() <= 3 + 48);
 }
 
 #[test]

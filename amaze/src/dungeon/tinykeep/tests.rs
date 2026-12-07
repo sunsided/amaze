@@ -95,3 +95,12 @@ fn no_rooms_give_an_empty_dungeon() {
     assert_eq!(dungeon.floor_count(), 0);
     assert_eq!(dungeon.exit(), None);
 }
+
+#[test]
+fn a_single_room_is_a_dungeon() {
+    let dungeon = TinyKeep::new(1).with_rooms(1, 5).generate();
+    let exit = dungeon.exit().unwrap();
+
+    assert!(dungeon.floor_count() >= 9);
+    assert_eq!(dungeon.reachable_floors(exit).len(), dungeon.floor_count());
+}

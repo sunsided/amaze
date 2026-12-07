@@ -77,8 +77,16 @@ impl Tunnelers {
     }
 
     /// Sets the chances per step to turn, branch and attach a room.
+    ///
+    /// # Panics
+    ///
+    /// Panics when a chance is NaN.
     #[must_use]
     pub const fn with_chances(mut self, turn: f64, branch: f64, room: f64) -> Self {
+        assert!(
+            !turn.is_nan() && !branch.is_nan() && !room.is_nan(),
+            "chances must be numbers"
+        );
         self.turn_chance = turn.clamp(0.0, 1.0);
         self.branch_chance = branch.clamp(0.0, 1.0);
         self.room_chance = room.clamp(0.0, 1.0);
@@ -93,8 +101,13 @@ impl Tunnelers {
     }
 
     /// Sets the share of the map that may become floor.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `floor_share` is NaN.
     #[must_use]
     pub const fn with_floor_share(mut self, floor_share: f64) -> Self {
+        assert!(!floor_share.is_nan(), "the floor share must be a number");
         self.floor_share = floor_share.clamp(0.0, 1.0);
         self
     }
@@ -133,6 +146,10 @@ impl Tunnelers {
         while !agents.is_empty() && as_f64(dungeon.floor_count()) < target {
             let mut children = Vec::new();
             for agent in &mut agents {
+                if as_f64(dungeon.floor_count()) >= target {
+                    break;
+                }
+
                 self.advance(agent, &mut dungeon, &mut rng, &mut children, visitor);
             }
 
@@ -189,7 +206,7 @@ impl Tunnelers {
         if inside(dungeon, x, y, agent.width) {
             (agent.x, agent.y) = (x, y);
         }
-        agent.life -= 1;
+        agent.life = agent.life.saturating_sub(1);
     }
 }
 
