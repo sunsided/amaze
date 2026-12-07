@@ -128,6 +128,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Cathedral
 `Cathedral` (after [Boris the Brave on Diablo 1](https://www.boristhebrave.com/2019/07/14/dungeon-generation-in-diablo-1/)): a central room, or with a coin flip a spine of three rooms joined by a three-tile hall, then rooms bud off every room's sides, each generation on the other axis, kept where they fit behind a one-tile wall with a door in its middle. Composable `FixUp` passes reshape the result: `Pillars` raises pillar grids in large rooms, `FillNooks` smooths notches in walls; both keep every floor reachable.
 
+### Infinite mazes
+`infinite::InfiniteMaze`: an endless maze in square chunks, each a function of the seed and its own coordinates only, after the locality condition of Najafgholizadeh and Afsharchi (arXiv 2611.01048). Inside a chunk the cells form a Wilson spanning tree; each east and south edge gets exactly one door, at a place hashed from the seed and that edge, so neighbouring chunks agree without seeing each other. Every chunk is connected and joined to all four neighbours, so the world is one region; `window` cuts any rectangle out of it, at any coordinates.
+
 ### Evolutionary WFC
 `evolve::SampleEvolver` (feature `evolve`): after Rajesh, Khalifa and Togelius (arXiv 2607.02082), a genetic algorithm evolves the small input bitmap of overlapping WFC instead of its output. Each 6 × 6 sample is learned as 3 × 3 patterns and generates a map, scored by how far its floor share is from a target, a little per extra floor region, and a large penalty for contradictions. WFC keeps the local style; the evolved sample steers global goals WFC cannot express.
 

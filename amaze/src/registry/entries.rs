@@ -14,6 +14,7 @@ use crate::generators::{
     MazeGenerator, Prim, RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, TruePrim,
     Wilson,
 };
+use crate::infinite::InfiniteMaze;
 use crate::postprocess::braid;
 use crate::topology::{PassageGrid, SquareTopology};
 #[cfg(feature = "evolve")]
@@ -188,6 +189,31 @@ pub(super) static ALL: &[Generator] = &[
                     .with_generations(uint(s, 1))
                     .generate(s.width, s.height),
             )
+        },
+    },
+    Generator {
+        id: "infinite-maze",
+        name: "Infinite maze",
+        description: "An endless maze whose chunks are generated independently and always fit.",
+        category: Category::Dungeon,
+        default_size: (64, 48),
+        params: &[
+            int("chunk", "Chunk cells", 2, 32, 8),
+            int("east", "Chunks east", 0, 1_000_000, 0),
+            int("south", "Chunks south", 0, 1_000_000, 0),
+        ],
+        build: |s| {
+            let world = InfiniteMaze::new(s.seed).with_chunk_cells(uint(s, 0));
+            let side = world.chunk_tiles() as i64;
+            let mut window = world.window(
+                uint(s, 1) as i64 * side,
+                uint(s, 2) as i64 * side,
+                s.width,
+                s.height,
+            );
+            window.place_walls();
+
+            Map::Dungeon(window)
         },
     },
     Generator {

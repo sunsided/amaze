@@ -92,6 +92,7 @@ pub mod generators;
 mod grid_coord_2d;
 pub mod grid_rect;
 mod hex_coord;
+pub mod infinite;
 pub mod labyrinth;
 #[cfg(feature = "moving-ai")]
 pub mod moving_ai;
