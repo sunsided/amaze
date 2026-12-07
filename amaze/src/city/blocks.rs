@@ -99,6 +99,10 @@ impl BlockCity {
     #[must_use]
     pub fn generate(&self, width: usize, height: usize) -> CityGrid {
         let mut city = CityGrid::new(width, height);
+        if width == 0 || height == 0 {
+            return city;
+        }
+
         let mut rng = StdRng::seed_from_u64(self.seed);
         let mut lots = 0;
         let whole = GridRect::new(GridCoord2D::new(0, 0), width, height);

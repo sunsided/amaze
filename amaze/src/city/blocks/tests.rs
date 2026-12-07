@@ -98,3 +98,20 @@ fn same_seed_gives_same_city() {
         BlockCity::new(9).generate(64, 48)
     );
 }
+
+#[test]
+fn plaza_share_makes_plazas() {
+    let count = |city: &CityGrid, tile| city.iter().filter(|&(_, t)| t == tile).count();
+    let paved = BlockCity::new(5).with_open_space(0.0, 1.0).generate(64, 48);
+
+    assert!(count(&paved, CityTile::Plaza) > 0);
+    assert_eq!(count(&paved, CityTile::Park), 0);
+}
+
+#[test]
+fn empty_maps_stay_empty() {
+    for (width, height) in [(0, 0), (64, 0), (0, 48)] {
+        let city = BlockCity::new(1).with_river(true).generate(width, height);
+        assert_eq!(city.iter().count(), 0);
+    }
+}
