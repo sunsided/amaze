@@ -23,6 +23,7 @@
 //!     PO["Portals&lt;T&gt;"] --> T
 //!     M["Masked&lt;T&gt;"] --> T
 //!     L["Layered&lt;T&gt;"] --> T
+//!     WV[WeaveTopology] --> T
 //!     O[OctagonSquareTopology] --> T
 //!     P <-->|From| W4[Wall4Grid]
 //!     P <-->|From| W6[Wall6Grid]
@@ -57,6 +58,7 @@ mod portals;
 mod square;
 mod square8;
 mod triangle;
+mod weave;
 mod wrapped;
 
 pub use cairo::CairoTopology;
@@ -71,6 +73,7 @@ pub use portals::Portals;
 pub use square::SquareTopology;
 pub use square8::Square8Topology;
 pub use triangle::TriangleTopology;
+pub use weave::WeaveTopology;
 pub use wrapped::{Wrap, WrappedSquareTopology};
 
 use std::ops::Range;
@@ -172,6 +175,17 @@ pub trait Topology {
     fn crossing(&self, cell: CellId, slot: usize) -> Option<(CellId, usize)> {
         let _ = (cell, slot);
         None
+    }
+
+    /// Returns whether the passage through `slot` of `cell` may open, given which passages
+    /// are open now (`is_open(cell, slot)`).
+    ///
+    /// The default forbids opening a passage whose [`crossing`](Topology::crossing) is open.
+    /// Grids with richer rules, such as [`WeaveTopology`]'s tunnels, override it.
+    /// [`PassageGrid::can_open`] asks this and every generic generator respects it.
+    fn permits(&self, cell: CellId, slot: usize, is_open: &dyn Fn(CellId, usize) -> bool) -> bool {
+        self.crossing(cell, slot)
+            .is_none_or(|(other, other_slot)| !is_open(other, other_slot))
     }
 
     /// Returns the centroid of the vertices of the polygon of `cell`.

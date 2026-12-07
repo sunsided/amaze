@@ -4,8 +4,8 @@ use super::*;
 use crate::generators::{MixedCell, NewestCell, OldestCell, RandomCell};
 use crate::topology::{
     CairoTopology, HexTopology, Layered, Masked, OctagonSquareTopology, PassageGrid, PolarTopology,
-    Portals, Square8Topology, SquareTopology, Topology, TriangleTopology, WrappedSquareTopology,
-    component_labels,
+    Portals, Square8Topology, SquareTopology, Topology, TriangleTopology, WeaveTopology,
+    WrappedSquareTopology, component_labels,
 };
 
 /// Seeds every generator is checked with.
@@ -33,6 +33,9 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
             assert_perfect(&generator, torus, &at("torus"));
             let klein = WrappedSquareTopology::klein(width, height);
             assert_perfect(&generator, klein, &at("klein"));
+            let weave = WeaveTopology::new(width, height);
+            assert_perfect(&generator, weave, &at("weave"));
+            assert_clean_tunnels(&generator.generate(weave));
             let cube = Layered::new(SquareTopology::new(width, height), 3);
             assert_perfect(&generator, cube, &at("3 levels of square"));
             let prisms = Layered::new(HexTopology::new(width, height), 2);
@@ -111,6 +114,49 @@ fn assert_spanning_forest<T: Topology>(grid: &PassageGrid<T>, label: &str) {
             "{label} connects all of cell {cell}'s component"
         );
     }
+}
+
+/// Asserts that every open tunnel of `grid` runs under a straight corridor across it.
+fn assert_clean_tunnels(grid: &PassageGrid<WeaveTopology>) {
+    for cell in grid.topology().cells() {
+        for direction in 0..4 {
+            let slot = direction + WeaveTopology::TUNNEL;
+            if !grid.is_open(cell, slot) {
+                continue;
+            }
+
+            let middle = grid.topology().tunnelled_cell(cell, slot).expect("tunnel");
+            assert!(
+                grid.is_open(middle, (direction + 1) % 4),
+                "corridor across {middle}"
+            );
+            assert!(
+                grid.is_open(middle, (direction + 3) % 4),
+                "corridor across {middle}"
+            );
+            assert!(
+                !grid.is_open(middle, direction),
+                "no passage along {middle}"
+            );
+            assert!(
+                !grid.is_open(middle, (direction + 2) % 4),
+                "no passage along {middle}"
+            );
+        }
+    }
+}
+
+#[test]
+fn weave_mazes_contain_tunnels() {
+    let grid = RecursiveBacktracker::new(5).generate(WeaveTopology::new(16, 16));
+    let tunnels = grid
+        .topology()
+        .cells()
+        .flat_map(|cell| (4..8).map(move |slot| (cell, slot)))
+        .filter(|&(cell, slot)| grid.is_open(cell, slot))
+        .count();
+
+    assert!(tunnels > 0, "a 16x16 backtracker weave has tunnels");
 }
 
 /// Asserts that no two open passages of `grid` cross.

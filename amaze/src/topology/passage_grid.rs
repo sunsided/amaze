@@ -65,8 +65,9 @@ impl<T: Topology> PassageGrid<T> {
         slot < MAX_SLOTS && self.open[cell] & (1 << slot) != 0
     }
 
-    /// Returns whether `slot` of `cell` leads to a neighbour and opening it would not cross
-    /// an open passage (see [`Topology::crossing`]).
+    /// Returns whether `slot` of `cell` leads to a neighbour and the topology permits
+    /// opening it now (see [`Topology::permits`]); for example, it must not cross an open
+    /// passage.
     ///
     /// # Panics
     ///
@@ -77,13 +78,13 @@ impl<T: Topology> PassageGrid<T> {
             return false;
         }
 
-        self.topology
-            .crossing(cell, slot)
-            .is_none_or(|(other, other_slot)| !self.is_open(other, other_slot))
+        self.topology.permits(cell, slot, &|other, other_slot| {
+            self.is_open(other, other_slot)
+        })
     }
 
-    /// Returns whether the adjacent cells `a` and `b` can be joined without crossing an open
-    /// passage. Returns `false` when they are not adjacent.
+    /// Returns whether the adjacent cells `a` and `b` can be joined now (see
+    /// [`Self::can_open`]). Returns `false` when they are not adjacent.
     #[must_use]
     pub fn can_open_between(&self, a: CellId, b: CellId) -> bool {
         self.topology

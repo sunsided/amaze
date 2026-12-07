@@ -115,6 +115,20 @@ impl<T: Topology> Topology for Layered<T> {
         Some((self.cell_at(self.level(cell), other)?, other_slot))
     }
 
+    fn permits(&self, cell: CellId, slot: usize, is_open: &dyn Fn(CellId, usize) -> bool) -> bool {
+        if slot >= self.up_slot(cell) {
+            return true;
+        }
+
+        let level = self.level(cell);
+        let level_open = |base, base_slot| {
+            self.cell_at(level, base)
+                .is_some_and(|other| is_open(other, base_slot))
+        };
+
+        self.base.permits(self.base_cell(cell), slot, &level_open)
+    }
+
     fn cell_centre(&self, cell: CellId) -> Point2 {
         self.base.cell_centre(self.base_cell(cell))
     }

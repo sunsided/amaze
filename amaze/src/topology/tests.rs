@@ -454,3 +454,24 @@ fn layered_crossings_stay_on_their_level() {
         Some((5, Square8Topology::SOUTH_WEST))
     );
 }
+
+#[test]
+fn weave_topology_is_symmetric() {
+    assert_symmetric_with_shared_sides(&WeaveTopology::new(5, 4));
+}
+
+#[test]
+fn tunnels_need_a_crossing_corridor_and_block_it() {
+    let mut grid = PassageGrid::new(WeaveTopology::new(3, 3));
+    let east_tunnel = SquareTopology::EAST + WeaveTopology::TUNNEL;
+
+    // Tunnel from (0, 1) under (1, 1) to (2, 1) needs (1, 1) open north and south.
+    assert!(!grid.can_open(3, east_tunnel));
+    grid.open_passage(1, 4);
+    grid.open_passage(4, 7);
+    assert!(grid.can_open(3, east_tunnel));
+
+    grid.set_slot(3, east_tunnel, true);
+    assert!(!grid.can_open_between(3, 4));
+    assert!(!grid.can_open_between(4, 5));
+}
