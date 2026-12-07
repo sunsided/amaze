@@ -6,7 +6,9 @@ use std::str::FromStr;
 /// A life-like rule: which live-neighbour counts give birth to a dead cell and which keep a
 /// live cell alive. Counts above 31 never do.
 ///
-/// Parses from and prints as B/S notation, such as `B3/S12345`.
+/// Parses from and prints as B/S notation, such as `B3/S12345`. The named rules come from
+/// the Moore neighbourhood ([`Square8Topology`](crate::topology::Square8Topology)); on
+/// topologies with other neighbour counts the same rule grows different patterns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Rule {
     /// Bit `n` is set when `n` live neighbours give birth.

@@ -1,7 +1,9 @@
 //! Tests of the cellular automata.
 
 use super::{CellularAutomaton, Rule, RuleError};
-use crate::topology::{HexTopology, Masked, Square8Topology, SquareTopology, Topology};
+use crate::topology::{
+    HexTopology, Masked, Square8Topology, SquareTopology, Topology, component_labels,
+};
 
 #[test]
 fn rules_parse_and_print_in_b_s_notation() {
@@ -92,12 +94,28 @@ fn connecting_carves_the_fewest_walls() {
 #[test]
 fn each_part_of_a_split_grid_is_connected_on_its_own() {
     let topology = Masked::from_ascii("#####..#####\n#####..#####\n#####..#####\n#####..#####");
+    let (parts, _) = component_labels(&topology);
     let mut cave = CellularAutomaton::random(topology, Rule::CAVE, 1, 0.45);
     cave.run(10);
     cave.connect_open_regions();
 
-    assert!(
-        cave.open_region_count() <= 2,
-        "one region per island at most"
+    let mut open_parts: Vec<usize> = (0..parts.len())
+        .filter(|&cell| !cave.is_alive(cell))
+        .map(|cell| parts[cell])
+        .collect();
+    open_parts.sort_unstable();
+    open_parts.dedup();
+    assert_eq!(
+        cave.open_region_count(),
+        open_parts.len(),
+        "one region per island"
     );
+}
+
+#[test]
+fn connecting_an_empty_grid_does_nothing() {
+    let mut automaton = CellularAutomaton::new(SquareTopology::new(0, 0), Rule::MAZE);
+    automaton.connect_open_regions();
+
+    assert_eq!(automaton.open_region_count(), 0);
 }
