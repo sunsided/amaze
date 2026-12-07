@@ -11,6 +11,7 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 - `Square8Topology`: 8-connected squares with diagonal passages (Pullen's "zeta" mazes). Two diagonals through the same corner never both open (`Topology::crossing`).
 - `OctagonSquareTopology`: truncated square tiling (Pullen's "upsilon" mazes); octagons with 8 neighbours alternate with 45°-rotated squares with 4.
 - `TriangleTopology`: equilateral triangles alternating up and down (Pullen's "delta" mazes), 3 neighbours each.
+- `PolarTopology`: concentric rings around a centre cell, subdivided to keep cells square-ish (Pullen's "theta" mazes, Buck ch. 7).
 
 ## Maze Generators
 

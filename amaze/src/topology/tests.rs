@@ -246,3 +246,27 @@ fn single_triangle_column_is_disconnected() {
     assert_eq!(grid.topology().neighbours(1).count(), 1);
     assert_eq!(grid.topology().neighbours(2).count(), 0);
 }
+
+#[test]
+fn polar_topology_is_symmetric_and_planar() {
+    assert_symmetric_with_shared_sides(&PolarTopology::new(7));
+}
+
+#[test]
+fn polar_rings_subdivide() {
+    let topology = PolarTopology::new(5);
+
+    let lens: Vec<usize> = (0..5).map(|ring| topology.ring_len(ring)).collect();
+    assert_eq!(lens, [1, 6, 12, 24, 24]);
+    assert_eq!(topology.cell_count(), 67);
+    assert_eq!(topology.neighbours(0).count(), 6);
+    assert_eq!(topology.position(7), (2, 0));
+}
+
+#[test]
+fn polar_single_cell_has_no_neighbours() {
+    let topology = PolarTopology::new(1);
+
+    assert_eq!(topology.cell_count(), 1);
+    assert_eq!(topology.neighbours(0).count(), 0);
+}

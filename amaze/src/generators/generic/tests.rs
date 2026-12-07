@@ -3,8 +3,8 @@
 use super::*;
 use crate::generators::{MixedCell, NewestCell, OldestCell, RandomCell};
 use crate::topology::{
-    HexTopology, OctagonSquareTopology, PassageGrid, Square8Topology, SquareTopology, Topology,
-    TriangleTopology,
+    HexTopology, OctagonSquareTopology, PassageGrid, PolarTopology, Square8Topology,
+    SquareTopology, Topology, TriangleTopology,
 };
 
 /// Seeds every generator is checked with.
@@ -37,6 +37,8 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
                 delta.is_perfect(),
                 "delta {delta_width}x{height} seed {seed}"
             );
+            let theta = make(seed).generate(PolarTopology::new(height));
+            assert!(theta.is_perfect(), "theta {height} rings seed {seed}");
             assert_eq!(square.1.last(), Some(&CellStep::Complete));
             assert_eq!(
                 make(seed).generate(SquareTopology::new(width, height)),
