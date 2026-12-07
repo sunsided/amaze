@@ -839,25 +839,25 @@ fn render_maze(ui: &mut egui::Ui, app: &mut MyApp, ctx: &egui::Context) {
             if wall.contains(Direction4::NORTH) {
                 painter.line_segment(
                     [top_left, top_right],
-                    egui::Stroke::new(2.0, Color32::BLACK),
+                    egui::Stroke::new(2.0_f32, Color32::BLACK),
                 );
             }
             if wall.contains(Direction4::SOUTH) {
                 painter.line_segment(
                     [bottom_left, bottom_right],
-                    egui::Stroke::new(2.0, Color32::BLACK),
+                    egui::Stroke::new(2.0_f32, Color32::BLACK),
                 );
             }
             if wall.contains(Direction4::EAST) {
                 painter.line_segment(
                     [top_right, bottom_right],
-                    egui::Stroke::new(2.0, Color32::BLACK),
+                    egui::Stroke::new(2.0_f32, Color32::BLACK),
                 );
             }
             if wall.contains(Direction4::WEST) {
                 painter.line_segment(
                     [top_left, bottom_left],
-                    egui::Stroke::new(2.0, Color32::BLACK),
+                    egui::Stroke::new(2.0_f32, Color32::BLACK),
                 );
             }
         }
@@ -1143,7 +1143,7 @@ fn render_hex_maze(ui: &mut egui::Ui, app: &mut MyApp, ctx: &egui::Context) {
             None
         };
 
-    let stroke = egui::Stroke::new(2.0, Color32::BLACK);
+    let stroke = egui::Stroke::new(2.0_f32, Color32::BLACK);
 
     // Alternating cell fills. Hex grids can't be 2-colored with all neighbors
     // distinct, so we use a 3-coloring based on axial coords: `(q - r) mod 3`.
