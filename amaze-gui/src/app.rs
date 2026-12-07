@@ -57,7 +57,7 @@ fn canvas(app: &mut MyApp, ui: &mut egui::Ui) {
             render_hex_maze(&painter, &response, app);
             None
         }
-        Mode::Maze => Some(render_maze(&painter, &response, app)),
+        Mode::Maze => render_maze(&painter, &response, app),
         Mode::Dungeon => Some(render_dungeon(&painter, &response, app)),
         Mode::City => Some(render_city(&painter, app)),
     };
@@ -110,9 +110,10 @@ mod tests {
     }
 
     /// Runs `frames` frames of the whole UI and returns the mean CPU time per frame in
-    /// milliseconds, including tessellation, after zooming the canvas to `scale` points
+    /// milliseconds, including tessellation, and the vertices of the last frame, after
+    /// zooming the canvas to `scale` points
     /// per cell, or leaving it fitted for `None`.
-    fn mean_frame_ms(app: &mut MyApp, scale: Option<f32>, frames: u32) -> f64 {
+    fn mean_frame_ms(app: &mut MyApp, scale: Option<f32>, frames: u32) -> (f64, usize) {
         let ctx = egui::Context::default();
         crate::theme::install(&ctx);
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
@@ -153,11 +154,21 @@ mod tests {
         }
 
         let start = Instant::now();
+        let mut vertices = 0;
         for _ in 0..frames {
-            run(app, Vec::new());
+            vertices = run(app, Vec::new())
+                .iter()
+                .map(|clipped| match &clipped.primitive {
+                    egui::epaint::Primitive::Mesh(mesh) => mesh.vertices.len(),
+                    egui::epaint::Primitive::Callback(_) => 0,
+                })
+                .sum();
         }
 
-        start.elapsed().as_secs_f64() * 1e3 / f64::from(frames)
+        (
+            start.elapsed().as_secs_f64() * 1e3 / f64::from(frames),
+            vertices,
+        )
     }
 
     /// Prints the frame time for 200² and 1000² mazes: fitted, at the densest mesh just
@@ -166,12 +177,20 @@ mod tests {
     #[test]
     #[ignore = "a measurement, not a check"]
     fn frame_time() {
+        // The first dense frames pay for allocator growth; keep them out of the numbers.
+        mean_frame_ms(&mut app_with_maze(200), Some(6.5), 60);
         for size in [200, 1000] {
             for scale in [None, Some(6.5), Some(40.0)] {
                 let mut app = app_with_maze(size);
-                let ms = mean_frame_ms(&mut app, scale, 60);
+                let (ms, vertices) = mean_frame_ms(&mut app, scale, 60);
                 let scale = app.camera.scale();
-                println!("{size}x{size} at {scale:.1} pt per cell: {ms:.2} ms per frame");
+                let visible = app.camera.visible_world();
+                println!(
+                    "{size}x{size} at {scale:.1} pt per cell: {ms:.2} ms per frame, \
+                     {vertices} vertices, {:.0}x{:.0} cells visible",
+                    visible.width(),
+                    visible.height()
+                );
             }
         }
     }

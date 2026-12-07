@@ -19,7 +19,11 @@ const DARK: Color32 = Color32::from_rgb(220, 220, 220);
 const WALL: Color32 = Color32::BLACK;
 
 /// Draws the square maze, picks start and goal on click and shows the route between them.
-pub(crate) fn render_maze(painter: &Painter, response: &Response, app: &mut MyApp) -> Thumbnail {
+pub(crate) fn render_maze(
+    painter: &Painter,
+    response: &Response,
+    app: &mut MyApp,
+) -> Option<Thumbnail> {
     let maze = app.maze.lock().unwrap();
     let (width, height) = (maze.width(), maze.height());
     let hovered = response
@@ -70,6 +74,14 @@ pub(crate) fn render_maze(painter: &Painter, response: &Response, app: &mut MyAp
         }
     };
 
+    // The block texture is only needed for the zoomed-out view and the minimap; drawing
+    // it every frame of an animation would cost more than the mesh.
+    let textured = app.camera.scale() < TEXTURE_BELOW;
+    if !textured && app.camera.viewport().contains_rect(app.camera.map_rect()) {
+        draw_mesh(painter, &app.camera, &maze, &fill);
+        return None;
+    }
+
     let thumbnail = Thumbnail {
         texture: app
             .texture
@@ -77,7 +89,7 @@ pub(crate) fn render_maze(painter: &Painter, response: &Response, app: &mut MyAp
             .id(),
         world: block_world(width, height),
     };
-    if app.camera.scale() < TEXTURE_BELOW {
+    if textured {
         painter.image(
             thumbnail.texture,
             egui::Rect::from_min_max(
@@ -98,22 +110,35 @@ pub(crate) fn render_maze(painter: &Painter, response: &Response, app: &mut MyAp
             painter.rect_filled(cell_rect(&app.camera, x, y), 0.0, fill(x, y));
         }
 
-        return thumbnail;
+        return Some(thumbnail);
     }
 
+    draw_mesh(painter, &app.camera, &maze, &fill);
+
+    Some(thumbnail)
+}
+
+/// Draws the visible cells, filled by `fill`, and their walls as one mesh.
+fn draw_mesh(
+    painter: &Painter,
+    camera: &crate::camera::Camera,
+    maze: &Wall4Grid,
+    fill: &impl Fn(usize, usize) -> Color32,
+) {
+    let (width, height) = (maze.width(), maze.height());
     let mut mesh = Mesh::default();
-    let (columns, rows) = visible_cells(&app.camera, width, height);
+    let (columns, rows) = visible_cells(camera, width, height);
     for y in rows.clone() {
         for x in columns.clone() {
-            mesh.add_colored_rect(cell_rect(&app.camera, x, y), fill(x, y));
+            mesh.add_colored_rect(cell_rect(camera, x, y), fill(x, y));
         }
     }
 
-    let thickness = (app.camera.scale() * 0.07).clamp(1.0, 3.0);
+    let thickness = (camera.scale() * 0.07).clamp(1.0, 3.0);
     for y in rows {
         for x in columns.clone() {
             let walls = maze[GridCoord2D::new(x, y)];
-            let rect = cell_rect(&app.camera, x, y);
+            let rect = cell_rect(camera, x, y);
             // Walls are stored on both sides; each cell draws its north and west ones, and
             // the last row and column close the maze.
             for (side, a, b, own) in [
@@ -140,8 +165,6 @@ pub(crate) fn render_maze(painter: &Painter, response: &Response, app: &mut MyAp
     }
 
     painter.add(mesh);
-
-    thumbnail
 }
 
 /// Draws the maze as blocks, `2w+1` by `2h+1` texels: a texel per cell, per wall and per
