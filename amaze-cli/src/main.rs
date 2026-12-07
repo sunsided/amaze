@@ -228,6 +228,13 @@ fn main() {
                         .long("scen")
                         .help("also write this many random scenarios to <generator>.map.scen")
                         .value_parser(value_parser!(usize)),
+                )
+                .arg(
+                    Arg::new("query")
+                        .short('q')
+                        .long("query")
+                        .help("generator parameters as a query, e.g. \"bias=0.8&braid=0.2\"; see `list`")
+                        .value_parser(value_parser!(String)),
                 ),
         )
         .subcommand(
@@ -622,7 +629,11 @@ fn print_generators() {
 fn print_moving_ai(args: &clap::ArgMatches) {
     let id = args.get_one::<String>("generator").expect("required");
     let generator = registry::find(id).expect("validated by clap");
-    let mut settings = generator.default_settings();
+    let query = args.get_one::<String>("query").map_or("", String::as_str);
+    let mut settings = generator.parse_query(query).unwrap_or_else(|error| {
+        eprintln!("bad --query for {id}: {error}");
+        std::process::exit(2);
+    });
     settings.seed = *args.get_one::<u64>("seed").expect("defaulted");
     if let Some(&width) = args.get_one::<usize>("width") {
         settings.width = width;

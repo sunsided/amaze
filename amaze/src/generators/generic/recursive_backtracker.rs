@@ -1,8 +1,8 @@
 //! Recursive backtracking (randomised depth-first search) on any topology.
 
 use super::forest::next_unvisited;
-use super::neighbours::random_neighbour_where;
-use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
+use super::neighbours::weighted_neighbour_where;
+use super::{CellStep, CellVisitor, MazeGenerator, SlotWeights, rng_from, seeded_constructors};
 use crate::topology::{PassageGrid, Topology};
 
 /// Randomised depth-first search from cell `0`.
@@ -13,9 +13,11 @@ use crate::topology::{PassageGrid, Topology};
 pub struct RecursiveBacktracker {
     /// Seed of the random number generator.
     seed: u64,
+    /// How strongly each passage direction is preferred.
+    weights: SlotWeights,
 }
 
-seeded_constructors!(RecursiveBacktracker);
+seeded_constructors!(RecursiveBacktracker, weighted);
 
 impl MazeGenerator for RecursiveBacktracker {
     fn carve<T: Topology, V: CellVisitor>(&self, grid: &mut PassageGrid<T>, visitor: &mut V) {
@@ -34,11 +36,12 @@ impl MazeGenerator for RecursiveBacktracker {
         visitor.on_step(CellStep::Visit { cell: current });
 
         loop {
-            let next = random_neighbour_where(
+            let next = weighted_neighbour_where(
                 grid.topology(),
                 current,
                 &mut rng,
                 &mut buffer,
+                self.weights,
                 |slot, n| !visited[n] && grid.can_open(current, slot),
             );
 

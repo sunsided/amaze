@@ -11,8 +11,8 @@ use crate::dungeon::{
 };
 use crate::generators::{
     AldousBroder, BlobbyDivision, FastForwardAldousBroder, Houston, HuntAndKill, Kruskal,
-    MazeGenerator, Prim, RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, TruePrim,
-    Wilson,
+    MazeGenerator, Prim, RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, SlotWeights,
+    TruePrim, Wilson,
 };
 use crate::infinite::InfiniteMaze;
 use crate::postprocess::braid;
@@ -32,11 +32,14 @@ use crate::{
 
 /// Every registered generator, in the order [`super::all`] returns them.
 pub(super) static ALL: &[Generator] = &[
-    maze(
+    weighted_maze(
         "recursive-backtracker",
         "Recursive backtracker",
         "Long winding corridors with few dead ends.",
-        |s| braided(s, RecursiveBacktracker::new(s.seed).generate(square(s))),
+        |s| {
+            let generator = RecursiveBacktracker::new(s.seed).with_slot_weights(bias(s));
+            braided(s, generator.generate(square(s)))
+        },
     ),
     maze(
         "wilson",
@@ -68,17 +71,31 @@ pub(super) static ALL: &[Generator] = &[
         "Aldous-Broder until a third is visited, then Wilson.",
         |s| braided(s, Houston::new(s.seed).generate(square(s))),
     ),
-    maze(
+    weighted_maze(
         "kruskal",
         "Kruskal",
         "Joins random walls between separate regions; many short dead ends.",
-        |s| braided(s, Kruskal::new(s.seed).generate(square(s))),
+        |s| {
+            braided(
+                s,
+                Kruskal::new(s.seed)
+                    .with_slot_weights(bias(s))
+                    .generate(square(s)),
+            )
+        },
     ),
-    maze(
+    weighted_maze(
         "prim",
         "Prim",
         "Grows from one cell through random frontier cells; radial texture.",
-        |s| braided(s, Prim::new(s.seed).generate(square(s))),
+        |s| {
+            braided(
+                s,
+                Prim::new(s.seed)
+                    .with_slot_weights(bias(s))
+                    .generate(square(s)),
+            )
+        },
     ),
     maze(
         "true-prim",
@@ -86,11 +103,18 @@ pub(super) static ALL: &[Generator] = &[
         "Prim over random edge weights; even more short dead ends.",
         |s| braided(s, TruePrim::new(s.seed).generate(square(s))),
     ),
-    maze(
+    weighted_maze(
         "hunt-and-kill",
         "Hunt and kill",
         "Random walks that restart beside the carved area; long passages.",
-        |s| braided(s, HuntAndKill::new(s.seed).generate(square(s))),
+        |s| {
+            braided(
+                s,
+                HuntAndKill::new(s.seed)
+                    .with_slot_weights(bias(s))
+                    .generate(square(s)),
+            )
+        },
     ),
     maze(
         "recursive-division",
@@ -598,6 +622,44 @@ pub(super) static ALL: &[Generator] = &[
 
 /// The parameters every maze shares: how many dead ends to braid away.
 static MAZE_PARAMS: &[Param] = &[float("braid", "Braid", 0.0, 1.0, 0.0)];
+
+/// The parameters of mazes that take [`SlotWeights`]: braiding, then a bias between
+/// north–south (-1) and east–west (1) passages.
+static WEIGHTED_PARAMS: &[Param] = &[
+    float("braid", "Braid", 0.0, 1.0, 0.0),
+    float("bias", "Direction bias", -1.0, 1.0, 0.0),
+];
+
+/// Returns a maze entry like [`maze`] that also takes a direction bias.
+const fn weighted_maze(
+    id: &'static str,
+    name: &'static str,
+    description: &'static str,
+    build: fn(&Settings) -> Map,
+) -> Generator {
+    Generator {
+        params: WEIGHTED_PARAMS,
+        ..maze(id, name, description, build)
+    }
+}
+
+/// Returns the slot weights of the direction bias: up to 8 : 1 for east–west passages at
+/// 1, for north–south ones at -1, uniform at 0.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the weights lie in 1..=8"
+)]
+fn bias(settings: &Settings) -> SlotWeights {
+    let bias = real(settings, 1);
+    let weight = |b: f64| 8.0_f64.powf(b.max(0.0)).round() as u32;
+
+    SlotWeights {
+        horizontal: weight(bias),
+        vertical: weight(-bias),
+        layer: 1,
+    }
+}
 
 /// Returns a maze entry on a square grid whose `build` carves and braids.
 const fn maze(

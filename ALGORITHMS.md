@@ -33,6 +33,7 @@ Generic, any topology (`MazeGenerator`):
 - `ReverseAldousBroder`: keeps each cell's last exit instead of its first entry; also uniform (Hu, Lyons and Tang, arXiv 1907.10196).
 - `FastForwardAldousBroder`: once the walk dawdles, draws its next first entry directly from a Laplacian solve over the carved cells; uniform up to solver tolerance, but slower than Aldous-Broder and Wilson on grids and simple bottleneck graphs (Tam, Dunson and Duan, arXiv 2405.03096).
 - `TruePrim`, `WeightedKruskal`: minimum spanning trees over `EdgeWeights` (uniform, directional bias for "rivers", smooth value noise for swirls).
+- `SlotWeights` on `RecursiveBacktracker`, `GrowingTree`, `HuntAndKill`, `Prim` and `Kruskal`: relative weights for east–west, north–south and between-layer passages, applied to every random neighbour or edge choice. A weight of 0 means "only when nothing else is left", so mazes stay perfect; equal weights reproduce the unweighted maze for the same seed. With layer weight 0, Prim and Kruskal join `n` floors with `n - 1` stairs. Wilson and Aldous-Broder keep uniform spanning trees and take no weights.
 - `RecursiveDivision`: straight walls with one gap through cell centres, TRON look (Pullen).
 - `BlobbyDivision`: regions split by two growing random seeds (Buck). Both divisions take an optional room size that leaves small regions open.
 - `OriginShift`: CaptainLuma's origin shift; moving a tree's root keeps the maze perfect after every step, and `LiveOriginShift` animates a maze that keeps changing.
