@@ -24,6 +24,8 @@ mod noise_caves;
 mod prefab;
 pub mod room_corridor;
 pub mod rooms_and_mazes;
+#[cfg(feature = "routing")]
+mod routed;
 #[cfg(all(feature = "representations", feature = "solvers"))]
 pub mod solvers;
 mod spelunky;
@@ -53,6 +55,8 @@ pub use noise_caves::{NoiseCaves, NoiseKind};
 pub use prefab::{Prefab, PrefabError, decorate};
 pub use room_corridor::{RoomCorridorGenerator, RoomTag};
 pub use rooms_and_mazes::RoomsAndMazes;
+#[cfg(feature = "routing")]
+pub use routed::RoutedRooms;
 #[cfg(all(feature = "representations", feature = "solvers"))]
 pub use solvers::{solve_astar, solve_bfs};
 pub use spelunky::TemplateLevel;

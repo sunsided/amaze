@@ -1,6 +1,6 @@
 //! TinyKeep-style dungeons: separated rooms joined along a Delaunay-based spanning tree.
 
-mod delaunay;
+pub(crate) mod delaunay;
 #[cfg(test)]
 mod tests;
 
