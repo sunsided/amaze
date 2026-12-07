@@ -45,5 +45,3 @@ fn same_seed_gives_same_map_and_small_maps_stay_solid() {
     );
     assert_eq!(ReactionDiffusion::new(2).generate(2, 9).floor_count(), 0);
 }
-
-
