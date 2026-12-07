@@ -132,3 +132,27 @@ fn braiding_removes_dead_ends() {
     assert!(perfect > 0);
     assert_eq!(dead_ends(maze.generate(&settings)), 0);
 }
+
+#[test]
+fn extreme_settings_never_panic() {
+    for generator in all() {
+        let params = generator.params;
+        let extremes = |param: &super::Param, high: bool| match param.kind {
+            ParamKind::Int { min, max } => Value::Int(if high { max } else { min }),
+            ParamKind::Float { min, max } => Value::Float(if high { max } else { min }),
+            ParamKind::Bool => Value::Bool(high),
+            ParamKind::Choice(options) => Value::Choice(if high { options.len() - 1 } else { 0 }),
+        };
+        // Every parameter low or high, by the bits of `mask`; at most 64 combinations.
+        for mask in 0..1_u32 << params.len().min(6) {
+            let mut settings = generator.default_settings();
+            (settings.width, settings.height) = (24, 18);
+            settings.values = params
+                .iter()
+                .enumerate()
+                .map(|(i, p)| extremes(p, mask >> i.min(31) & 1 == 1))
+                .collect();
+            let _ = generator.generate(&settings);
+        }
+    }
+}

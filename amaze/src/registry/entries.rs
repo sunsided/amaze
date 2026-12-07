@@ -95,8 +95,9 @@ pub(super) static ALL: &[Generator] = &[
         ],
         build: |s| {
             Map::Dungeon(
+                // A room keeps a wall inside its leaf: at most `min-leaf − 2`.
                 BspDungeon::new(s.seed)
-                    .with_sizes(uint(s, 0), uint(s, 1))
+                    .with_sizes(uint(s, 0), uint(s, 1).min(uint(s, 0) - 2))
                     .generate(s.width, s.height),
             )
         },
