@@ -4,6 +4,8 @@
 //! the previous pair and redo forward again; a new change after an undo drops the redo
 //! branch, as in an editor.
 
+use std::collections::VecDeque;
+
 use amaze::registry::Settings;
 
 use crate::state::Choice;
@@ -18,7 +20,7 @@ pub(crate) type Snapshot = (Choice, Settings);
 #[derive(Debug, Clone, Default)]
 pub(crate) struct History {
     /// Earlier snapshots, oldest first.
-    past: Vec<Snapshot>,
+    past: VecDeque<Snapshot>,
     /// Snapshots undone, the next redo last.
     future: Vec<Snapshot>,
     /// The snapshot on the canvas; `None` before the first regeneration.
@@ -34,9 +36,9 @@ impl History {
         }
 
         if let Some(previous) = self.current.replace(snapshot) {
-            self.past.push(previous);
+            self.past.push_back(previous);
             if self.past.len() > DEPTH {
-                self.past.remove(0);
+                self.past.pop_front();
             }
 
             self.future.clear();
@@ -45,7 +47,7 @@ impl History {
 
     /// Steps back; returns the snapshot to show, if there is an earlier one.
     pub(crate) fn undo(&mut self) -> Option<Snapshot> {
-        let previous = self.past.pop()?;
+        let previous = self.past.pop_back()?;
         if let Some(current) = self.current.replace(previous.clone()) {
             self.future.push(current);
         }
@@ -57,7 +59,7 @@ impl History {
     pub(crate) fn redo(&mut self) -> Option<Snapshot> {
         let next = self.future.pop()?;
         if let Some(current) = self.current.replace(next.clone()) {
-            self.past.push(current);
+            self.past.push_back(current);
         }
 
         Some(next)
