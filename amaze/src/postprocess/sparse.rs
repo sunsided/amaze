@@ -37,11 +37,13 @@ pub fn sparsify<T: Topology>(grid: &mut PassageGrid<T>, solid_share: f64, seed: 
         .count();
     let initially_solid = solid;
 
+    let mut cells = dead_ends(grid);
     let mut progress = true;
     while progress && !reached(solid, cell_count, solid_share) {
         progress = false;
-        let mut cells = dead_ends(grid);
         cells.shuffle(&mut rng);
+        // Only this round's dead ends and the cells they led to can be dead ends next round.
+        let mut next_round = Vec::with_capacity(cells.len());
         for cell in cells {
             if reached(solid, cell_count, solid_share) {
                 break;
@@ -50,8 +52,16 @@ pub fn sparsify<T: Topology>(grid: &mut PassageGrid<T>, solid_share: f64, seed: 
             if let Some(next) = fill_dead_end(grid, cell) {
                 progress = true;
                 solid += 1 + usize::from(grid.degree(next) == 0);
+                next_round.push(next);
+            } else {
+                next_round.push(cell);
             }
         }
+
+        next_round.sort_unstable();
+        next_round.dedup();
+        next_round.retain(|&cell| grid.degree(cell) == 1);
+        cells = next_round;
     }
 
     solid - initially_solid

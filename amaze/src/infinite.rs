@@ -8,6 +8,7 @@ use crate::dungeon::{DungeonGrid, TileType};
 use crate::generators::{MazeGenerator, Wilson};
 use crate::grid_coord_2d::GridCoord2D;
 use crate::topology::SquareTopology;
+use std::collections::HashMap;
 
 /// An endless maze made of square chunks, each a function of the seed and its own
 /// coordinates only, after the locality condition of Najafgholizadeh and Afsharchi,
@@ -93,16 +94,19 @@ impl InfiniteMaze {
     pub fn window(&self, x: i64, y: i64, width: usize, height: usize) -> DungeonGrid {
         let side = i64::try_from(self.chunk_tiles()).expect("chunk sides are small");
         let mut grid = DungeonGrid::new(width, height);
-        let mut cached: Option<((i64, i64), DungeonGrid)> = None;
+        // The chunks of the current chunk row, so each chunk is generated once.
+        let mut chunk_row: Option<i64> = None;
+        let mut chunks: HashMap<i64, DungeonGrid> = HashMap::new();
         for row in 0..height {
             for column in 0..width {
                 let (wx, wy) = (x + to_i64(column), y + to_i64(row));
-                let key = (wx.div_euclid(side), wy.div_euclid(side));
-                if cached.as_ref().is_none_or(|(at, _)| *at != key) {
-                    cached = Some((key, self.chunk(key.0, key.1)));
+                let (cx, cy) = (wx.div_euclid(side), wy.div_euclid(side));
+                if chunk_row != Some(cy) {
+                    chunk_row = Some(cy);
+                    chunks.clear();
                 }
 
-                let (_, chunk) = cached.as_ref().expect("just filled");
+                let chunk = chunks.entry(cx).or_insert_with(|| self.chunk(cx, cy));
                 let local = GridCoord2D::new(
                     usize::try_from(wx.rem_euclid(side)).expect("in the chunk"),
                     usize::try_from(wy.rem_euclid(side)).expect("in the chunk"),

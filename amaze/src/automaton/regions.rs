@@ -2,7 +2,8 @@
 
 use super::CellularAutomaton;
 use crate::topology::{CellId, Topology};
-use std::collections::VecDeque;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, VecDeque};
 
 /// Marks cells that belong to no open region (walls) in a label vector.
 const WALL: usize = usize::MAX;
@@ -18,20 +19,46 @@ impl<T: Topology> CellularAutomaton<T> {
 
     /// Carves walls until the open cells of each part of the topology (cells joined through
     /// shared sides) form one region, each time along the path that crosses the fewest walls
-    /// from the part's largest region to another one. Records the carved cells in
-    /// [`changed`](Self::changed).
+    /// from the part's largest region, grown by the regions joined so far, to another one.
+    /// Records the carved cells in [`changed`](Self::changed).
     pub fn connect_open_regions(&mut self) {
         self.changed.clear();
         let (parts, part_count) = self.label(|_| true);
-        loop {
-            let (labels, count) = self.label(|cell| !self.alive[cell]);
-            let Some(main) = largest_split_region(&labels, count, &parts, part_count) else {
-                return;
-            };
+        let (mut labels, count) = self.label(|cell| !self.alive[cell]);
+        let mut members = vec![Vec::new(); count];
+        for (cell, &label) in labels.iter().enumerate().filter(|&(_, &l)| l != WALL) {
+            members[label].push(cell);
+        }
 
-            for cell in self.cheapest_path_out(&labels, main) {
-                self.alive[cell] = false;
-                self.changed.push(cell);
+        let mut regions_of_part = vec![Vec::new(); part_count];
+        for (label, cells) in members.iter().enumerate() {
+            regions_of_part[parts[cells[0]]].push(label);
+        }
+
+        for regions in regions_of_part.into_iter().filter(|r| r.len() > 1) {
+            let main = *regions
+                .iter()
+                .max_by_key(|&&label| members[label].len())
+                .expect("the part holds regions");
+            let sources = std::mem::take(&mut members[main]);
+            let mut search = CheapestPaths::new(labels.len(), sources);
+            for _ in 1..regions.len() {
+                let end = search.next_region(self, &labels, main);
+                let mut joined = std::mem::take(&mut members[labels[end]]);
+                let mut cell = end;
+                while labels[cell] != main {
+                    if self.alive[cell] {
+                        self.alive[cell] = false;
+                        self.changed.push(cell);
+                        joined.push(cell);
+                    }
+                    cell = search.parent[cell];
+                }
+
+                for &cell in &joined {
+                    labels[cell] = main;
+                }
+                search.add_sources(joined);
             }
         }
     }
@@ -86,63 +113,6 @@ impl<T: Topology> CellularAutomaton<T> {
         (labels, count)
     }
 
-    /// Returns the walls on the path from region `main` to the nearest other region that
-    /// crosses the fewest walls (a 0-1 breadth-first search: open cells cost nothing).
-    ///
-    /// # Panics
-    ///
-    /// Panics when no other region shares a part of the topology with `main`.
-    fn cheapest_path_out(&self, labels: &[usize], main: usize) -> Vec<CellId> {
-        let mut cost = vec![usize::MAX; labels.len()];
-        let mut parent = vec![usize::MAX; labels.len()];
-        let mut deque = VecDeque::new();
-        for cell in self.topology.cells().filter(|&c| labels[c] == main) {
-            cost[cell] = 0;
-            deque.push_back(cell);
-        }
-
-        while let Some(cell) = deque.pop_front() {
-            if labels[cell] != main && labels[cell] != WALL {
-                return self.walls_back_to_main(cell, &parent, labels, main);
-            }
-
-            for next in self.side_neighbours(cell) {
-                let step = usize::from(self.alive[next]);
-                if cost[cell] + step < cost[next] {
-                    cost[next] = cost[cell] + step;
-                    parent[next] = cell;
-                    if step == 0 {
-                        deque.push_front(next);
-                    } else {
-                        deque.push_back(next);
-                    }
-                }
-            }
-        }
-
-        unreachable!("the caller picks a region whose part holds another region")
-    }
-
-    /// Follows `parent` from `end` back to region `main` and returns the walls on the way.
-    fn walls_back_to_main(
-        &self,
-        end: CellId,
-        parent: &[CellId],
-        labels: &[usize],
-        main: usize,
-    ) -> Vec<CellId> {
-        let mut walls = Vec::new();
-        let mut cell = end;
-        while labels[cell] != main {
-            if self.alive[cell] {
-                walls.push(cell);
-            }
-            cell = parent[cell];
-        }
-
-        walls
-    }
-
     /// Iterates over the neighbours of `cell` that share a side with it.
     fn side_neighbours(&self, cell: CellId) -> impl Iterator<Item = CellId> + '_ {
         self.topology
@@ -152,29 +122,70 @@ impl<T: Topology> CellularAutomaton<T> {
     }
 }
 
-/// Returns the largest open region of the first part of the topology that holds more than
-/// one region, or `None` when every part holds at most one.
-fn largest_split_region(
-    labels: &[usize],
-    count: usize,
-    parts: &[usize],
-    part_count: usize,
-) -> Option<usize> {
-    let mut sizes = vec![0_usize; count];
-    let mut part_of = vec![WALL; count];
-    for (cell, &label) in labels.iter().enumerate().filter(|&(_, &l)| l != WALL) {
-        sizes[label] += 1;
-        part_of[label] = parts[cell];
+/// A search for the cheapest paths out of a growing region, by walls crossed: open cells
+/// cost nothing, walls one. Joined regions become sources, so the search goes on from where
+/// it stopped instead of starting again for every join.
+struct CheapestPaths {
+    /// Fewest walls crossed to reach each cell so far.
+    cost: Vec<usize>,
+    /// The cell each cell was reached from; `usize::MAX` for sources and unreached cells.
+    parent: Vec<CellId>,
+    /// Cells to expand, cheapest (then lowest id) first; stale entries are skipped.
+    heap: BinaryHeap<Reverse<(usize, CellId)>>,
+}
+
+impl CheapestPaths {
+    /// Starts a search from the region of `sources` on a topology of `cells` cells.
+    fn new(cells: usize, sources: Vec<CellId>) -> Self {
+        let mut search = Self {
+            cost: vec![usize::MAX; cells],
+            parent: vec![usize::MAX; cells],
+            heap: BinaryHeap::new(),
+        };
+        search.add_sources(sources);
+
+        search
     }
 
-    let mut regions_per_part = vec![0_usize; part_count];
-    for &part in &part_of {
-        regions_per_part[part] += 1;
+    /// Makes `cells` part of the region the search starts from.
+    fn add_sources(&mut self, cells: Vec<CellId>) {
+        for cell in cells {
+            self.cost[cell] = 0;
+            self.parent[cell] = usize::MAX;
+            self.heap.push(Reverse((0, cell)));
+        }
     }
 
-    let part = (0..part_count).find(|&part| regions_per_part[part] > 1)?;
+    /// Returns the first cell of a region other than `main` on a cheapest path out of it.
+    ///
+    /// # Panics
+    ///
+    /// Panics when no other region shares a part of the topology with `main`.
+    fn next_region<T: Topology>(
+        &mut self,
+        automaton: &CellularAutomaton<T>,
+        labels: &[usize],
+        main: usize,
+    ) -> CellId {
+        while let Some(Reverse((cost, cell))) = self.heap.pop() {
+            if cost > self.cost[cell] {
+                continue;
+            }
 
-    (0..count)
-        .filter(|&label| part_of[label] == part)
-        .max_by_key(|&label| sizes[label])
+            if labels[cell] != main && labels[cell] != WALL {
+                return cell;
+            }
+
+            for next in automaton.side_neighbours(cell) {
+                let next_cost = cost + usize::from(automaton.alive[next]);
+                if next_cost < self.cost[next] {
+                    self.cost[next] = next_cost;
+                    self.parent[next] = cell;
+                    self.heap.push(Reverse((next_cost, next)));
+                }
+            }
+        }
+
+        unreachable!("the caller joins only regions that share a part with `main`")
+    }
 }
