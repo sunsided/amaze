@@ -31,8 +31,12 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
                 "upsilon {width}x{height} seed {seed} is deterministic"
             );
             // A single triangle column is disconnected beyond two rows.
-            let delta = make(seed).generate(TriangleTopology::new(width.max(2), height));
-            assert!(delta.is_perfect(), "delta {width}x{height} seed {seed}");
+            let delta_width = width.max(2);
+            let delta = make(seed).generate(TriangleTopology::new(delta_width, height));
+            assert!(
+                delta.is_perfect(),
+                "delta {delta_width}x{height} seed {seed}"
+            );
             assert_eq!(square.1.last(), Some(&CellStep::Complete));
             assert_eq!(
                 make(seed).generate(SquareTopology::new(width, height)),
