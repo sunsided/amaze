@@ -10,31 +10,31 @@
   <line x1="0" y1="36" x2="1440" y2="36" stroke="#1F2A44" stroke-opacity=".12"/>
   <text x="16" y="24" font-size="15" font-weight="700" fill="#1F2A44">amaze</text>
   <text x="80" y="24" font-size="14" fill="#1F2A44">Recursive backtracker  ·  22 × 19  ·  seed 1874</text>
-  <text x="1300" y="24" font-size="13" fill="#6B7890">Ctrl K   ◐   Export</text>
+  <text x="1300" y="24" font-size="13" fill="#5A6679">Ctrl K   ◐   Export</text>
   <!-- left panel -->
   <rect x="0" y="37" width="240" height="807" fill="#E9EDF2"/>
   <line x1="240" y1="37" x2="240" y2="844" stroke="#1F2A44" stroke-opacity=".12"/>
   <text x="16" y="66" font-size="17.5" font-weight="700" fill="#1F2A44">Generators</text>
   <rect x="16" y="80" width="208" height="28" rx="2" fill="#F7F9FB" stroke="#1F2A44" stroke-opacity=".12"/>
-  <text x="26" y="99" font-size="13" fill="#6B7890">Search generators</text>
-  <text x="16" y="136" font-size="12" fill="#6B7890">Mazes</text>
+  <text x="26" y="99" font-size="13" fill="#5A6679">Search generators</text>
+  <text x="16" y="136" font-size="12" fill="#5A6679">Mazes</text>
   <g font-size="14" fill="#1F2A44">
     <rect x="12" y="146" width="222" height="56" rx="6" fill="#F7F9FB" stroke="#F2C230" stroke-width="2"/>
     <rect x="20" y="150" width="48" height="48" fill="#1D4E89"/>
     <path d="M24 154h40M24 154v40M34 164h20v10h-10v10M64 154v40H24" stroke="#fff" fill="none"/>
     <text x="78" y="172" font-size="13.5">Recursive backtracker</text>
-    <text x="78" y="190" font-size="12" fill="#6B7890">Long winding corridors</text>
+    <text x="78" y="190" font-size="12" fill="#5A6679">Long winding corridors</text>
     <rect x="20" y="210" width="48" height="48" fill="#1D4E89" opacity=".85"/>
     <text x="78" y="228">Wilson</text>
-    <text x="78" y="246" font-size="12" fill="#6B7890">Uniform spanning tree</text>
+    <text x="78" y="246" font-size="12" fill="#5A6679">Uniform spanning tree</text>
     <rect x="20" y="266" width="48" height="48" fill="#1D4E89" opacity=".85"/>
     <text x="78" y="284">Origin shift</text>
-    <text x="78" y="302" font-size="12" fill="#6B7890">A maze that keeps moving</text>
+    <text x="78" y="302" font-size="12" fill="#5A6679">A maze that keeps moving</text>
   </g>
-  <text x="16" y="342" font-size="12" fill="#6B7890">Dungeons</text>
+  <text x="16" y="342" font-size="12" fill="#5A6679">Dungeons</text>
   <text x="78" y="368" font-size="14" fill="#1F2A44">BSP dungeon</text>
   <text x="78" y="396" font-size="14" fill="#1F2A44">Rooms and mazes</text>
-  <text x="16" y="432" font-size="12" fill="#6B7890">Cities</text>
+  <text x="16" y="432" font-size="12" fill="#5A6679">Cities</text>
   <text x="78" y="458" font-size="14" fill="#1F2A44">Block city</text>
   <text x="78" y="486" font-size="14" fill="#1F2A44">Tensor streets</text>
   <!-- canvas -->
@@ -51,10 +51,10 @@
   <g font-size="13" fill="#1F2A44">
     <text x="941" y="666" font-weight="700">Texture</text>
     <text x="941" y="692">Dead ends</text><text x="1119" y="692" text-anchor="end">9.8 %</text>
-    <text x="941" y="716">River</text><text x="1119" y="716" text-anchor="end">7.4</text>
+    <text x="941" y="716">Corridor run</text><text x="1119" y="716" text-anchor="end">7.4</text>
     <text x="941" y="740">Solution</text><text x="1119" y="740" text-anchor="end">31 %</text>
     <text x="941" y="764">Turns per step</text><text x="1119" y="764" text-anchor="end">0.38</text>
-    <text x="941" y="796" fill="#6B7890">H hides this</text>
+    <text x="941" y="796" fill="#5A6679">H hides this</text>
   </g>
   <!-- right inspector -->
   <rect x="1160" y="37" width="280" height="807" fill="#E9EDF2"/>

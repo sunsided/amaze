@@ -34,13 +34,14 @@ other choice stays quiet.
 | `vellum` | `#E9EDF2` | `#17202D` | window background, panels |
 | `sheet` | `#F7F9FB` | `#1E2938` | raised surfaces: inspector cards, popovers |
 | `ink` | `#1F2A44` | `#D6DEE8` | text, icons, strokes |
-| `ink-faint` | `#6B7890` | `#8593A8` | secondary text, rulers, disabled |
+| `ink-faint` | `#5A6679` | `#8593A8` | secondary text, rulers, disabled |
 | `highlighter` | `#F2C230` | `#F2C230` | solution path, focus ring, playhead, selection |
 | `frontier` | `#2A9D8F` | `#3FBFAE` | live generation frontier, "running" state |
 | `alert` | `#C2413A` | `#E06A60` | errors, unsolvable warnings |
 
 Contrast: `ink` on `vellum` is above 12:1 in both modes; `ink-faint` stays above
-4.5:1 for text. The highlighter never carries text; on light vellum it is drawn
+4.5:1 for text (light: 4.95:1 on `vellum`, 5.51:1 on `sheet`; dark: 5.26:1 on
+`vellum`). The highlighter never carries text; on light vellum it is drawn
 with an `ink` outline, so it is not the only cue (colour-blind safe).
 
 ### Map themes
@@ -114,7 +115,9 @@ can always take the whole window.
 - **Bottom, timeline**: play, pause, step, speed, scrub, loop; the playhead uses
   the highlighter. Hidden for generators without steps.
 - **HUD**: floating at the canvas's bottom right, metrics from `stats::Texture`,
-  chokepoints and isovists; toggled with `H`.
+  chokepoints and isovists; toggled with `H`. Metrics carry names a user can read
+  without the paper: Pullen's river factor shows as "Corridor run", so it cannot be
+  confused with a generator's river setting.
 - **Top bar**: current generator, size and seed (click the seed to copy a share
   link, #104), command palette, theme switch, export.
 
