@@ -99,6 +99,50 @@ pub(crate) fn add_segment(mesh: &mut Mesh, a: Pos2, b: Pos2, width: f32, color: 
     mesh.add_triangle(base, base + 2, base + 3);
 }
 
+/// Marks the timeline's progress on the canvas: the frontier in the frontier colour, the
+/// last steps as a fading trail and the current cell in the highlighter, pulsing.
+pub(crate) fn progress(painter: &egui::Painter, app: &crate::MyApp) {
+    let Some(timeline) = &app.timeline else {
+        return;
+    };
+
+    let palette = crate::theme::Palette::of(painter.ctx().theme());
+    let width = timeline.width();
+    #[cfg(feature = "generators-hex")]
+    let hex = app.choice.is_hex();
+    let mark = |cell: usize, colour: Color32| {
+        let (x, y) = (cell % width, cell / width);
+        #[cfg(feature = "generators-hex")]
+        if hex {
+            let centre = app.camera.to_screen(hex::centre_of(x, y));
+            painter.circle_filled(centre, app.camera.scale() * 0.4, colour);
+            return;
+        }
+
+        painter.rect_filled(cell_rect(&app.camera, x, y), 0.0, colour);
+    };
+
+    for cell in timeline.frontier() {
+        mark(cell, palette.frontier.gamma_multiply(0.35));
+    }
+
+    let trail = timeline.trail();
+    #[expect(clippy::cast_precision_loss, reason = "the trail is short")]
+    let fade = |age: usize| 0.7 * (1.0 - age as f32 / crate::timeline::TRAIL as f32);
+    for (age, &cell) in trail.iter().enumerate().rev() {
+        mark(cell, palette.frontier.gamma_multiply(fade(age)));
+    }
+
+    if let Some(cell) = timeline.current() {
+        #[expect(clippy::cast_possible_truncation, reason = "a pulse phase")]
+        let phase = (painter.ctx().input(|i| i.time) * 6.0).sin() as f32;
+        mark(
+            cell,
+            palette.highlighter.gamma_multiply(0.75 + 0.25 * phase),
+        );
+    }
+}
+
 /// Makes `clicked` the start when none is picked or both are, and the goal otherwise.
 pub(crate) fn pick<T>(start: &mut Option<T>, goal: &mut Option<T>, clicked: T) {
     if start.is_none() || goal.is_some() {

@@ -3,7 +3,6 @@
 //! Natively, the first argument may be a link fragment copied from the app, such as
 //! `'#g=bsp&seed=7&w=80&h=50'`, to open that map.
 
-mod animation;
 mod app;
 mod camera;
 mod generate;
@@ -13,8 +12,8 @@ mod panels;
 mod render;
 mod state;
 mod theme;
+mod timeline;
 
-pub(crate) use animation::tick_animation;
 pub(crate) use generate::*;
 pub(crate) use render::*;
 pub(crate) use state::MyApp;

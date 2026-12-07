@@ -34,3 +34,24 @@ pub(crate) const ARROW_COUNTER_CLOCKWISE: &str = "\u{E038}";
 
 /// A chain link: copy a shareable link.
 pub(crate) const LINK: &str = "\u{E2E2}";
+
+/// Pause the timeline.
+pub(crate) const PAUSE: &str = "\u{E39E}";
+
+/// Back to the first step.
+pub(crate) const SKIP_BACK: &str = "\u{E5A4}";
+
+/// Ahead to the finished map.
+pub(crate) const SKIP_FORWARD: &str = "\u{E5A6}";
+
+/// One step back.
+pub(crate) const CARET_LEFT: &str = "\u{E138}";
+
+/// One step ahead.
+pub(crate) const CARET_RIGHT: &str = "\u{E13A}";
+
+/// Start over after the last step.
+pub(crate) const REPEAT: &str = "\u{E3F6}";
+
+/// Close the timeline.
+pub(crate) const X: &str = "\u{E4F6}";
