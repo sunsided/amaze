@@ -103,11 +103,11 @@ impl WallFollower {
     }
 }
 
-/// Trémaux's algorithm: mark every passage each time it is walked. At a new cell take a
-/// random unmarked passage; arriving at a known cell through a fresh passage, turn back;
-/// otherwise take the least marked passage, never one marked twice. It always finds the
-/// goal when one is reachable, walks each passage at most twice, and the passages marked
-/// once form a path from start to goal.
+/// Trémaux's algorithm: mark every passage each time it is walked. Arriving at a cell seen
+/// before through a passage walked for the first time, turn back. Otherwise take a random
+/// unmarked passage, or failing that a passage marked once, never one marked twice. It
+/// always finds the goal when one is reachable, walks each passage at most twice, and the
+/// passages marked once form a path from start to goal.
 ///
 /// # Examples
 ///
@@ -151,27 +151,27 @@ impl Tremaux {
             marks.get(&(a.min(b), a.max(b))).copied().unwrap_or(0)
         };
         let mut steps = vec![start];
+        let mut seen = HashSet::from([start]);
         let (mut at, mut from): (CellId, Option<CellId>) = (start, None);
         while at != goal {
-            let exits: Vec<CellId> = grid.open_neighbours(at).collect();
-            let fresh_cell = exits
-                .iter()
-                .all(|&n| Some(n) == from || mark(&marks, at, n) == 0);
-            let unmarked: Vec<CellId> = exits
-                .iter()
-                .copied()
-                .filter(|&n| mark(&marks, at, n) == 0)
-                .collect();
-            let next = if fresh_cell && !unmarked.is_empty() {
-                unmarked[rng.random_range(0..unmarked.len())]
-            } else if let Some(back) = from.filter(|&b| !fresh_cell && mark(&marks, at, b) == 1) {
-                back
-            } else {
-                exits
-                    .iter()
-                    .copied()
-                    .filter(|&n| mark(&marks, at, n) < 2)
-                    .min_by_key(|&n| mark(&marks, at, n))?
+            let known = !seen.insert(at);
+            // A known cell reached through a passage walked for the first time: turn back.
+            let back = from.filter(|&b| known && mark(&marks, at, b) == 1);
+            let next = match back {
+                Some(back) => back,
+                None => {
+                    let exits: Vec<CellId> = grid.open_neighbours(at).collect();
+                    let least = exits.iter().map(|&n| mark(&marks, at, n)).min()?;
+                    let choices: Vec<CellId> = exits
+                        .into_iter()
+                        .filter(|&n| least < 2 && mark(&marks, at, n) == least)
+                        .collect();
+                    if choices.is_empty() {
+                        return None;
+                    }
+
+                    choices[rng.random_range(0..choices.len())]
+                }
             };
 
             *marks.entry((at.min(next), at.max(next))).or_default() += 1;
@@ -185,6 +185,11 @@ impl Tremaux {
             .map(|(&link, _)| link)
             .collect();
         let path = path_over(&once, start, goal);
+        debug_assert!(
+            !path.is_empty(),
+            "the once-marked passages join start and goal"
+        );
+
         Some(Walk { steps, path })
     }
 }

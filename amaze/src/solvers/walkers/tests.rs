@@ -80,13 +80,25 @@ fn tremaux_finds_shortest_paths_in_trees_and_any_path_in_braids() {
         let walk = Tremaux::new(seed).solve(&tree, 0, goal).unwrap();
         assert_walk(&tree, &walk, 0, goal);
         assert_eq!(walk.path.len(), tree.distances(0)[goal].unwrap() + 1);
+    }
+}
 
+#[test]
+fn tremaux_walks_each_passage_at_most_twice_in_braided_mazes() {
+    for seed in 0..60 {
         let mut braided = RecursiveBacktracker::new(seed).generate(SquareTopology::new(12, 12));
-        braid(&mut braided, 1.0, seed);
+        braid(&mut braided, [0.3, 0.7, 1.0][seed as usize % 3], seed);
         let walk = Tremaux::new(seed).solve(&braided, 0, 143).unwrap();
+        let mut walked: std::collections::HashMap<(usize, usize), u32> = Default::default();
+        for pair in walk.steps.windows(2) {
+            *walked
+                .entry((pair[0].min(pair[1]), pair[0].max(pair[1])))
+                .or_default() += 1;
+        }
+
+        assert!(!walk.path.is_empty(), "seed {seed}");
         assert_walk(&braided, &walk, 0, 143);
-        // Trémaux walks every passage at most twice.
-        assert!(walk.steps.len() <= 2 * braided.passage_count() + 1);
+        assert!(walked.values().all(|&n| n <= 2), "seed {seed}");
     }
 }
 
@@ -131,9 +143,10 @@ fn random_depth_first_finds_either_of_two_exits_half_the_time() {
     let (maze, ends) = three_door_maze();
     let start = ends[0];
     let distances = maze.distances(start);
-    let near = *ends[1..].iter().min_by_key(|&&e| distances[e]).unwrap();
-    let far = *ends[1..].iter().max_by_key(|&&e| distances[e]).unwrap();
-    assert!(distances[far] > distances[near]);
+    let distance = |e: usize| distances[e].expect("braided maze is connected");
+    let near = *ends[1..].iter().min_by_key(|&&e| distance(e)).unwrap();
+    let far = *ends[1..].iter().max_by_key(|&&e| distance(e)).unwrap();
+    assert!(distance(far) > distance(near));
 
     let runs = 4000;
     let first = (0..runs)
