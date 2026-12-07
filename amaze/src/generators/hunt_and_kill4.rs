@@ -5,7 +5,7 @@ use crate::wall4_grid::Wall4Grid;
 
 wall_grid_generator! {
     /// Hunt-and-kill on a [`Wall4Grid`]; see [`crate::generators::HuntAndKill`].
-    HuntAndKill4 wraps HuntAndKill via run_square,
+    HuntAndKill4 wraps HuntAndKill via build_square and run_square,
     trait MazeGenerator2D -> Wall4Grid, GenerationSteps,
     name "hunt-and-kill", description "Walk and hunt generator with no explicit recursion stack"
 }

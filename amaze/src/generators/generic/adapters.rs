@@ -8,6 +8,15 @@ use crate::generators::GenerationStep;
 use crate::topology::SquareTopology;
 use crate::wall4_grid::Wall4Grid;
 
+/// Generates a square maze with `generator`, without recording steps.
+pub(crate) fn build_square<G: MazeGenerator>(
+    generator: &G,
+    width: usize,
+    height: usize,
+) -> Wall4Grid {
+    Wall4Grid::from(&generator.generate(SquareTopology::new(width, height)))
+}
+
 /// Generates a square maze with `generator` and returns it with its steps in grid
 /// coordinates.
 pub(crate) fn run_square<G: MazeGenerator>(
@@ -53,6 +62,15 @@ mod hex {
     use crate::topology::HexTopology;
     use crate::wall6_grid::Wall6Grid;
 
+    /// Generates a hex maze with `generator`, without recording steps.
+    pub(crate) fn build_hex<G: MazeGenerator>(
+        generator: &G,
+        width: usize,
+        height: usize,
+    ) -> Wall6Grid {
+        Wall6Grid::from(&generator.generate(HexTopology::new(width, height)))
+    }
+
     /// Generates a hex maze with `generator` and returns it with its steps in axial
     /// coordinates.
     pub(crate) fn run_hex<G: MazeGenerator>(
@@ -94,7 +112,7 @@ mod hex {
     feature = "generator-hex-growing-tree",
     feature = "generator-hex-aldous-broder",
 ))]
-pub(crate) use hex::run_hex;
+pub(crate) use hex::{build_hex, run_hex};
 
 /// Defines a grid-specific wrapper around a seeded generic generator.
 ///
@@ -103,7 +121,7 @@ pub(crate) use hex::run_hex;
 macro_rules! wall_grid_generator {
     (
         $(#[$meta:meta])*
-        $name:ident wraps $generic:ident via $run:ident,
+        $name:ident wraps $generic:ident via $build:ident and $run:ident,
         trait $trait:ident -> $grid:ty, $steps:ident,
         name $label:literal, description $text:literal
     ) => {
@@ -142,7 +160,7 @@ macro_rules! wall_grid_generator {
             /// Generates a maze of `width` × `height` cells.
             #[must_use]
             pub fn generate(&self, width: usize, height: usize) -> $grid {
-                $crate::generators::generic::adapters::$run(&self.generic(), width, height).0
+                $crate::generators::generic::adapters::$build(&self.generic(), width, height)
             }
 
             /// Generates a maze of `width` × `height` cells and returns its steps.

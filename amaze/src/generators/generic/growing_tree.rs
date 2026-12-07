@@ -5,6 +5,7 @@ use super::{CellStep, CellVisitor, MazeGenerator, rng_from};
 use crate::generators::{CellSelector, NewestCell};
 use crate::topology::{PassageGrid, Topology};
 use rand::RngExt;
+use std::collections::VecDeque;
 
 /// Growing tree: keep a list of active cells, pick one with a [`CellSelector`], carve to a
 /// random unvisited neighbour or retire the cell when it has none.
@@ -63,7 +64,7 @@ impl<S: CellSelector> MazeGenerator for GrowingTree<S> {
         let mut visited = vec![false; cell_count];
         let mut buffer = Vec::new();
         let start = rng.random_range(0..cell_count);
-        let mut active = vec![start];
+        let mut active = VecDeque::from([start]);
         visited[start] = true;
         visitor.on_step(CellStep::Visit { cell: start });
         visitor.on_step(CellStep::AddToFrontier { cell: start });
@@ -83,7 +84,7 @@ impl<S: CellSelector> MazeGenerator for GrowingTree<S> {
 
             grid.open_passage(cell, next);
             visited[next] = true;
-            active.push(next);
+            active.push_back(next);
             visitor.on_step(CellStep::Carve {
                 from: cell,
                 to: next,

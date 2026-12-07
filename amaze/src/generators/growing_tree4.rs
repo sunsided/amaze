@@ -1,6 +1,6 @@
 //! The growing tree algorithm on the square wall grid.
 
-use crate::generators::generic::adapters::run_square;
+use crate::generators::generic::adapters::{build_square, run_square};
 use crate::generators::{CellSelector, GenerationSteps, GrowingTree, MazeGenerator2D, NewestCell};
 use crate::wall4_grid::Wall4Grid;
 
@@ -44,7 +44,7 @@ impl<S: CellSelector + Clone> GrowingTree4<S> {
     /// Generates a maze of `width` × `height` cells.
     #[must_use]
     pub fn generate(&self, width: usize, height: usize) -> Wall4Grid {
-        run_square(&self.generic(), width, height).0
+        build_square(&self.generic(), width, height)
     }
 
     /// Generates a maze of `width` × `height` cells and returns its steps.

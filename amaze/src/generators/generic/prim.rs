@@ -30,13 +30,13 @@ impl MazeGenerator for Prim {
         push_frontier_edges(grid.topology(), start, &in_maze, &mut frontier, visitor);
 
         while !frontier.is_empty() {
-            let (from, to) = frontier.swap_remove(rng.random_range(0..frontier.len()));
+            let (from, slot, to) = frontier.swap_remove(rng.random_range(0..frontier.len()));
             if in_maze[to] {
                 continue;
             }
 
             in_maze[to] = true;
-            grid.open_passage(from, to);
+            grid.set_slot(from, slot, true);
             visitor.on_step(CellStep::Visit { cell: to });
             visitor.on_step(CellStep::Carve { from, to });
             push_frontier_edges(grid.topology(), to, &in_maze, &mut frontier, visitor);
@@ -52,16 +52,21 @@ impl MazeGenerator for Prim {
     }
 }
 
-/// Adds the edges from `cell` to each of its neighbours outside the maze to `frontier`.
+/// Adds the edges from `cell` to each of its neighbours outside the maze to `frontier`, as
+/// `(cell, slot, neighbour)`.
 fn push_frontier_edges<T: Topology, V: CellVisitor>(
     topology: &T,
     cell: CellId,
     in_maze: &[bool],
-    frontier: &mut Vec<(CellId, CellId)>,
+    frontier: &mut Vec<(CellId, usize, CellId)>,
     visitor: &mut V,
 ) {
-    for neighbour in topology.neighbours(cell).filter(|&n| !in_maze[n]) {
-        frontier.push((cell, neighbour));
+    for (slot, neighbour) in topology.neighbour_slots(cell) {
+        if in_maze[neighbour] {
+            continue;
+        }
+
+        frontier.push((cell, slot, neighbour));
         visitor.on_step(CellStep::AddToFrontier { cell: neighbour });
     }
 }

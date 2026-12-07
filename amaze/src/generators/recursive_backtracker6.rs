@@ -5,7 +5,7 @@ use crate::wall6_grid::Wall6Grid;
 
 wall_grid_generator! {
     /// Recursive backtracking on a [`Wall6Grid`]; see [`crate::generators::RecursiveBacktracker`].
-    RecursiveBacktracker6 wraps RecursiveBacktracker via run_hex,
+    RecursiveBacktracker6 wraps RecursiveBacktracker via build_hex and run_hex,
     trait MazeGenerator6D -> Wall6Grid, HexGenerationSteps,
     name "hex-recursive-backtracker", description "Depth-first backtracking generator for hexagonal grids creating long corridors"
 }

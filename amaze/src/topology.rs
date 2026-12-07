@@ -113,6 +113,13 @@ pub trait Topology {
         (0..self.slot_count(cell)).filter_map(move |slot| self.neighbour(cell, slot))
     }
 
+    /// Iterates over `(slot, neighbour)` pairs of `cell`, in slot order, skipping boundary
+    /// slots.
+    fn neighbour_slots(&self, cell: CellId) -> impl Iterator<Item = (usize, CellId)> + '_ {
+        (0..self.slot_count(cell))
+            .filter_map(move |slot| self.neighbour(cell, slot).map(|n| (slot, n)))
+    }
+
     /// Returns the slot of `from` that leads to `to`, or `None` when they are not adjacent.
     fn slot_towards(&self, from: CellId, to: CellId) -> Option<usize> {
         (0..self.slot_count(from)).find(|&slot| self.neighbour(from, slot) == Some(to))

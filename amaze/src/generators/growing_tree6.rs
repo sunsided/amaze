@@ -1,6 +1,6 @@
 //! The growing tree algorithm on the hexagonal wall grid.
 
-use crate::generators::generic::adapters::run_hex;
+use crate::generators::generic::adapters::{build_hex, run_hex};
 use crate::generators::{
     CellSelector, GrowingTree, HexGenerationSteps, MazeGenerator6D, NewestCell,
 };
@@ -46,7 +46,7 @@ impl<S: CellSelector + Clone> GrowingTree6<S> {
     /// Generates a maze of `width` × `height` cells.
     #[must_use]
     pub fn generate(&self, width: usize, height: usize) -> Wall6Grid {
-        run_hex(&self.generic(), width, height).0
+        build_hex(&self.generic(), width, height)
     }
 
     /// Generates a maze of `width` × `height` cells and returns its steps.
