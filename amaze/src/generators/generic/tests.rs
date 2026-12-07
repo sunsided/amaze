@@ -473,3 +473,13 @@ fn directional_weights_favour_horizontal_passages() {
         "{horizontal} horizontal, {vertical} vertical"
     );
 }
+
+#[test]
+fn fast_forward_aldous_broder_is_uniform() {
+    assert_uniform_on_3x3(FastForwardAldousBroder::new);
+}
+
+#[test]
+fn fast_forward_aldous_broder_spans_every_topology() {
+    assert_generates_spanning_forests(FastForwardAldousBroder::new);
+}

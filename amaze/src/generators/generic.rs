@@ -17,6 +17,7 @@ pub(crate) mod adapters;
 mod aldous_broder;
 mod blobby_division;
 mod division;
+mod fast_forward;
 mod forest;
 mod growing_tree;
 mod houston;
@@ -35,6 +36,7 @@ mod wilson;
 
 pub use aldous_broder::AldousBroder;
 pub use blobby_division::BlobbyDivision;
+pub use fast_forward::FastForwardAldousBroder;
 pub use growing_tree::GrowingTree;
 pub use houston::Houston;
 pub use hunt_and_kill::HuntAndKill;

@@ -9,8 +9,9 @@ use crate::dungeon::{
     NoiseCaves, NoiseKind, RoomAccretion, RoomsAndMazes, SpaceColonization, Tunnelers, VoronoiHive,
 };
 use crate::generators::{
-    AldousBroder, BlobbyDivision, Houston, HuntAndKill, Kruskal, MazeGenerator, Prim,
-    RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, TruePrim, Wilson,
+    AldousBroder, BlobbyDivision, FastForwardAldousBroder, Houston, HuntAndKill, Kruskal,
+    MazeGenerator, Prim, RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, TruePrim,
+    Wilson,
 };
 use crate::postprocess::braid;
 use crate::topology::{PassageGrid, SquareTopology};
@@ -40,6 +41,12 @@ pub(super) static ALL: &[Generator] = &[
         "Reverse Aldous-Broder",
         "A uniform spanning tree that finishes faster than Aldous-Broder.",
         |s| braided(s, ReverseAldousBroder::new(s.seed).generate(square(s))),
+    ),
+    maze(
+        "fast-forward-aldous-broder",
+        "Fast-forward Aldous-Broder",
+        "Aldous-Broder that jumps straight to the next new cell once its walk dawdles.",
+        |s| braided(s, FastForwardAldousBroder::new(s.seed).generate(square(s))),
     ),
     maze(
         "houston",

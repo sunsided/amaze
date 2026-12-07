@@ -42,9 +42,10 @@ pub use cell_selector::{CellSelector, MixedCell, NewestCell, OldestCell, RandomC
 pub use eller4::Eller4;
 pub use fractal::FractalMaze;
 pub use generic::{
-    AldousBroder, BlobbyDivision, CellStep, CellVisitor, EdgeWeights, GrowingTree, Houston,
-    HuntAndKill, Kruskal, LiveOriginShift, MazeGenerator, OriginShift, Prim, RecursiveBacktracker,
-    RecursiveDivision, ReverseAldousBroder, Shift, TruePrim, WeightedKruskal, Wilson,
+    AldousBroder, BlobbyDivision, CellStep, CellVisitor, EdgeWeights, FastForwardAldousBroder,
+    GrowingTree, Houston, HuntAndKill, Kruskal, LiveOriginShift, MazeGenerator, OriginShift, Prim,
+    RecursiveBacktracker, RecursiveDivision, ReverseAldousBroder, Shift, TruePrim, WeightedKruskal,
+    Wilson,
 };
 pub use growing_tree4::GrowingTree4;
 pub use houston4::Houston4;

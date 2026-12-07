@@ -29,6 +29,7 @@ Generic, any topology (`MazeGenerator`):
 - `Wilson`, `AldousBroder`: uniform spanning trees.
 - `Houston`: Aldous-Broder for the first third, then Wilson; faster than either alone and close to, but not exactly, uniform (Buck ch. 4).
 - `ReverseAldousBroder`: keeps each cell's last exit instead of its first entry; also uniform (Hu, Lyons and Tang, arXiv 1907.10196).
+- `FastForwardAldousBroder`: once the walk dawdles, draws its next first entry directly from a Laplacian solve over the carved cells; uniform up to solver tolerance, but slower than Aldous-Broder and Wilson on grids and simple bottleneck graphs (Tam, Dunson and Duan, arXiv 2405.03096).
 - `TruePrim`, `WeightedKruskal`: minimum spanning trees over `EdgeWeights` (uniform, directional bias for "rivers", smooth value noise for swirls).
 - `RecursiveDivision`: straight walls with one gap through cell centres, TRON look (Pullen).
 - `BlobbyDivision`: regions split by two growing random seeds (Buck). Both divisions take an optional room size that leaves small regions open.
