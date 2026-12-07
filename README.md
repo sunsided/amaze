@@ -89,7 +89,7 @@ Example output:
 `growing-tree-mixed`, `kruskal`, `eller`, `wilson`, `hunt-and-kill`, `sidewinder`,
 `binary-tree`, `prim` and, with the default `generators-hex` feature, `hex-recursive-backtracker`,
 `hex-growing-tree` and `hex-aldous-broder`) and the id of any maze in `list`, such as
-`aldous-broder` or `houston`:
+`aldous-broder` or `houston`. `range --algorithm` takes any maze id in `list` as well:
 
 ```bash
 cargo run --package amaze-cli -- gen --algorithm houston --seed 7 --width 16 --height 16
@@ -133,7 +133,6 @@ cargo run --package amaze-cli -- gen-dungeon --type winding --seed 999 --width 3
 Besides the classic types `rooms`, `caverns`, `winding` and `chambers`, `--type` takes the id
 of any dungeon or cave in `list`, such as `bsp-dungeon` or `caves`, run with its default
 parameters; `--floor-count` and the walk options apply to the classic walk types only.
-`range --algorithm` takes any maze id in `list`.
 
 Example dungeon output (rooms type):
 ```text

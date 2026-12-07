@@ -156,6 +156,7 @@ pub fn fail(message: &str) -> ! {
     std::process::exit(2);
 }
 
+/// Checks of the registry helpers.
 #[cfg(test)]
 mod tests {
     use super::*;

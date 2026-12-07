@@ -73,6 +73,7 @@ fn print_range(algorithm: &str, first: u64, count: u64, width: usize, height: us
         let Map::Maze(maze) = catalogue::generate(algorithm, seed, width, height) else {
             catalogue::fail(&format!("{algorithm} does not draw a square maze"));
         };
+
         println!("{seed},{}", Texture::measure(&maze).to_csv_row());
     }
 }

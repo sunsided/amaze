@@ -38,9 +38,18 @@ fn cli() -> Command {
         .subcommand(range::command())
 }
 
+/// Checks of the command line definition and the values it accepts.
 #[cfg(test)]
 mod tests {
-    use super::{cli, maze};
+    use super::cli;
+    use amaze::registry::{self, Category};
+
+    /// Returns whether `amaze-cli <command> <flag> <value>` parses.
+    fn parses(command: &str, flag: &str, value: &str) -> bool {
+        cli()
+            .try_get_matches_from(["amaze-cli", command, flag, value])
+            .is_ok()
+    }
 
     /// The command line definition passes clap's own consistency checks.
     #[test]
@@ -48,32 +57,64 @@ mod tests {
         cli().debug_assert();
     }
 
-    /// Every classic name and documented value still parses, beside new registry ids.
+    /// Every value accepted before the registry took over still parses.
     #[test]
-    fn classic_and_registered_values_parse() {
-        let accepted = [
-            ["gen", "-a", "growing-tree-mixed"],
-            ["gen", "-a", "aldous-broder"],
-            ["gen", "-a", "houston"],
-            ["gen-dungeon", "--type", "chambers"],
-            ["gen-dungeon", "--type", "caverns"],
-            ["gen-dungeon", "--type", "bsp-dungeon"],
-            ["range", "-a", "true-prim"],
-            ["range", "-a", "houston"],
+    fn classic_values_parse() {
+        let gen_names = [
+            "recursive-backtracker",
+            "growing-tree",
+            "growing-tree-mixed",
+            "kruskal",
+            "eller",
+            "wilson",
+            "hunt-and-kill",
+            "sidewinder",
+            "binary-tree",
+            "prim",
+            #[cfg(feature = "generators-hex")]
+            "hex-recursive-backtracker",
+            #[cfg(feature = "generators-hex")]
+            "hex-growing-tree",
+            #[cfg(feature = "generators-hex")]
+            "hex-aldous-broder",
         ];
-        for args in accepted {
-            let argv = ["amaze-cli"].into_iter().chain(args);
-            assert!(cli().try_get_matches_from(argv).is_ok(), "{args:?}");
-        }
+        let range_names = [
+            "recursive-backtracker",
+            "wilson",
+            "kruskal",
+            "prim",
+            "true-prim",
+            "hunt-and-kill",
+            "aldous-broder",
+        ];
 
-        for args in [
-            ["gen", "-a", "bsp-dungeon"],
-            ["gen-dungeon", "--type", "wilson"],
-        ] {
-            let argv = ["amaze-cli"].into_iter().chain(args);
-            assert!(cli().try_get_matches_from(argv).is_err(), "{args:?}");
+        assert!(gen_names.iter().all(|name| parses("gen", "-a", name)));
+        assert!(range_names.iter().all(|name| parses("range", "-a", name)));
+        for kind in ["caverns", "rooms", "winding", "chambers"] {
+            assert!(parses("gen-dungeon", "--type", kind), "{kind}");
         }
+    }
 
-        assert_eq!(maze::algorithms()[0], "recursive-backtracker");
+    /// Every registered maze reaches gen and range, every dungeon gen-dungeon, and
+    /// nothing reaches a command that cannot draw it.
+    #[test]
+    fn registered_ids_parse_by_category() {
+        for generator in registry::all() {
+            let maze = generator.category == Category::Maze;
+            let dungeon = generator.category == Category::Dungeon;
+            assert_eq!(parses("gen", "-a", generator.id), maze, "{}", generator.id);
+            assert_eq!(
+                parses("range", "-a", generator.id),
+                maze,
+                "{}",
+                generator.id
+            );
+            assert_eq!(
+                parses("gen-dungeon", "--type", generator.id),
+                dungeon,
+                "{}",
+                generator.id
+            );
+        }
     }
 }
