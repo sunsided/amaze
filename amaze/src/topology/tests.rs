@@ -185,9 +185,13 @@ fn square8_crossings_pair_up() {
 
     for cell in topology.cells() {
         for slot in 0..8 {
+            let in_grid_diagonal =
+                Square8Topology::is_diagonal(slot) && topology.neighbour(cell, slot).is_some();
             let Some((other, other_slot)) = topology.crossing(cell, slot) else {
-                let diagonal = Square8Topology::is_diagonal(slot);
-                assert!(!diagonal || topology.neighbour(cell, slot).is_none());
+                assert!(
+                    !in_grid_diagonal,
+                    "in-grid diagonal {slot} of {cell} has no crossing"
+                );
                 continue;
             };
             assert_eq!(topology.crossing(other, other_slot), Some((cell, slot)));

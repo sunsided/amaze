@@ -32,11 +32,15 @@ impl MazeGenerator for AldousBroder {
         visitor.on_step(CellStep::Visit { cell: current });
 
         while remaining > 0 {
+            // Only a cell without neighbours stops the walk; it is the whole (connected) grid.
             let Some(next) = random_neighbour(grid.topology(), current, &mut rng, &mut buffer)
             else {
                 break;
             };
 
+            // Entering a new cell through a passage that would cross an open diagonal is
+            // not allowed; stay and draw again. Orthogonal passages never cross, so every
+            // cell stays reachable and the walk still covers the grid.
             if !visited[next] && !grid.can_open_between(current, next) {
                 continue;
             }

@@ -10,6 +10,9 @@ use crate::grid_coord_2d::GridCoord2D;
 /// south-east, south-west and north-west; they have no polygon side, so renderers draw them
 /// as corridors between cell centres.
 ///
+/// Every cell has all eight slots; slots that would leave the grid have no neighbour, so
+/// border cells have fewer than eight real neighbours.
+///
 /// Two diagonal passages through the same corner would cross, so [`Topology::crossing`]
 /// pairs them up and generators never open both.
 ///
