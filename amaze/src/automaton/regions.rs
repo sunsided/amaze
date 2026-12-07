@@ -36,6 +36,28 @@ impl<T: Topology> CellularAutomaton<T> {
         }
     }
 
+    /// Fills every open region except the largest (the first of equal size), so one
+    /// region is left. Records the filled cells in [`changed`](Self::changed).
+    pub fn keep_largest_open_region(&mut self) {
+        self.changed.clear();
+        let (labels, count) = self.label(|cell| !self.alive[cell]);
+        let mut sizes = vec![0_usize; count];
+        labels
+            .iter()
+            .filter(|&&l| l != WALL)
+            .for_each(|&l| sizes[l] += 1);
+        let Some(largest) = (0..count).max_by_key(|&l| (sizes[l], std::cmp::Reverse(l))) else {
+            return;
+        };
+
+        for (cell, &label) in labels.iter().enumerate() {
+            if label != WALL && label != largest {
+                self.alive[cell] = true;
+                self.changed.push(cell);
+            }
+        }
+    }
+
     /// Labels the groups of `included` cells joined through shared sides `0..count`, and
     /// every other cell [`WALL`]; returns the labels and count.
     fn label(&self, included: impl Fn(CellId) -> bool) -> (Vec<usize>, usize) {

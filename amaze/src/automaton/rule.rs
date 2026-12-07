@@ -27,6 +27,10 @@ impl Rule {
     /// `B678/S345678`: smooths noise into open caves.
     pub const CAVE: Self = Self::from_counts(&[6, 7, 8], &[3, 4, 5, 6, 7, 8]);
 
+    /// `B5678/S45678`, the 4-5 rule of RogueBasin's caves with walls alive: a wall stays
+    /// with four or more wall neighbours, an open cell walls up with five or more.
+    pub const FOUR_FIVE: Self = Self::from_counts(&[5, 6, 7, 8], &[4, 5, 6, 7, 8]);
+
     /// Creates a rule from birth and survival counts.
     ///
     /// # Panics
