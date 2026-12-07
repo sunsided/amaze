@@ -190,6 +190,55 @@ fn main() {
                         .action(ArgAction::Set),
                 ),
         )
+        .subcommand(
+            Command::new("range")
+                .about("Print the texture metrics of many seeds as CSV, for expressive-range plots.")
+                .arg(
+                    Arg::new("algorithm")
+                        .short('a')
+                        .long("algorithm")
+                        .help("selects the algorithm to sample")
+                        .default_value("recursive-backtracker")
+                        .value_parser(RANGE_ALGORITHMS)
+                        .action(ArgAction::Set),
+                )
+                .arg(
+                    Arg::new("count")
+                        .short('n')
+                        .long("count")
+                        .help("number of seeds, counting up from --seed")
+                        .default_value("100")
+                        .value_parser(value_parser!(u64))
+                        .action(ArgAction::Set),
+                )
+                .arg(
+                    Arg::new("seed")
+                        .short('s')
+                        .long("seed")
+                        .help("first seed")
+                        .default_value("0")
+                        .value_parser(value_parser!(u64))
+                        .action(ArgAction::Set),
+                )
+                .arg(
+                    Arg::new("width")
+                        .short('W')
+                        .long("width")
+                        .help("maze width in cells")
+                        .default_value("20")
+                        .value_parser(value_parser!(usize))
+                        .action(ArgAction::Set),
+                )
+                .arg(
+                    Arg::new("height")
+                        .short('H')
+                        .long("height")
+                        .help("maze height in cells")
+                        .default_value("20")
+                        .value_parser(value_parser!(usize))
+                        .action(ArgAction::Set),
+                ),
+        )
         .get_matches();
 
     match matches.subcommand() {
@@ -326,6 +375,20 @@ fn main() {
                 _ => unreachable!(),
             }
         }
+        Some(("range", range_matches)) => {
+            let get = |name: &str| *range_matches.get_one::<u64>(name).expect("defaulted");
+            let size = |name: &str| *range_matches.get_one::<usize>(name).expect("defaulted");
+            let algorithm = range_matches
+                .get_one::<String>("algorithm")
+                .expect("defaulted");
+            print_range(
+                algorithm,
+                get("seed"),
+                get("count"),
+                size("width"),
+                size("height"),
+            );
+        }
         Some(("gen-dungeon", dungeon_matches)) => {
             let seed: u64 = *dungeon_matches.get_one::<u64>("seed").unwrap_or(&0u64);
             let width = *dungeon_matches
@@ -430,6 +493,42 @@ fn render_grid(grid: &Wall4Grid, style: &RenderStyle) {
             let renderer = ImageRenderer::new(*style);
             println!("{}", renderer.render(grid).trim_end());
         }
+    }
+}
+
+/// The generators the `range` subcommand can sample.
+const RANGE_ALGORITHMS: [&str; 7] = [
+    "recursive-backtracker",
+    "wilson",
+    "kruskal",
+    "prim",
+    "true-prim",
+    "hunt-and-kill",
+    "aldous-broder",
+];
+
+/// Prints a CSV row of texture metrics for each of `count` seeds from `first`.
+fn print_range(algorithm: &str, first: u64, count: u64, width: usize, height: usize) {
+    use amaze::generators::{
+        AldousBroder, HuntAndKill, Kruskal, MazeGenerator, Prim, RecursiveBacktracker, TruePrim,
+        Wilson,
+    };
+    use amaze::stats::Texture;
+    use amaze::topology::SquareTopology;
+
+    println!("seed,{}", Texture::CSV_HEADER);
+    for seed in first..first.saturating_add(count) {
+        let topology = SquareTopology::new(width, height);
+        let maze = match algorithm {
+            "wilson" => Wilson::new(seed).generate(topology),
+            "kruskal" => Kruskal::new(seed).generate(topology),
+            "prim" => Prim::new(seed).generate(topology),
+            "true-prim" => TruePrim::new(seed).generate(topology),
+            "hunt-and-kill" => HuntAndKill::new(seed).generate(topology),
+            "aldous-broder" => AldousBroder::new(seed).generate(topology),
+            _ => RecursiveBacktracker::new(seed).generate(topology),
+        };
+        println!("{seed},{}", Texture::measure(&maze).to_csv_row());
     }
 }
 

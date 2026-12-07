@@ -1,5 +1,7 @@
+mod range;
 mod texture;
 
+pub use range::ExpressiveRange;
 pub use texture::Texture;
 
 use crate::grid_coord_2d::{GridCoord2D, LinearizeCoords2D};

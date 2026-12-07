@@ -189,6 +189,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Maze walkers
 `solvers::WallFollower`, `solvers::Tremaux` and `solvers::RandomDepthFirst` solve mazes on any topology while only seeing the cell they stand in, and return every step for animation. The wall follower turns by the angle between cell centres and gives up when it circles an island. Trémaux marks passages and walks each at most twice; the passages marked once form the path. Random depth-first search illustrates [Gladkov & Pak 2024](https://arxiv.org/abs/2408.00978): in a planar maze whose rooms have at most three doors, with entrance and two exits at dead ends on the border, either exit comes first half the time, however near or far it is.
 
+### Expressive range
+`stats::ExpressiveRange::sample(seeds, metrics)` records two metrics per seed, then bins them into a 2D histogram (`histogram`) or writes CSV (`to_csv`). This is the standard way in procedural content generation to compare what kinds of maps generators make. `amaze-cli range -a <algorithm> -n <count>` prints every `Texture` measure per seed as CSV for plotting.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

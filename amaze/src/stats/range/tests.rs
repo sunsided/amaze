@@ -1,0 +1,60 @@
+//! Tests of the expressive range.
+
+use super::ExpressiveRange;
+use crate::generators::{MazeGenerator, RecursiveBacktracker, Wilson};
+use crate::stats::Texture;
+use crate::topology::SquareTopology;
+
+#[test]
+fn samples_land_in_their_bins() {
+    let range = ExpressiveRange {
+        samples: vec![
+            (0, 0.0, 0.0),
+            (1, 1.0, 1.0),
+            (2, 0.49, 0.51),
+            (3, 2.0, 0.5),
+            (4, f64::NAN, 0.5),
+        ],
+    };
+    let histogram = range.histogram(2, 0.0..=1.0, 0.0..=1.0);
+
+    assert_eq!(histogram, vec![vec![1, 0], vec![1, 1]]);
+}
+
+#[test]
+fn degenerate_histograms_are_empty() {
+    let range = ExpressiveRange::sample(0..3, |s| (s as f64, 0.0));
+
+    assert!(range.histogram(0, 0.0..=1.0, 0.0..=1.0).is_empty());
+    assert!(range.histogram(4, 1.0..=1.0, 0.0..=1.0).is_empty());
+}
+
+#[test]
+fn generators_occupy_different_regions() {
+    let measure = |seed, backtracker: bool| {
+        let size = SquareTopology::new(20, 20);
+        let maze = if backtracker {
+            RecursiveBacktracker::new(seed).generate(size)
+        } else {
+            Wilson::new(seed).generate(size)
+        };
+        let t = Texture::measure(&maze);
+        (t.dead_end_ratio, t.river)
+    };
+    let backtracker = ExpressiveRange::sample(0..30, |s| measure(s, true));
+    let wilson = ExpressiveRange::sample(0..30, |s| measure(s, false));
+
+    let mean =
+        |r: &ExpressiveRange| r.samples.iter().map(|s| s.1).sum::<f64>() / r.samples.len() as f64;
+    assert!(mean(&backtracker) < mean(&wilson));
+    let max_backtracker = backtracker.samples.iter().map(|s| s.1).fold(0.0, f64::max);
+    let min_wilson = wilson.samples.iter().map(|s| s.1).fold(1.0, f64::min);
+    assert!(max_backtracker < min_wilson, "the ranges overlap");
+}
+
+#[test]
+fn csv_lists_every_sample() {
+    let csv = ExpressiveRange::sample([7, 9], |s| (s as f64, 0.5)).to_csv("a", "b");
+
+    assert_eq!(csv, "seed,a,b\n7,7,0.5\n9,9,0.5\n");
+}

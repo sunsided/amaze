@@ -45,6 +45,24 @@ pub struct Texture {
 }
 
 impl Texture {
+    /// The CSV column names of [`Self::to_csv_row`], comma separated.
+    pub const CSV_HEADER: &'static str =
+        "dead_end_ratio,branching,river,bias,solution_ratio,turns_per_step";
+
+    /// Returns the measures as one CSV row, in the order of [`Self::CSV_HEADER`].
+    #[must_use]
+    pub fn to_csv_row(&self) -> String {
+        format!(
+            "{},{},{},{},{},{}",
+            self.dead_end_ratio,
+            self.branching,
+            self.river,
+            self.bias,
+            self.solution_ratio,
+            self.turns_per_step
+        )
+    }
+
     /// Measures `grid`, with the solution path between the two cells farthest apart (see
     /// [`PassageGrid::diameter`]). An empty grid measures all zeros.
     #[must_use]
