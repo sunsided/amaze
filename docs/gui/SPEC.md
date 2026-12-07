@@ -115,9 +115,12 @@ can always take the whole window.
 - **Bottom, timeline**: play, pause, step, speed, scrub, loop; the playhead uses
   the highlighter. Hidden for generators without steps.
 - **HUD**: floating at the canvas's bottom right, metrics from `stats::Texture`,
-  chokepoints and isovists; toggled with `H`. Metrics carry names a user can read
-  without the paper: Pullen's river factor shows as "Corridor run", so it cannot be
-  confused with a generator's river setting.
+  chokepoints and isovists; toggled with `H`. Every metric shows a label taken
+  from its doc comment, never the raw field name, and no label reuses a generator
+  parameter's name. For `stats::Texture`: `dead_end_ratio` is "Dead ends" (share
+  of cells), `river` is "Corridor run" (mean run length in cells, so it cannot be
+  confused with a generator's river setting), `branching` is "Branch points"
+  (share of cells) and `turns_per_step` is "Turns per step".
 - **Top bar**: current generator, size and seed (click the seed to copy a share
   link, #104), command palette, theme switch, export.
 
