@@ -161,6 +161,7 @@ dependencies = [
  "connector-routing",
  "constraint-search",
  "criterion",
+ "evolutionary-planning",
  "heuristic-search 0.4.0",
  "indoc",
  "mapf-search",
@@ -1277,6 +1278,17 @@ checksum = "8be9f3dfaaffdae2972880079a491a1a8bb7cbed0b8dd7a347f668b4150a3b93"
 dependencies = [
  "event-listener",
  "pin-project-lite",
+]
+
+[[package]]
+name = "evolutionary-planning"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "679ad963cb83b33172210ee2f5c13465580f74751cb26c8355c3412a1b324350"
+dependencies = [
+ "libm",
+ "rand_core",
+ "search-core",
 ]
 
 [[package]]

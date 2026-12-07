@@ -86,6 +86,8 @@ pub mod crowds;
 pub mod direction4;
 pub mod direction6;
 pub mod dungeon;
+#[cfg(feature = "evolve")]
+pub mod evolve;
 pub mod generators;
 mod grid_coord_2d;
 pub mod grid_rect;
