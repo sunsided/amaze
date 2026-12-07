@@ -31,3 +31,6 @@ pub(crate) const BUILDINGS: &str = "\u{E102}";
 
 /// Reset to defaults.
 pub(crate) const ARROW_COUNTER_CLOCKWISE: &str = "\u{E038}";
+
+/// A chain link: copy a shareable link.
+pub(crate) const LINK: &str = "\u{E2E2}";

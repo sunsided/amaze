@@ -1,10 +1,14 @@
 //! The amaze GUI: generate, animate and explore mazes and dungeons.
+//!
+//! Natively, the first argument may be a link fragment copied from the app, such as
+//! `'#g=bsp&seed=7&w=80&h=50'`, to open that map.
 
 mod animation;
 mod app;
 mod generate;
 mod icons;
 mod input;
+mod link;
 mod panels;
 mod render;
 mod state;
@@ -24,7 +28,10 @@ fn main() -> eframe::Result {
         eframe::NativeOptions::default(),
         Box::new(|cc| {
             theme::install(&cc.egui_ctx);
-            Ok(Box::new(MyApp::default()))
+            Ok(Box::new(MyApp::from_link(
+                &cc.egui_ctx,
+                link::initial().as_deref(),
+            )))
         }),
     )
 }
@@ -49,7 +56,10 @@ fn main() {
                 eframe::WebOptions::default(),
                 Box::new(|cc| {
                     theme::install(&cc.egui_ctx);
-                    Ok(Box::new(MyApp::default()))
+                    Ok(Box::new(MyApp::from_link(
+                        &cc.egui_ctx,
+                        link::initial().as_deref(),
+                    )))
                 }),
             )
             .await;

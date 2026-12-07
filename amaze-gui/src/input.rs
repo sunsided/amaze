@@ -19,6 +19,7 @@ pub(crate) fn handle_panning_zooming(ctx: &egui::Context, app: &mut MyApp) {
             if app.dragging {
                 let delta = cursor_pos - app.last_cursor_pos;
                 app.pan += delta;
+                app.view_fitted = false;
             }
             app.dragging = true;
             app.last_cursor_pos = cursor_pos;
@@ -34,5 +35,6 @@ pub(crate) fn handle_panning_zooming(ctx: &egui::Context, app: &mut MyApp) {
     if scroll_delta != 0.0 && !popup_open {
         let zoom_factor = 1.1_f32.powf(scroll_delta / 10.0);
         app.zoom = (app.zoom * zoom_factor).clamp(0.1, 5.0);
+        app.view_fitted = false;
     }
 }
