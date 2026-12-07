@@ -1,9 +1,11 @@
 //! The Aldous-Broder algorithm on any topology.
 
+use super::forest::next_unvisited;
 use super::neighbours::random_neighbour;
 use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
-use crate::topology::{PassageGrid, Topology};
+use crate::topology::{CellId, PassageGrid, Topology, component_labels};
 use rand::RngExt;
+use rand::rngs::StdRng;
 
 /// Aldous-Broder: random-walk over the whole grid and open the passage whenever the walk
 /// enters a cell for the first time. Samples uniformly among all spanning trees, but needs
@@ -24,29 +26,73 @@ impl MazeGenerator for AldousBroder {
         }
 
         let mut rng = rng_from(self.seed);
-        let mut visited = vec![false; cell_count];
-        let mut buffer = Vec::new();
-        let mut current = rng.random_range(0..cell_count);
-        let mut remaining = cell_count - 1;
-        visited[current] = true;
+        let mut walk = Walk {
+            visited: vec![false; cell_count],
+            buffer: Vec::new(),
+        };
+        let sizes = component_sizes(grid.topology());
+        let mut scan = 0;
+        let mut start = rng.random_range(0..cell_count);
+
+        loop {
+            walk.cover_component(grid, start, sizes[start], &mut rng, visitor);
+
+            match next_unvisited(&walk.visited, &mut scan) {
+                Some(next) => start = next,
+                None => break,
+            }
+        }
+    }
+
+    fn name(&self) -> &'static str {
+        "aldous-broder"
+    }
+
+    fn description(&self) -> &'static str {
+        "Random-walk algorithm producing uniform spanning trees"
+    }
+}
+
+/// State of a random walk over the grid.
+struct Walk {
+    /// Whether each cell is part of the maze.
+    visited: Vec<bool>,
+    /// Scratch space for neighbour selection.
+    buffer: Vec<CellId>,
+}
+
+impl Walk {
+    /// Random-walks from `start` until all `size` cells of its component are visited,
+    /// opening the passage into every cell on its first visit.
+    fn cover_component<T: Topology, V: CellVisitor>(
+        &mut self,
+        grid: &mut PassageGrid<T>,
+        start: CellId,
+        size: usize,
+        rng: &mut StdRng,
+        visitor: &mut V,
+    ) {
+        let mut current = start;
+        let mut remaining = size - 1;
+        self.visited[current] = true;
         visitor.on_step(CellStep::Visit { cell: current });
 
         while remaining > 0 {
-            // Only a cell without neighbours stops the walk; it is the whole (connected) grid.
-            let Some(next) = random_neighbour(grid.topology(), current, &mut rng, &mut buffer)
+            // A component of more than one cell has no cell without neighbours.
+            let Some(next) = random_neighbour(grid.topology(), current, rng, &mut self.buffer)
             else {
                 break;
             };
 
             // Entering a new cell through a passage that would cross an open diagonal is
             // not allowed; stay and draw again. Orthogonal passages never cross, so every
-            // cell stays reachable and the walk still covers the grid.
-            if !visited[next] && !grid.can_open_between(current, next) {
+            // cell stays reachable and the walk still covers the component.
+            if !self.visited[next] && !grid.can_open_between(current, next) {
                 continue;
             }
 
-            if !visited[next] {
-                visited[next] = true;
+            if !self.visited[next] {
+                self.visited[next] = true;
                 remaining -= 1;
                 grid.open_passage(current, next);
                 visitor.on_step(CellStep::Carve {
@@ -59,12 +105,15 @@ impl MazeGenerator for AldousBroder {
             current = next;
         }
     }
+}
 
-    fn name(&self) -> &'static str {
-        "aldous-broder"
+/// Returns, for every cell, the number of cells in its connected component.
+fn component_sizes<T: Topology>(topology: &T) -> Vec<usize> {
+    let (labels, count) = component_labels(topology);
+    let mut sizes = vec![0; count];
+    for &label in &labels {
+        sizes[label] += 1;
     }
 
-    fn description(&self) -> &'static str {
-        "Random-walk algorithm producing uniform spanning trees"
-    }
+    labels.iter().map(|&label| sizes[label]).collect()
 }

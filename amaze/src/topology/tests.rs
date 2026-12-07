@@ -387,3 +387,36 @@ fn portals_link_both_ends() {
 fn portal_to_itself_panics() {
     let _ = Portals::new(SquareTopology::new(2, 2), vec![(1, 1)]);
 }
+
+#[test]
+fn masked_keeps_only_marked_cells() {
+    let mask = Masked::from_ascii("##.\n.##\n#");
+
+    assert_eq!(mask.cell_count(), 5);
+    assert_eq!(mask.inner().width(), 3);
+    assert_eq!(mask.inner_cell(2), 4);
+    assert_eq!(mask.cell_of(2), None);
+    assert_eq!(mask.neighbours(0).collect::<Vec<_>>(), [1]);
+    assert_symmetric_with_shared_sides(&mask);
+}
+
+#[test]
+fn components_are_labelled_by_lowest_cell() {
+    let mask = Masked::from_ascii("#.#\n#.#");
+    let (labels, count) = component_labels(&mask);
+
+    assert_eq!(count, 2);
+    assert_eq!(labels, [0, 1, 0, 1]);
+}
+
+#[test]
+fn masked_crossings_only_name_passages_inside_the_mask() {
+    let full = Masked::new(Square8Topology::new(2, 2), |_| true);
+    let cut = Masked::new(Square8Topology::new(2, 2), |cell| cell != 1);
+
+    assert_eq!(
+        full.crossing(0, Square8Topology::SOUTH_EAST),
+        Some((1, Square8Topology::SOUTH_WEST))
+    );
+    assert_eq!(cut.crossing(0, Square8Topology::SOUTH_EAST), None);
+}

@@ -15,10 +15,11 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 - `CairoTopology`: Cairo pentagonal tiling, 5 neighbours per cell, one equilateral pentagon per interior edge of a square lattice.
 - `WrappedSquareTopology`: square grid with per-axis `Wrap` (bounded, periodic, twisted): torus, Möbius strip, Klein bottle.
 - `Portals<T>`: extra two-way links between distant cells of any topology.
+- `Masked<T>`: keeps a subset of another topology's cells, for example from an ASCII picture (`Masked::from_ascii`). Disconnected masks get one perfect maze per component.
 
 ## Maze Generators
 
-Generic, any topology (`MazeGenerator`): `RecursiveBacktracker`, `GrowingTree<S>`, `Kruskal`, `Prim`, `Wilson`, `AldousBroder`, `HuntAndKill`. On grids with crossing diagonals, Wilson and Aldous-Broder are no longer exactly uniform.
+Generic, any topology (`MazeGenerator`): `RecursiveBacktracker`, `GrowingTree<S>`, `Kruskal`, `Prim`, `Wilson`, `AldousBroder`, `HuntAndKill`. On grids with crossing diagonals, Wilson and Aldous-Broder are no longer exactly uniform. On topologies with several connected components, every generator carves a spanning forest: one perfect maze per component.
 
 Grid-specific types (the generic ones above delegate for the `*4`/`*6` variants):
 

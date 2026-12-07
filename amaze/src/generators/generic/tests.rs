@@ -3,67 +3,107 @@
 use super::*;
 use crate::generators::{MixedCell, NewestCell, OldestCell, RandomCell};
 use crate::topology::{
-    CairoTopology, HexTopology, OctagonSquareTopology, PassageGrid, PolarTopology, Portals,
+    CairoTopology, HexTopology, Masked, OctagonSquareTopology, PassageGrid, PolarTopology, Portals,
     Square8Topology, SquareTopology, Topology, TriangleTopology, WrappedSquareTopology,
+    component_labels,
 };
 
 /// Seeds every generator is checked with.
 const SEEDS: [u64; 4] = [1, 2, 42, 0xDEAD_BEEF];
 
-/// Asserts that `generator` builds perfect, deterministic mazes on square, hex and 8-connected
-/// grids of several shapes (8-connected ones without crossing diagonals), including degenerate ones, and ends its step stream with `Complete`.
+/// Asserts that `make` builds perfect, deterministic mazes on every topology for several
+/// shapes, including degenerate ones, without crossing diagonals, and ends its step stream
+/// with `Complete`.
 fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
     for seed in SEEDS {
+        let generator = make(seed);
         for (width, height) in [(1, 1), (1, 7), (7, 1), (9, 6), (16, 16)] {
-            let square = make(seed).generate_steps(SquareTopology::new(width, height));
-            let hex = make(seed).generate_steps(HexTopology::new(width, height));
-            let zeta = make(seed).generate(Square8Topology::new(width, height));
+            let at = |name: &str| format!("{name} {width}x{height} seed {seed}");
+            assert_perfect(
+                &generator,
+                SquareTopology::new(width, height),
+                &at("square"),
+            );
+            assert_perfect(&generator, HexTopology::new(width, height), &at("hex"));
+            assert_perfect(&generator, Square8Topology::new(width, height), &at("zeta"));
+            let upsilon = OctagonSquareTopology::new(width, height);
+            assert_perfect(&generator, upsilon, &at("upsilon"));
+            assert_perfect(&generator, PolarTopology::new(height), &at("theta"));
+            let torus = WrappedSquareTopology::torus(width, height);
+            assert_perfect(&generator, torus, &at("torus"));
+            let klein = WrappedSquareTopology::klein(width, height);
+            assert_perfect(&generator, klein, &at("klein"));
 
-            assert!(square.0.is_perfect(), "square {width}x{height} seed {seed}");
-            assert!(hex.0.is_perfect(), "hex {width}x{height} seed {seed}");
-            assert!(zeta.is_perfect(), "zeta {width}x{height} seed {seed}");
-            assert_no_crossings(&zeta);
-            let upsilon = make(seed).generate(OctagonSquareTopology::new(width, height));
-            assert!(upsilon.is_perfect(), "upsilon {width}x{height} seed {seed}");
-            let again = make(seed).generate(OctagonSquareTopology::new(width, height));
-            assert_eq!(
-                upsilon, again,
-                "upsilon {width}x{height} seed {seed} is deterministic"
-            );
-            // A single triangle column is disconnected beyond two rows.
-            let delta_width = width.max(2);
-            let delta = make(seed).generate(TriangleTopology::new(delta_width, height));
-            assert!(
-                delta.is_perfect(),
-                "delta {delta_width}x{height} seed {seed}"
-            );
-            let theta = make(seed).generate(PolarTopology::new(height));
-            assert!(theta.is_perfect(), "theta {height} rings seed {seed}");
-            // A lattice one square wide or high falls apart into pairs.
-            let (cairo_width, cairo_height) = (width.max(2), height.max(2));
-            let cairo = make(seed).generate(CairoTopology::new(cairo_width, cairo_height));
-            assert!(
-                cairo.is_perfect(),
-                "cairo {cairo_width}x{cairo_height} seed {seed}"
-            );
-            let torus = make(seed).generate(WrappedSquareTopology::torus(width, height));
-            assert!(torus.is_perfect(), "torus {width}x{height} seed {seed}");
-            let klein = make(seed).generate(WrappedSquareTopology::klein(width, height));
-            assert!(klein.is_perfect(), "klein {width}x{height} seed {seed}");
+            // Thinner triangle and Cairo grids are disconnected; see the forest test.
+            let delta = TriangleTopology::new(width.max(2), height);
+            assert_perfect(&generator, delta, &at("delta (width >= 2)"));
+            let cairo = CairoTopology::new(width.max(2), height.max(2));
+            assert_perfect(&generator, cairo, &at("cairo (at least 2x2)"));
+
             let last = width * height - 1;
             if last > 0 {
                 let portals = Portals::new(SquareTopology::new(width, height), vec![(0, last)]);
-                assert!(
-                    make(seed).generate(portals).is_perfect(),
-                    "portals seed {seed}"
-                );
+                assert_perfect(&generator, portals, &at("portals"));
             }
-            assert_eq!(square.1.last(), Some(&CellStep::Complete));
-            assert_eq!(
-                make(seed).generate(SquareTopology::new(width, height)),
-                square.0
-            );
+
+            let (_, steps) = generator.generate_steps(SquareTopology::new(width, height));
+            assert_eq!(steps.last(), Some(&CellStep::Complete));
         }
+    }
+}
+
+/// Asserts that `generator` builds a perfect maze on `topology` without crossing passages,
+/// and the same maze when asked again.
+fn assert_perfect<G, T>(generator: &G, topology: T, label: &str)
+where
+    G: MazeGenerator,
+    T: Topology + Clone + PartialEq + std::fmt::Debug,
+{
+    let grid = generator.generate(topology.clone());
+
+    assert!(grid.is_perfect(), "{label} is perfect");
+    assert_no_crossings(&grid);
+    assert_eq!(
+        grid,
+        generator.generate(topology),
+        "{label} is deterministic"
+    );
+}
+
+/// Asserts that `make` carves a spanning forest, one perfect maze per connected component,
+/// on topologies that fall apart into several components.
+fn assert_generates_spanning_forests<G: MazeGenerator>(make: impl Fn(u64) -> G) {
+    for seed in SEEDS {
+        let generator = make(seed);
+        let mask = Masked::from_ascii("##..###\n##..#.#\n...###.\n#......");
+
+        assert_spanning_forest(&generator.generate(mask), "mask");
+        assert_spanning_forest(
+            &generator.generate(TriangleTopology::new(1, 7)),
+            "delta 1x7",
+        );
+        assert_spanning_forest(&generator.generate(CairoTopology::new(1, 7)), "cairo 1x7");
+        assert_spanning_forest(&generator.generate(CairoTopology::new(7, 1)), "cairo 7x1");
+    }
+}
+
+/// Asserts that the open passages of `grid` form one tree per connected component of its
+/// topology.
+fn assert_spanning_forest<T: Topology>(grid: &PassageGrid<T>, label: &str) {
+    let (labels, components) = component_labels(grid.topology());
+    assert_eq!(
+        grid.passage_count(),
+        grid.topology().cell_count() - components,
+        "{label} has one tree per component"
+    );
+
+    for cell in grid.topology().cells() {
+        let reached = grid.distances(cell).iter().filter(|d| d.is_some()).count();
+        let size = labels.iter().filter(|&&l| l == labels[cell]).count();
+        assert_eq!(
+            reached, size,
+            "{label} connects all of cell {cell}'s component"
+        );
     }
 }
 
@@ -108,6 +148,7 @@ fn assert_carves_replay<G: MazeGenerator, T: Topology + Copy + PartialEq + std::
 #[test]
 fn recursive_backtracker_is_perfect() {
     assert_generates_perfect_mazes(RecursiveBacktracker::new);
+    assert_generates_spanning_forests(RecursiveBacktracker::new);
     assert_carves_match_grid(&RecursiveBacktracker::new(3));
 }
 
@@ -117,36 +158,42 @@ fn growing_tree_is_perfect_for_every_selector() {
     assert_generates_perfect_mazes(|seed| GrowingTree::new(seed, OldestCell));
     assert_generates_perfect_mazes(|seed| GrowingTree::new(seed, RandomCell));
     assert_generates_perfect_mazes(|seed| GrowingTree::new(seed, MixedCell::default()));
+    assert_generates_spanning_forests(|seed| GrowingTree::new(seed, MixedCell::default()));
     assert_carves_match_grid(&GrowingTree::new(3, RandomCell));
 }
 
 #[test]
 fn kruskal_is_perfect() {
     assert_generates_perfect_mazes(Kruskal::new);
+    assert_generates_spanning_forests(Kruskal::new);
     assert_carves_match_grid(&Kruskal::new(3));
 }
 
 #[test]
 fn prim_is_perfect() {
     assert_generates_perfect_mazes(Prim::new);
+    assert_generates_spanning_forests(Prim::new);
     assert_carves_match_grid(&Prim::new(3));
 }
 
 #[test]
 fn wilson_is_perfect() {
     assert_generates_perfect_mazes(Wilson::new);
+    assert_generates_spanning_forests(Wilson::new);
     assert_carves_match_grid(&Wilson::new(3));
 }
 
 #[test]
 fn aldous_broder_is_perfect() {
     assert_generates_perfect_mazes(AldousBroder::new);
+    assert_generates_spanning_forests(AldousBroder::new);
     assert_carves_match_grid(&AldousBroder::new(3));
 }
 
 #[test]
 fn hunt_and_kill_is_perfect() {
     assert_generates_perfect_mazes(HuntAndKill::new);
+    assert_generates_spanning_forests(HuntAndKill::new);
     assert_carves_match_grid(&HuntAndKill::new(3));
 }
 

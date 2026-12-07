@@ -1,5 +1,6 @@
 //! Recursive backtracking (randomised depth-first search) on any topology.
 
+use super::forest::next_unvisited;
 use super::neighbours::random_neighbour_where;
 use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
 use crate::topology::{PassageGrid, Topology};
@@ -27,6 +28,7 @@ impl MazeGenerator for RecursiveBacktracker {
         let mut visited = vec![false; cell_count];
         let mut buffer = Vec::new();
         let mut path = Vec::new();
+        let mut scan = 0;
         let mut current = 0;
         visited[current] = true;
         visitor.on_step(CellStep::Visit { cell: current });
@@ -54,6 +56,10 @@ impl MazeGenerator for RecursiveBacktracker {
             } else if let Some(previous) = path.pop() {
                 current = previous;
                 visitor.on_step(CellStep::Backtrack { to: previous });
+            } else if let Some(start) = next_unvisited(&visited, &mut scan) {
+                current = start;
+                visited[start] = true;
+                visitor.on_step(CellStep::Visit { cell: start });
             } else {
                 break;
             }

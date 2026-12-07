@@ -15,6 +15,7 @@
 
 pub(crate) mod adapters;
 mod aldous_broder;
+mod forest;
 mod growing_tree;
 mod hunt_and_kill;
 mod kruskal;
@@ -84,6 +85,10 @@ impl CellVisitor for Vec<CellStep> {
 }
 
 /// A maze generator that works on any [`Topology`].
+///
+/// On a connected topology the result is a perfect maze. A topology with several connected
+/// components (a split [`Masked`](crate::topology::Masked) grid, for example) gets a spanning
+/// forest: one perfect maze per component.
 ///
 /// # Examples
 ///

@@ -21,6 +21,7 @@
 //!     C[CairoTopology] --> T
 //!     W[WrappedSquareTopology] --> T
 //!     PO["Portals&lt;T&gt;"] --> T
+//!     M["Masked&lt;T&gt;"] --> T
 //!     O[OctagonSquareTopology] --> T
 //!     P <-->|From| W4[Wall4Grid]
 //!     P <-->|From| W6[Wall6Grid]
@@ -44,7 +45,9 @@
 //! ```
 
 mod cairo;
+mod components;
 mod hex;
+mod masked;
 mod octagon_square;
 mod passage_grid;
 mod polar;
@@ -55,7 +58,9 @@ mod triangle;
 mod wrapped;
 
 pub use cairo::CairoTopology;
+pub use components::component_labels;
 pub use hex::HexTopology;
+pub use masked::Masked;
 pub use octagon_square::OctagonSquareTopology;
 pub use passage_grid::PassageGrid;
 pub use polar::PolarTopology;

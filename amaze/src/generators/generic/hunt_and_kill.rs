@@ -1,5 +1,6 @@
 //! The hunt-and-kill algorithm on any topology.
 
+use super::forest::next_unvisited;
 use super::neighbours::random_neighbour_where;
 use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
 use crate::topology::{CellId, PassageGrid, Topology};
@@ -51,7 +52,8 @@ impl MazeGenerator for HuntAndKill {
         while let Some(cell) = current {
             current = hunt
                 .walk(grid, cell, visitor)
-                .or_else(|| hunt.hunt(grid, visitor));
+                .or_else(|| hunt.hunt(grid, visitor))
+                .or_else(|| hunt.restart(visitor));
         }
     }
 
@@ -119,6 +121,16 @@ impl Hunt {
         }
 
         None
+    }
+
+    /// Starts a new tree at the first unvisited cell, which lies in a component the maze
+    /// cannot reach, and returns it; `None` when every cell is visited.
+    fn restart<V: CellVisitor>(&mut self, visitor: &mut V) -> Option<CellId> {
+        let cell = next_unvisited(&self.visited, &mut self.scan_from)?;
+        self.visited[cell] = true;
+        visitor.on_step(CellStep::Visit { cell });
+
+        Some(cell)
     }
 
     /// Opens the passage from the maze cell `from` to the new cell `to`.

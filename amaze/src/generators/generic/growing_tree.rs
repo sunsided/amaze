@@ -1,5 +1,6 @@
 //! The growing tree algorithm on any topology.
 
+use super::forest::next_unvisited;
 use super::neighbours::random_neighbour_where;
 use super::{CellStep, CellVisitor, MazeGenerator, rng_from};
 use crate::generators::{CellSelector, NewestCell};
@@ -63,13 +64,24 @@ impl<S: CellSelector> MazeGenerator for GrowingTree<S> {
         let mut rng = rng_from(self.seed);
         let mut visited = vec![false; cell_count];
         let mut buffer = Vec::new();
+        let mut scan = 0;
         let start = rng.random_range(0..cell_count);
         let mut active = VecDeque::from([start]);
         visited[start] = true;
         visitor.on_step(CellStep::Visit { cell: start });
         visitor.on_step(CellStep::AddToFrontier { cell: start });
 
-        while !active.is_empty() {
+        loop {
+            if active.is_empty() {
+                let Some(start) = next_unvisited(&visited, &mut scan) else {
+                    break;
+                };
+                visited[start] = true;
+                active.push_back(start);
+                visitor.on_step(CellStep::Visit { cell: start });
+                visitor.on_step(CellStep::AddToFrontier { cell: start });
+            }
+
             let index = self.selector.select(&mut rng, active.len());
             let cell = active[index];
             let next =
