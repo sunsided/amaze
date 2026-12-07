@@ -89,12 +89,15 @@ file-io = ["binary-format", "json-format"]
 petgraph = ["dep:petgraph", "representations"]
 ## Serde serialization support
 serde = ["dep:serde"]
+## Circuit-board trace networks routed with `connector-routing` (needs Rust 1.86)
+circuit = ["dep:connector-routing"]
 
 [dependencies]
 rand.workspace = true
 serde = { workspace = true, optional = true }
 petgraph = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
+connector-routing = { version = "0.1.1", optional = true }
 
 [dev-dependencies]
 indoc.workspace = true

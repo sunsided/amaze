@@ -5,6 +5,8 @@
 mod tests;
 
 mod blocks;
+#[cfg(feature = "circuit")]
+mod circuit;
 mod cycles;
 mod geometry;
 mod graph;
@@ -14,6 +16,8 @@ mod tensor;
 mod town;
 
 pub use blocks::BlockCity;
+#[cfg(feature = "circuit")]
+pub use circuit::CircuitBoard;
 pub use cycles::LightCycles;
 pub use graph::{RoadEdge, RoadGraph};
 pub use growth::RoadGrowth;

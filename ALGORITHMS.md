@@ -156,6 +156,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Lots and building footprints
 `city::Lots` splits the blocks of any `CityGrid` (4-connected groups of building or empty tiles) into lots: the frontage, the tiles beside a road or sidewalk, is cut into runs of a few tiles, one per lot, and every other block tile joins the nearest frontage through a multi-source flood. Every lot therefore reaches the street, and lots split by a road are renumbered so each is one piece. Lots past a size threshold get an enclosed green courtyard, and heights rise towards the centre with Perlin noise.
 
+### Circuit boards
+`city::CircuitBoard` (feature `circuit`) uses [`connector-routing`](https://sunsided.github.io/planning-and-search/crates/connector-routing/) for a TRON / PCB look: chips are scattered as obstacles inside a frame, nets join free pins on different chips, and all nets are routed at once over the orthogonal visibility graph with negotiated congestion (rip-up and reroute), then nudged apart. Chips become buildings, pins plazas, traces streets.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
