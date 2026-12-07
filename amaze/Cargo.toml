@@ -129,6 +129,7 @@ criterion.workspace = true
 [[bench]]
 name = "generation"
 harness = false
+required-features = ["generators"]
 
 [[bench]]
 name = "solvers"

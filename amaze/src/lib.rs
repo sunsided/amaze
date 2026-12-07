@@ -77,8 +77,10 @@
 //! | `evolve` | MAP-Elites over generator settings, via `evolutionary-planning` |
 //! | `rrt` | Cave and road networks grown as RRT trees, via `sampling-planning` |
 //!
-//! Fine-grained sub-flags (e.g. `generator-kruskal`, `solver-bfs`) are
-//! documented in `Cargo.toml` and on docs.rs.
+//! Fine-grained sub-flags (e.g. `generator-kruskal`, `solver-bfs`) each enable one
+//! algorithm's type and are documented in `Cargo.toml` and on docs.rs. Any `solver-*`
+//! flag on its own brings in the [`solvers`] module with [`preamble::MazeSolver`] and the
+//! maze walkers.
 //!
 //! # Crate Layout
 //!
@@ -136,7 +138,12 @@ pub mod room4;
 pub mod room4_list;
 #[cfg(feature = "rrt")]
 pub mod rrt;
-#[cfg(feature = "solvers")]
+#[cfg(any(
+    feature = "solver-astar",
+    feature = "solver-bfs",
+    feature = "solver-dead-end",
+    feature = "solver-dfs",
+))]
 pub mod solvers;
 pub mod stats;
 #[cfg(any(
@@ -168,8 +175,21 @@ pub mod preamble {
     };
     pub use crate::room4::{Door4, Room4, Wall4};
     pub use crate::room4_list::{Room4List, RoomIndex};
-    #[cfg(feature = "solvers")]
-    pub use crate::solvers::{AStarSolver, BfsSolver, DeadEndFillingSolver, DfsSolver, MazeSolver};
+    #[cfg(feature = "solver-astar")]
+    pub use crate::solvers::AStarSolver;
+    #[cfg(feature = "solver-bfs")]
+    pub use crate::solvers::BfsSolver;
+    #[cfg(feature = "solver-dead-end")]
+    pub use crate::solvers::DeadEndFillingSolver;
+    #[cfg(feature = "solver-dfs")]
+    pub use crate::solvers::DfsSolver;
+    #[cfg(any(
+        feature = "solver-astar",
+        feature = "solver-bfs",
+        feature = "solver-dead-end",
+        feature = "solver-dfs",
+    ))]
+    pub use crate::solvers::MazeSolver;
     pub use crate::stats::MazeStats;
     pub use crate::topology::{CellId, HexTopology, PassageGrid, Point2, SquareTopology, Topology};
     pub use crate::wall4_grid::Wall4Grid;
