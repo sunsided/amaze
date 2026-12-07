@@ -142,6 +142,15 @@ Variant of Rooms with probabilistic room suppression:
 - Lower values (e.g., 20) create more room-heavy layouts
 - Default: 50% winding probability
 
+### Chambers
+
+`RoomCorridorGenerator` places rooms first, with collision checks and
+backtracking, and joins them with corridors rather than carving a random walk.
+It is the only dungeon generator that also returns the room connectivity graph
+(`Room4List`, from `generate_with_graph`). Select it in the CLI with
+`gen-dungeon --type chambers`; the walk-based `rooms` type
+(`DungeonWalkGenerator`) instead stamps rooms during a random walk.
+
 ### Rooms and Mazes
 `RoomsAndMazes` (Bob Nystrom, [Rooms and Mazes](https://journal.stuffwithstuff.com/2014/12/21/rooms-and-mazes/)): rooms scattered with a gap, a winding recursive-backtracker maze between them, doors chosen Kruskal-style plus a few extra for loops, then every dead end removed. Works in maze cells (`RoomMaze`, `sparsify`) and draws the result as tiles (`tiles_from_passages`: cells on odd coordinates, walls between, rooms without pillars). The exit is the floor farthest from the first room.
 
