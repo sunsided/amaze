@@ -1,7 +1,10 @@
 //! Chiseled paths: random paths found by removing cells a path does not need.
 
+mod sketch;
 #[cfg(test)]
 mod tests;
+
+pub use sketch::{SketchError, SketchPath};
 
 use crate::topology::{CellId, Topology};
 use rand::rngs::StdRng;
@@ -40,6 +43,8 @@ pub struct ChiseledPath<'a, T: Topology> {
     seed: u64,
     /// Removal weight per cell, all positive; empty for uniform weights.
     weights: Vec<f64>,
+    /// Per cell, whether the path may use it; empty for every cell.
+    region: Vec<bool>,
 }
 
 impl<'a, T: Topology> ChiseledPath<'a, T> {
@@ -52,6 +57,7 @@ impl<'a, T: Topology> ChiseledPath<'a, T> {
             goal,
             seed,
             weights: Vec::new(),
+            region: Vec::new(),
         }
     }
 
@@ -63,8 +69,16 @@ impl<'a, T: Topology> ChiseledPath<'a, T> {
         self
     }
 
+    /// Limits the path to the cells where `region` is `true`; cells past its end are
+    /// outside.
+    #[must_use]
+    pub fn with_region(mut self, region: Vec<bool>) -> Self {
+        self.region = region;
+        self
+    }
+
     /// Returns which cells stay open, indexed by cell, or `None` when start or goal is no
-    /// cell or they are not connected to begin with.
+    /// cell or they are not connected (within the region) to begin with.
     #[must_use]
     pub fn carve(&self) -> Option<Vec<bool>> {
         self.carve_with(|_| {})
@@ -78,13 +92,19 @@ impl<'a, T: Topology> ChiseledPath<'a, T> {
             return None;
         }
 
-        let mut open = vec![true; count];
+        let mut open: Vec<bool> = if self.region.is_empty() {
+            vec![true; count]
+        } else {
+            (0..count)
+                .map(|cell| self.region.get(cell).copied().unwrap_or(false))
+                .collect()
+        };
         if !self.connected(&open) {
             return None;
         }
 
         for cell in self.order() {
-            if cell == self.start || cell == self.goal {
+            if cell == self.start || cell == self.goal || !open[cell] {
                 continue;
             }
 
@@ -128,6 +148,10 @@ impl<'a, T: Topology> ChiseledPath<'a, T> {
     /// Returns whether a breadth-first search over open cells reaches the goal from the
     /// start.
     fn connected(&self, open: &[bool]) -> bool {
+        if !open[self.start] || !open[self.goal] {
+            return false;
+        }
+
         let mut seen = vec![false; open.len()];
         let mut queue = VecDeque::from([self.start]);
         seen[self.start] = true;

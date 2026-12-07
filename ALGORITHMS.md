@@ -174,6 +174,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Chiseled paths
 `chisel::ChiseledPath` ([Boris the Brave](https://www.boristhebrave.com/2022/03/20/chiseled-paths-revisited/)) opens every cell of any `Topology`, then visits the cells in weighted random order (Efraimidis–Spirakis keys) and closes each one that start and goal stay connected without. A needed cell stays needed, so each is checked once with a breadth-first search. What remains is a random path that never touches itself; heavier cells close earlier, so the path avoids them.
 
+### Paths from sketches
+`chisel::SketchPath` follows a coarse ASCII sketch (`S` start, `G` goal, `.` empty), the goal of [Scurti & Verbrugge 2018](https://arxiv.org/abs/1808.04317): each sketch cell becomes a `scale` × `scale` block, and a `ChiseledPath` limited to the marked blocks (`with_region`) carves a simple random path from the `S` block to the `G` block. The result is a road mask per cell. Plain tiled WFC with path tiles solved only 15–26 % of attempts on winding sketches, because the path constraint is global; chiseling always succeeds when the sketch joins `S` to `G`.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
