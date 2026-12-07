@@ -74,8 +74,10 @@ impl DiffusionLimitedAggregation {
             .with_symmetry(Symmetry::Horizontal)
     }
 
-    /// Sets the share of the map to dig; values outside `0..=1` are clamped. Digging also
-    /// stops when walkers make no progress for a long time.
+    /// Sets the share of the map's inner tiles that become floor, mirror images included;
+    /// values outside `0..=1` are clamped. The five-tile seed is always dug, so shares below
+    /// it give just the seed. Digging also stops when walkers make no progress for a long
+    /// time.
     ///
     /// # Panics
     ///
@@ -187,7 +189,7 @@ impl DiffusionLimitedAggregation {
             return None;
         }
 
-        for _ in 0..width * height * 4 {
+        for _ in 0..width.saturating_mul(height).saturating_mul(4) {
             let next = match self.aggregation {
                 Aggregation::CentralAttractor => towards(at, centre),
                 _ => stagger(dungeon, at, rng),

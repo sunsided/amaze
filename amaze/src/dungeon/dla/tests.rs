@@ -96,3 +96,24 @@ fn same_seed_gives_same_cave() {
     assert_eq!(tiles(1), tiles(1));
     assert_ne!(tiles(1), tiles(2));
 }
+
+#[test]
+fn every_aggregation_reaches_its_floor_share() {
+    let target = 48 * 28 / 4;
+    for aggregation in [
+        Aggregation::WalkInwards,
+        Aggregation::WalkOutwards,
+        Aggregation::CentralAttractor,
+    ] {
+        for seed in 0..5 {
+            let floors = DiffusionLimitedAggregation::new(seed, aggregation)
+                .generate(50, 30)
+                .floor_count();
+
+            assert!(
+                floors >= target,
+                "{aggregation:?} seed {seed}: {floors} of {target}"
+            );
+        }
+    }
+}

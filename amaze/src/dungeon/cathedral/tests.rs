@@ -114,6 +114,13 @@ fn every_wall_is_reported_once() {
         .collect();
 
     let count = walls.len();
+    let pillar = walls.iter().any(|&c| {
+        dungeon
+            .neighbour_mask4(c, |t| t == Some(TileType::Floor))
+            .count_ones()
+            == 4
+    });
+    assert!(pillar, "seed 5 raised no pillar, so nothing is tested");
     walls.sort_unstable_by_key(|c| (c.y, c.x));
     walls.dedup();
     let on_map = (0..dungeon.height())
