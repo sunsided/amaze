@@ -138,6 +138,10 @@ impl Furnisher {
         };
 
         let graph = FloorGraph::around(dungeon, anchor);
+        if graph.tiles.is_empty() {
+            return Vec::new();
+        }
+
         let mut plan = Plan::new(&graph);
         plan.place_locks(self.locks);
         plan.place_rewards(self.rewards);

@@ -43,7 +43,8 @@ impl FloorGraph {
     }
 
     /// Returns each tile's step count from the nearest of `sources` without entering
-    /// `blocked` tiles, and each tile's predecessor on such a shortest walk.
+    /// `blocked` tiles (blocked sources are skipped), and each tile's predecessor on such a
+    /// shortest walk.
     pub fn distances(
         &self,
         sources: &[usize],
@@ -52,7 +53,7 @@ impl FloorGraph {
         let mut distance = vec![None; self.tiles.len()];
         let mut parent = vec![None; self.tiles.len()];
         let mut queue = VecDeque::new();
-        for &source in sources {
+        for &source in sources.iter().filter(|&&source| !blocked[source]) {
             distance[source] = Some(0);
             queue.push_back(source);
         }

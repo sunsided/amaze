@@ -184,3 +184,21 @@ fn same_seed_gives_same_furniture() {
         Furnisher::new(5).furnish(&dungeon)
     );
 }
+
+#[test]
+fn a_long_corridor_gets_every_lock_asked_for() {
+    let mut dungeon = DungeonGrid::new(42, 3);
+    for x in 1..41 {
+        dungeon.set(GridCoord2D::new(x, 1), TileType::Floor);
+    }
+
+    for count in 1..=5 {
+        let placements = Furnisher::new(1).with_locks(count).furnish(&dungeon);
+        let locks = placements
+            .iter()
+            .filter(|p| matches!(p.entity, Entity::Lock(_)))
+            .count();
+
+        assert_eq!(locks, count);
+    }
+}
