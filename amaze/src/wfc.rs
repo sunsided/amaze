@@ -13,8 +13,11 @@
 #[cfg(test)]
 mod tests;
 
+mod overlapping;
+pub mod samples;
 mod tileset;
 
+pub use overlapping::{OverlappingModel, SampleError};
 pub use tileset::{Tile, Tileset, TilesetError};
 
 use crate::topology::{CellId, Topology};

@@ -162,6 +162,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Wave Function Collapse
 `wfc::Wfc` is simple tiled WFC ([Gumin](https://github.com/mxgmn/WaveFunctionCollapse); as constraint solving, [Karth & Smith 2017](https://doi.org/10.1145/3102071.3110566)) on any `Topology`, hexagons and irregular grids included. A `wfc::Tileset` holds up to 64 tiles with a weight and one socket per slot; neighbours fit when the touching sockets (via `opposite_slot`) are equal. Domains are 64-bit sets. Each round collapses the undecided cell of lowest weighted entropy (seeded tie-breaks) to a weighted tile and propagates arc consistency (AC-3); a contradiction restores the domains before the latest choice and bans it, within a backtrack budget. `solve_with` reports collapses, settled cells and backtracks for animation.
 
+### Overlapping Wave Function Collapse
+`wfc::OverlappingModel` learns every N × N window of an ASCII sample (periodic, with up to eight rotations and reflections) as a pattern weighted by its count; two patterns may neighbour when they agree on their overlap. Generation collapses pattern positions by lowest entropy and propagates bans with support counts (AC-4), restarting with the next seed on a contradiction. Every N × N window of the output is a learned pattern. `wfc::samples` ships dungeon, cave and city samples.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
