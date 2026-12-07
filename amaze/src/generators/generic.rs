@@ -15,6 +15,8 @@
 
 pub(crate) mod adapters;
 mod aldous_broder;
+mod blobby_division;
+mod division;
 mod forest;
 mod growing_tree;
 mod houston;
@@ -23,15 +25,18 @@ mod kruskal;
 mod neighbours;
 mod prim;
 mod recursive_backtracker;
+mod recursive_division;
 mod wilson;
 
 pub use aldous_broder::AldousBroder;
+pub use blobby_division::BlobbyDivision;
 pub use growing_tree::GrowingTree;
 pub use houston::Houston;
 pub use hunt_and_kill::HuntAndKill;
 pub use kruskal::Kruskal;
 pub use prim::Prim;
 pub use recursive_backtracker::RecursiveBacktracker;
+pub use recursive_division::RecursiveDivision;
 pub use wilson::Wilson;
 
 use crate::topology::{CellId, PassageGrid, Topology};

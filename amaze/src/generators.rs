@@ -39,8 +39,8 @@ pub use binary_tree4::BinaryTree4;
 pub use cell_selector::{CellSelector, MixedCell, NewestCell, OldestCell, RandomCell};
 pub use eller4::Eller4;
 pub use generic::{
-    AldousBroder, CellStep, CellVisitor, GrowingTree, Houston, HuntAndKill, Kruskal, MazeGenerator,
-    Prim, RecursiveBacktracker, Wilson,
+    AldousBroder, BlobbyDivision, CellStep, CellVisitor, GrowingTree, Houston, HuntAndKill,
+    Kruskal, MazeGenerator, Prim, RecursiveBacktracker, RecursiveDivision, Wilson,
 };
 pub use growing_tree4::GrowingTree4;
 pub use houston4::Houston4;

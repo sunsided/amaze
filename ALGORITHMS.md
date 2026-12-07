@@ -22,7 +22,7 @@ Generic generators work on any `Topology` (cells with numbered neighbour slots) 
 
 ## Maze Generators
 
-Generic, any topology (`MazeGenerator`): `RecursiveBacktracker`, `GrowingTree<S>`, `Kruskal`, `Prim`, `Wilson`, `AldousBroder`, `Houston` (Aldous-Broder for the first third, then Wilson; uniform and faster than either alone, Buck ch. 4), `HuntAndKill`. On grids with crossing diagonals, Wilson, Aldous-Broder and Houston are no longer exactly uniform. On topologies with several connected components, every generator carves a spanning forest: one perfect maze per component.
+Generic, any topology (`MazeGenerator`): `RecursiveBacktracker`, `GrowingTree<S>`, `Kruskal`, `Prim`, `Wilson`, `AldousBroder`, `Houston` (Aldous-Broder for the first third, then Wilson; uniform and faster than either alone, Buck ch. 4), `HuntAndKill`. `RecursiveDivision` (straight walls with one gap through cell centres, TRON look; Pullen) and `BlobbyDivision` (regions split by two growing random seeds; Buck), both with an optional room size that leaves small regions open. On grids with crossing diagonals, Wilson, Aldous-Broder and Houston are no longer exactly uniform. On topologies with several connected components, every generator carves a spanning forest: one perfect maze per component.
 
 Grid-specific types (the generic ones above delegate for the `*4`/`*6` variants):
 

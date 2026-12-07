@@ -265,3 +265,55 @@ fn houston_is_perfect() {
     assert_generates_spanning_forests(Houston::new);
     assert_carves_match_grid(&Houston::new(3));
 }
+
+#[test]
+fn recursive_division_is_perfect() {
+    assert_generates_perfect_mazes(RecursiveDivision::new);
+    assert_generates_spanning_forests(RecursiveDivision::new);
+    assert_carves_match_grid(&RecursiveDivision::new(3));
+}
+
+#[test]
+fn blobby_division_is_perfect() {
+    assert_generates_perfect_mazes(BlobbyDivision::new);
+    assert_generates_spanning_forests(BlobbyDivision::new);
+    assert_carves_match_grid(&BlobbyDivision::new(3));
+}
+
+#[test]
+fn division_rooms_stay_open() {
+    let topology = SquareTopology::new(12, 12);
+    for grid in [
+        RecursiveDivision::new(4)
+            .with_room_size(9)
+            .generate(topology),
+        BlobbyDivision::new(4).with_room_size(9).generate(topology),
+    ] {
+        assert!(grid.is_connected());
+        assert!(
+            grid.passage_count() > topology.cell_count() - 1,
+            "rooms add loops"
+        );
+    }
+}
+
+#[test]
+fn recursive_division_draws_a_straight_wall_with_one_gap() {
+    // With rooms just smaller than the grid, there is exactly one cut, across the longer
+    // side: one column boundary with a single gap, and open rooms on both sides.
+    let topology = SquareTopology::new(16, 4);
+    for seed in SEEDS {
+        let grid = RecursiveDivision::new(seed)
+            .with_room_size(63)
+            .generate(topology);
+        let openings = |x: usize| {
+            (0..4)
+                .filter(|&y| grid.is_open(y * 16 + x, SquareTopology::EAST))
+                .count()
+        };
+
+        let walls: Vec<usize> = (0..15).filter(|&x| openings(x) < 4).collect();
+        assert_eq!(walls.len(), 1, "seed {seed}");
+        assert_eq!(openings(walls[0]), 1, "seed {seed}");
+    }
+}
