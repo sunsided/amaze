@@ -18,7 +18,9 @@ mod tests;
 /// Rooms are cell sets of the topology, so any topology works; [`place_rooms`] scatters
 /// rectangles on square grids. Doors are chosen like Kruskal: random walls between a room
 /// and the maze (or another room) open while they join parts not yet joined, then
-/// `extra_doors` more open anywhere along room walls for loops.
+/// up to `extra_doors` more open anywhere along room walls for loops. The map is connected
+/// whenever the topology permits a door between every pair of neighbouring parts (always on
+/// grids without crossing rules).
 ///
 /// # Examples
 ///
@@ -55,7 +57,8 @@ impl<'a, G: MazeGenerator> RoomMaze<'a, G> {
         }
     }
 
-    /// Opens `extra_doors` more doors along room walls, which adds loops.
+    /// Opens up to `extra_doors` more doors along room walls, which adds loops; fewer when
+    /// the room walls run out.
     #[must_use]
     pub const fn with_extra_doors(mut self, extra_doors: usize) -> Self {
         self.extra_doors = extra_doors;
