@@ -1,0 +1,93 @@
+//! Property tests for the generic generators across topologies.
+
+use super::*;
+use crate::generators::{MixedCell, NewestCell, OldestCell, RandomCell};
+use crate::topology::{HexTopology, SquareTopology};
+
+/// Seeds every generator is checked with.
+const SEEDS: [u64; 4] = [1, 2, 42, 0xDEAD_BEEF];
+
+/// Asserts that `generator` builds perfect, deterministic mazes on square and hex grids of
+/// several shapes, including degenerate ones, and ends its step stream with `Complete`.
+fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
+    for seed in SEEDS {
+        for (width, height) in [(1, 1), (1, 7), (7, 1), (9, 6), (16, 16)] {
+            let square = make(seed).generate_steps(SquareTopology::new(width, height));
+            let hex = make(seed).generate_steps(HexTopology::new(width, height));
+
+            assert!(square.0.is_perfect(), "square {width}x{height} seed {seed}");
+            assert!(hex.0.is_perfect(), "hex {width}x{height} seed {seed}");
+            assert_eq!(square.1.last(), Some(&CellStep::Complete));
+            assert_eq!(
+                make(seed).generate(SquareTopology::new(width, height)),
+                square.0
+            );
+        }
+    }
+}
+
+/// Asserts that the carve steps rebuild exactly the generated maze.
+fn assert_carves_match_grid<G: MazeGenerator>(generator: &G) {
+    let (grid, steps) = generator.generate_steps(SquareTopology::new(10, 8));
+    let mut replay = crate::topology::PassageGrid::new(SquareTopology::new(10, 8));
+    for step in steps {
+        if let CellStep::Carve { from, to } = step {
+            replay.open_passage(from, to);
+        }
+    }
+
+    assert_eq!(replay, grid);
+}
+
+#[test]
+fn recursive_backtracker_is_perfect() {
+    assert_generates_perfect_mazes(RecursiveBacktracker::new);
+    assert_carves_match_grid(&RecursiveBacktracker::new(3));
+}
+
+#[test]
+fn growing_tree_is_perfect_for_every_selector() {
+    assert_generates_perfect_mazes(|seed| GrowingTree::new(seed, NewestCell));
+    assert_generates_perfect_mazes(|seed| GrowingTree::new(seed, OldestCell));
+    assert_generates_perfect_mazes(|seed| GrowingTree::new(seed, RandomCell));
+    assert_generates_perfect_mazes(|seed| GrowingTree::new(seed, MixedCell::default()));
+    assert_carves_match_grid(&GrowingTree::new(3, RandomCell));
+}
+
+#[test]
+fn kruskal_is_perfect() {
+    assert_generates_perfect_mazes(Kruskal::new);
+    assert_carves_match_grid(&Kruskal::new(3));
+}
+
+#[test]
+fn prim_is_perfect() {
+    assert_generates_perfect_mazes(Prim::new);
+    assert_carves_match_grid(&Prim::new(3));
+}
+
+#[test]
+fn wilson_is_perfect() {
+    assert_generates_perfect_mazes(Wilson::new);
+    assert_carves_match_grid(&Wilson::new(3));
+}
+
+#[test]
+fn aldous_broder_is_perfect() {
+    assert_generates_perfect_mazes(AldousBroder::new);
+    assert_carves_match_grid(&AldousBroder::new(3));
+}
+
+#[test]
+fn hunt_and_kill_is_perfect() {
+    assert_generates_perfect_mazes(HuntAndKill::new);
+    assert_carves_match_grid(&HuntAndKill::new(3));
+}
+
+#[test]
+fn empty_topology_yields_only_complete() {
+    let (grid, steps) = Wilson::new(1).generate_steps(SquareTopology::new(0, 0));
+
+    assert!(grid.is_perfect());
+    assert_eq!(steps, vec![CellStep::Complete]);
+}

@@ -1,23 +1,21 @@
-use crate::generators::{
-    CellSelector, GenerationStep, GenerationSteps, GenerationVisitor, MazeGenerator2D, NewestCell,
-    VecGenerationVisitor,
-};
-use crate::grid_coord_2d::GridCoord2D;
-use crate::visit_map_2d::VisitMap2D;
-use crate::wall4_grid::Wall4Grid;
-use rand::prelude::SliceRandom;
-use rand::rngs::StdRng;
-use rand::{RngExt, SeedableRng};
+//! The growing tree algorithm on the square wall grid.
 
+use crate::generators::generic::adapters::run_square;
+use crate::generators::{CellSelector, GenerationSteps, GrowingTree, MazeGenerator2D, NewestCell};
+use crate::wall4_grid::Wall4Grid;
+
+/// The growing tree algorithm on a [`Wall4Grid`]; see [`GrowingTree`].
+#[derive(Debug, Clone, Copy)]
 pub struct GrowingTree4<S: CellSelector = NewestCell> {
+    /// Seed of the random number generator; never `0`.
     rng_seed: u64,
+    /// Chooses which active cell to grow from.
     selector: S,
 }
 
-impl<S> GrowingTree4<S>
-where
-    S: CellSelector,
-{
+impl<S: CellSelector + Clone> GrowingTree4<S> {
+    /// Creates a generator with a random seed and the given selector.
+    #[must_use]
     pub fn with_selector(selector: S) -> Self {
         Self {
             rng_seed: rand::random(),
@@ -25,6 +23,8 @@ where
         }
     }
 
+    /// Creates a deterministic generator; a seed of `0` picks a random seed instead.
+    #[must_use]
     pub fn new_from_seed_with_selector(rng_seed: u64, selector: S) -> Self {
         let rng_seed = if rng_seed == 0 {
             rand::random()
@@ -35,82 +35,40 @@ where
         Self { rng_seed, selector }
     }
 
-    fn generate_with_steps(&self, width: usize, height: usize) -> (Wall4Grid, Vec<GenerationStep>) {
-        let mut grid = Wall4Grid::new(width, height);
-        let mut visited = VisitMap2D::new_like(&grid);
-        let mut frontier = Vec::new();
-        let mut visitor = VecGenerationVisitor::default();
+    /// Returns the generic generator this wrapper delegates to.
+    #[must_use]
+    pub fn generic(&self) -> GrowingTree<S> {
+        GrowingTree::new(self.rng_seed, self.selector.clone())
+    }
 
-        if width == 0 || height == 0 {
-            visitor.on_step(&GenerationStep::Complete);
-            return (grid, visitor.into_steps());
-        }
+    /// Generates a maze of `width` × `height` cells.
+    #[must_use]
+    pub fn generate(&self, width: usize, height: usize) -> Wall4Grid {
+        run_square(&self.generic(), width, height).0
+    }
 
-        let mut rng = StdRng::seed_from_u64(self.rng_seed);
-        let start = GridCoord2D::new(rng.random_range(0..width), rng.random_range(0..height));
-
-        visited[start] = true;
-        frontier.push(start);
-        visitor.on_step(&GenerationStep::Visit { cell: start });
-        visitor.on_step(&GenerationStep::AddToFrontier { cell: start });
-
-        while !frontier.is_empty() {
-            let idx = self.selector.select(&mut rng, frontier.len());
-            let cell = frontier[idx];
-            let mut candidates = visited.unvisited_neighbors(cell);
-            if candidates.is_empty() {
-                frontier.swap_remove(idx);
-                visitor.on_step(&GenerationStep::Backtrack { to: cell });
-                continue;
-            }
-
-            candidates.shuffle(&mut rng);
-            let next = candidates[0];
-            grid.remove_wall_between(cell, next);
-            visited[next] = true;
-            frontier.push(next);
-
-            visitor.on_step(&GenerationStep::Carve {
-                from: cell,
-                to: next,
-            });
-            visitor.on_step(&GenerationStep::Visit { cell: next });
-            visitor.on_step(&GenerationStep::AddToFrontier { cell: next });
-        }
-
-        visitor.on_step(&GenerationStep::Complete);
-        (grid, visitor.into_steps())
+    /// Generates a maze of `width` × `height` cells and returns its steps.
+    #[must_use]
+    pub fn generate_steps(&self, width: usize, height: usize) -> GenerationSteps {
+        GenerationSteps::new(run_square(&self.generic(), width, height).1)
     }
 }
 
-impl<S> MazeGenerator2D for GrowingTree4<S>
-where
-    S: CellSelector + Default,
-{
+impl<S: CellSelector + Clone + Default> MazeGenerator2D for GrowingTree4<S> {
     fn new_random() -> Self {
-        Self {
-            rng_seed: rand::random(),
-            selector: S::default(),
-        }
+        Self::with_selector(S::default())
     }
 
     fn new_from_seed(rng_seed: u64) -> Self {
-        if rng_seed == 0 {
-            Self::new_random()
-        } else {
-            Self {
-                rng_seed,
-                selector: S::default(),
-            }
-        }
+        Self::new_from_seed_with_selector(rng_seed, S::default())
     }
 
     fn generate(&self, width: usize, height: usize) -> Wall4Grid {
-        self.generate_with_steps(width, height).0
+        GrowingTree4::generate(self, width, height)
     }
 
     fn generate_steps(&self, width: usize, height: usize) -> GenerationSteps {
-        GenerationSteps::new(self.generate_with_steps(width, height).1)
+        GrowingTree4::generate_steps(self, width, height)
     }
 
     fn name(&self) -> &'static str {

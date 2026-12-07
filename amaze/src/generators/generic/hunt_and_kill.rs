@@ -1,0 +1,137 @@
+//! The hunt-and-kill algorithm on any topology.
+
+use super::neighbours::random_neighbour_where;
+use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
+use crate::topology::{CellId, PassageGrid, Topology};
+use rand::RngExt;
+use rand::rngs::StdRng;
+
+/// Hunt-and-kill: random-walk through unvisited cells; when stuck, scan the cells in id order
+/// for an unvisited cell next to the maze, connect it, and walk on from there. Like the
+/// recursive backtracker but without a stack, giving long corridors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HuntAndKill {
+    /// Seed of the random number generator.
+    seed: u64,
+}
+
+seeded_constructors!(HuntAndKill);
+
+/// Mutable state of one hunt-and-kill run.
+struct Hunt {
+    /// Random number generator of the run.
+    rng: StdRng,
+    /// Whether each cell is part of the maze.
+    visited: Vec<bool>,
+    /// Scratch space for neighbour selection.
+    buffer: Vec<CellId>,
+    /// Every cell below this id is visited; the hunt starts scanning here.
+    scan_from: CellId,
+}
+
+impl MazeGenerator for HuntAndKill {
+    fn carve<T: Topology, V: CellVisitor>(&self, grid: &mut PassageGrid<T>, visitor: &mut V) {
+        let cell_count = grid.topology().cell_count();
+        if cell_count == 0 {
+            return;
+        }
+
+        let mut rng = rng_from(self.seed);
+        let start = rng.random_range(0..cell_count);
+        let mut hunt = Hunt {
+            rng,
+            visited: vec![false; cell_count],
+            buffer: Vec::new(),
+            scan_from: 0,
+        };
+        hunt.visited[start] = true;
+        visitor.on_step(CellStep::Visit { cell: start });
+
+        let mut current = Some(start);
+        while let Some(cell) = current {
+            current = hunt
+                .walk(grid, cell, visitor)
+                .or_else(|| hunt.hunt(grid, visitor));
+        }
+    }
+
+    fn name(&self) -> &'static str {
+        "hunt-and-kill"
+    }
+
+    fn description(&self) -> &'static str {
+        "Random walk with a scanning hunt phase for unvisited cells"
+    }
+}
+
+impl Hunt {
+    /// Carves from `cell` to a random unvisited neighbour and returns it, or `None` when the
+    /// walk is stuck.
+    fn walk<T: Topology, V: CellVisitor>(
+        &mut self,
+        grid: &mut PassageGrid<T>,
+        cell: CellId,
+        visitor: &mut V,
+    ) -> Option<CellId> {
+        let visited = &self.visited;
+        let next = random_neighbour_where(
+            grid.topology(),
+            cell,
+            &mut self.rng,
+            &mut self.buffer,
+            |n| !visited[n],
+        )?;
+
+        self.connect(grid, cell, next, visitor);
+        Some(next)
+    }
+
+    /// Finds the first unvisited cell next to the maze, connects it to a random visited
+    /// neighbour and returns it, or `None` when every reachable cell is visited.
+    fn hunt<T: Topology, V: CellVisitor>(
+        &mut self,
+        grid: &mut PassageGrid<T>,
+        visitor: &mut V,
+    ) -> Option<CellId> {
+        while self.scan_from < self.visited.len() && self.visited[self.scan_from] {
+            self.scan_from += 1;
+        }
+
+        for cell in self.scan_from..self.visited.len() {
+            if self.visited[cell] {
+                continue;
+            }
+
+            let visited = &self.visited;
+            let anchor = random_neighbour_where(
+                grid.topology(),
+                cell,
+                &mut self.rng,
+                &mut self.buffer,
+                |n| visited[n],
+            );
+
+            if let Some(anchor) = anchor {
+                visitor.on_step(CellStep::Backtrack { to: anchor });
+                self.connect(grid, anchor, cell, visitor);
+                return Some(cell);
+            }
+        }
+
+        None
+    }
+
+    /// Opens the passage from the maze cell `from` to the new cell `to`.
+    fn connect<T: Topology, V: CellVisitor>(
+        &mut self,
+        grid: &mut PassageGrid<T>,
+        from: CellId,
+        to: CellId,
+        visitor: &mut V,
+    ) {
+        self.visited[to] = true;
+        grid.open_passage(from, to);
+        visitor.on_step(CellStep::Carve { from, to });
+        visitor.on_step(CellStep::Visit { cell: to });
+    }
+}

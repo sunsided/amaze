@@ -102,7 +102,6 @@ pub mod stats;
 ))]
 pub mod storage;
 pub mod topology;
-mod visit_map_2d;
 mod wall4_grid;
 mod wall6_grid;
 

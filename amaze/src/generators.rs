@@ -6,6 +6,7 @@
 mod binary_tree4;
 mod cell_selector;
 mod eller4;
+mod generic;
 mod growing_tree4;
 mod helpers;
 mod hunt_and_kill4;
@@ -34,6 +35,10 @@ pub use recursive_backtracker6::RecursiveBacktracker6;
 pub use binary_tree4::BinaryTree4;
 pub use cell_selector::{CellSelector, MixedCell, NewestCell, OldestCell, RandomCell};
 pub use eller4::Eller4;
+pub use generic::{
+    AldousBroder, CellStep, CellVisitor, GrowingTree, HuntAndKill, Kruskal, MazeGenerator, Prim,
+    RecursiveBacktracker, Wilson,
+};
 pub use growing_tree4::GrowingTree4;
 pub use hunt_and_kill4::HuntAndKill4;
 pub use kruskal4::Kruskal4;
