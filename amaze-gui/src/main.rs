@@ -5,9 +5,9 @@
 
 mod animation;
 mod app;
+mod camera;
 mod generate;
 mod icons;
-mod input;
 mod link;
 mod panels;
 mod render;
@@ -16,7 +16,6 @@ mod theme;
 
 pub(crate) use animation::tick_animation;
 pub(crate) use generate::*;
-pub(crate) use input::handle_panning_zooming;
 pub(crate) use render::*;
 pub(crate) use state::MyApp;
 

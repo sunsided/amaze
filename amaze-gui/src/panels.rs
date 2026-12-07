@@ -91,9 +91,9 @@ pub(crate) fn inspector(app: &mut MyApp, ui: &mut egui::Ui) {
         actions(app, ui);
         ui.add_space(12.0);
         let hint = if app.mode == Mode::City {
-            "Drag with the middle button to pan, scroll to zoom."
+            "Drag to pan, scroll or pinch to zoom."
         } else {
-            "Drag with the middle button to pan, scroll to zoom, click cells to set start and goal."
+            "Drag to pan, scroll or pinch to zoom, click cells to set start and goal."
         };
         ui.label(egui::RichText::new(hint).small().weak());
     });
@@ -246,8 +246,7 @@ fn actions(app: &mut MyApp, ui: &mut egui::Ui) {
 
 /// Fits the map to the canvas on the next frame and clears the picked cells.
 fn fit_view(app: &mut MyApp) {
-    app.auto_fit_pending = true;
-    app.pan = egui::Vec2::ZERO;
+    app.camera.fit();
     app.start_cell = None;
     app.end_cell = None;
     #[cfg(feature = "generators-hex")]

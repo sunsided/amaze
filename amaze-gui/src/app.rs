@@ -2,6 +2,8 @@
 
 use eframe::{App, Frame, egui};
 
+use amaze::preamble::GetCoordinateBounds2D;
+
 use crate::state::Mode;
 use crate::*;
 
@@ -9,7 +11,6 @@ impl App for MyApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut Frame) {
         let ctx = ui.ctx().clone();
         regenerate_when_due(self, ctx.input(|i| i.time));
-        handle_panning_zooming(&ctx, self);
         tick_animation(self);
 
         let panel = egui::Frame::side_top_panel(ui.style()).inner_margin(12);
@@ -23,7 +24,7 @@ impl App for MyApp {
             .show_inside(ui, |ui| crate::panels::inspector(self, ui));
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(ui.visuals().panel_fill))
-            .show_inside(ui, |ui| canvas(self, ui, &ctx));
+            .show_inside(ui, |ui| canvas(self, ui));
 
         publish_link(self, &ctx);
         ctx.request_repaint();
@@ -43,21 +44,154 @@ fn publish_link(app: &mut MyApp, ctx: &egui::Context) {
     }
 }
 
-/// Draws the current map with the renderer of its kind.
-fn canvas(app: &mut MyApp, ui: &mut egui::Ui, ctx: &egui::Context) {
-    let rect = ui.max_rect();
-    if app.auto_fit_pending {
-        app.view_fitted = true;
-    } else if app.view_fitted && rect.size() != app.canvas.size() {
-        app.auto_fit_pending = true;
-    }
+/// Draws the current map with the renderer of its kind, under the camera, with the
+/// minimap on top.
+fn canvas(app: &mut MyApp, ui: &mut egui::Ui) {
+    let (response, painter) =
+        ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
+    app.camera.update(ui, &response, extent(app));
+    let painter = painter.with_clip_rect(response.rect);
+    let thumbnail = match app.mode {
+        #[cfg(feature = "generators-hex")]
+        Mode::Maze if app.choice.is_hex() => {
+            render_hex_maze(&painter, &response, app);
+            None
+        }
+        Mode::Maze => render_maze(&painter, &response, app),
+        Mode::Dungeon => Some(render_dungeon(&painter, &response, app)),
+        Mode::City => Some(render_city(&painter, app)),
+    };
 
-    app.canvas = rect;
+    if let Some(thumbnail) = thumbnail {
+        minimap(ui, &mut app.camera, thumbnail);
+    }
+}
+
+/// Returns the size of the current map in world units.
+fn extent(app: &MyApp) -> egui::Vec2 {
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "grid sizes are far below f32 precision"
+    )]
+    let tiles = |width: usize, height: usize| egui::vec2(width as f32, height as f32);
     match app.mode {
         #[cfg(feature = "generators-hex")]
-        Mode::Maze if app.choice.is_hex() => render_hex_maze(ui, app, ctx),
-        Mode::Maze => render_maze(ui, app, ctx),
-        Mode::Dungeon => render_dungeon(ui, app, ctx),
-        Mode::City => render_city(ui, app),
+        Mode::Maze if app.choice.is_hex() => app
+            .hex_maze
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map_or(egui::Vec2::ZERO, |m| hex_extent(m.width(), m.height())),
+        Mode::Maze => {
+            let maze = app.maze.lock().unwrap();
+            tiles(maze.width(), maze.height())
+        }
+        Mode::Dungeon => {
+            let dungeon = app.dungeon.lock().unwrap();
+            tiles(dungeon.width(), dungeon.height())
+        }
+        Mode::City => tiles(app.city.width(), app.city.height()),
+    }
+}
+
+/// Frame cost of the canvas, measured headless.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::AlgorithmChoice;
+    use std::time::Instant;
+
+    /// Builds an app showing a perfect `size × size` maze.
+    fn app_with_maze(size: usize) -> MyApp {
+        let app = MyApp::default();
+        let maze = generate_maze(AlgorithmChoice::RecursiveBacktracker, 1, size, size);
+        *app.maze.lock().unwrap() = maze;
+        app
+    }
+
+    /// Runs `frames` frames of the whole UI and returns the mean CPU time per frame in
+    /// milliseconds, including tessellation, and the vertices of the last frame, after
+    /// zooming the canvas to `scale` points
+    /// per cell, or leaving it fitted for `None`.
+    fn mean_frame_ms(app: &mut MyApp, scale: Option<f32>, frames: u32) -> (f64, usize) {
+        let ctx = egui::Context::default();
+        crate::theme::install(&ctx);
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
+        let input = |events: Vec<egui::Event>| egui::RawInput {
+            screen_rect: Some(screen),
+            events,
+            ..Default::default()
+        };
+        let run = |app: &mut MyApp, events: Vec<egui::Event>| {
+            let output = ctx.run_ui(input(events), |ui| {
+                app.ui(ui, &mut eframe::Frame::_new_kittest());
+            });
+            ctx.tessellate(output.shapes, output.pixels_per_point)
+        };
+
+        for _ in 0..3 {
+            run(
+                app,
+                vec![egui::Event::PointerMoved(egui::pos2(600.0, 400.0))],
+            );
+        }
+
+        let zoom = scale.map_or(0.0, |s| 400.0 * (s / app.camera.scale()).ln());
+        for _ in 0..30 {
+            run(
+                app,
+                vec![egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(0.0, zoom / 30.0),
+                    modifiers: egui::Modifiers::NONE,
+                    phase: egui::TouchPhase::Move,
+                }],
+            );
+        }
+
+        for _ in 0..60 {
+            run(app, Vec::new());
+        }
+
+        let start = Instant::now();
+        let mut vertices = 0;
+        for _ in 0..frames {
+            vertices = run(app, Vec::new())
+                .iter()
+                .map(|clipped| match &clipped.primitive {
+                    egui::epaint::Primitive::Mesh(mesh) => mesh.vertices.len(),
+                    egui::epaint::Primitive::Callback(_) => 0,
+                })
+                .sum();
+        }
+
+        (
+            start.elapsed().as_secs_f64() * 1e3 / f64::from(frames),
+            vertices,
+        )
+    }
+
+    /// Prints the frame time for 200² and 1000² mazes: fitted, at the densest mesh just
+    /// above the texture threshold, and zoomed in close. Run with
+    /// `cargo test --release -p amaze-gui frame_time -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "a measurement, not a check"]
+    fn frame_time() {
+        // The first dense frames pay for allocator growth; keep them out of the numbers.
+        mean_frame_ms(&mut app_with_maze(200), Some(6.5), 60);
+        for size in [200, 1000] {
+            for scale in [None, Some(6.5), Some(40.0)] {
+                let mut app = app_with_maze(size);
+                let (ms, vertices) = mean_frame_ms(&mut app, scale, 60);
+                let scale = app.camera.scale();
+                let visible = app.camera.visible_world();
+                println!(
+                    "{size}x{size} at {scale:.1} pt per cell: {ms:.2} ms per frame, \
+                     {vertices} vertices, {:.0}x{:.0} cells visible",
+                    visible.width(),
+                    visible.height()
+                );
+            }
+        }
     }
 }

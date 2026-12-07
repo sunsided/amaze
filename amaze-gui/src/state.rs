@@ -11,6 +11,9 @@ use amaze::registry::{self, Category, Generator, Param, Settings};
 use eframe::egui;
 use std::sync::Mutex;
 
+use crate::camera::Camera;
+use crate::render::{MapTexture, RouteCache};
+
 /// Which kind of map the canvas shows, set by the last generation.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub(crate) enum Mode {
@@ -289,18 +292,14 @@ pub(crate) struct MyApp {
     pub(crate) dungeon: Mutex<DungeonGrid>,
     /// The city on the canvas.
     pub(crate) city: CityGrid,
-    /// Screen area of the canvas in the last frame; panning and zooming only act there.
-    pub(crate) canvas: egui::Rect,
-    /// Canvas scale; 1 draws a cell 30 points wide.
-    pub(crate) zoom: f32,
-    /// Canvas offset from centred, in points.
-    pub(crate) pan: egui::Vec2,
-    /// Whether the middle button is dragging the canvas.
-    pub(crate) dragging: bool,
-    /// The pointer position of the previous drag frame.
-    pub(crate) last_cursor_pos: egui::Pos2,
-    /// The canvas size of the previous frame, to keep the map centred on resize.
-    pub(crate) prev_available_size: Option<egui::Vec2>,
+    /// Where the canvas looks and how close.
+    pub(crate) camera: Camera,
+    /// Counts changes to the map, so cached textures and routes know when they are stale.
+    pub(crate) map_version: u64,
+    /// The current map drawn into a texture.
+    pub(crate) texture: MapTexture,
+    /// The route between the picked cells.
+    pub(crate) route: RouteCache,
     /// The picked start cell or tile.
     pub(crate) start_cell: Option<GridCoord2D>,
     /// The picked goal cell or tile.
@@ -320,11 +319,6 @@ pub(crate) struct MyApp {
     pub(crate) animation_index: usize,
     /// Whether the animation is playing.
     pub(crate) is_animating: bool,
-    /// Whether the next frame fits the map to the canvas.
-    pub(crate) auto_fit_pending: bool,
-    /// Whether the view is still as the last fit left it; such a view refits when the
-    /// canvas changes size, and panning or zooming ends that.
-    pub(crate) view_fitted: bool,
     /// The link last shown in the address bar, to update it only on change.
     pub(crate) link: String,
     /// Whether the browser scrolls the selected generator into view on its next frame,
@@ -348,12 +342,10 @@ impl Default for MyApp {
             hex_maze: Mutex::new(None),
             dungeon: Mutex::new(DungeonGrid::new(1, 1)),
             city: CityGrid::new(1, 1),
-            canvas: egui::Rect::NOTHING,
-            zoom: 1.0,
-            pan: egui::Vec2::ZERO,
-            dragging: false,
-            last_cursor_pos: egui::Pos2::ZERO,
-            prev_available_size: None,
+            camera: Camera::default(),
+            map_version: 0,
+            texture: MapTexture::default(),
+            route: RouteCache::default(),
             start_cell: None,
             end_cell: None,
             #[cfg(feature = "generators-hex")]
@@ -365,8 +357,6 @@ impl Default for MyApp {
             hex_animation_steps: Vec::new(),
             animation_index: 0,
             is_animating: false,
-            auto_fit_pending: true,
-            view_fitted: true,
             link: String::new(),
             reveal_choice: false,
         };
