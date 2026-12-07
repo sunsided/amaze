@@ -5,9 +5,9 @@ use super::{Category, Generator, Map, Param, ParamKind, Settings, Value};
 use crate::city::CircuitBoard;
 use crate::city::{BlockCity, LightCycles, MedievalTown, RoadGrowth, TensorStreets};
 use crate::dungeon::{
-    Aggregation, BspDungeon, Cathedral, CaveDungeon, DiffusionLimitedAggregation, DrunkardsWalk,
-    NoiseCaves, NoiseKind, ReactionDiffusion, RoomAccretion, RoomsAndMazes, SpaceColonization,
-    Tunnelers, VoronoiHive,
+    Aggregation, AntCaves, BspDungeon, Cathedral, CaveDungeon, DiffusionLimitedAggregation,
+    DrunkardsWalk, NoiseCaves, NoiseKind, ReactionDiffusion, RoomAccretion, RoomsAndMazes,
+    SpaceColonization, Tunnelers, VoronoiHive,
 };
 use crate::generators::{
     AldousBroder, BlobbyDivision, FastForwardAldousBroder, Houston, HuntAndKill, Kruskal,
@@ -178,6 +178,27 @@ pub(super) static ALL: &[Generator] = &[
                 CaveDungeon::new(s.seed)
                     .with_fill(real(s, 0))
                     .with_generations(uint(s, 1))
+                    .generate(s.width, s.height),
+            )
+        },
+    },
+    Generator {
+        id: "ant-caves",
+        name: "Ant caves",
+        description: "Ruins dug by Langton's ants: blobs of pillars and rubble.",
+        category: Category::Dungeon,
+        default_size: (80, 50),
+        params: &[
+            choice("rule", "Rule", &ANT_RULES, 0),
+            int("ants", "Ants", 1, 12, 5),
+            int("steps", "Steps per ant", 1_000, 40_000, 15_000),
+        ],
+        build: |s| {
+            Map::Dungeon(
+                AntCaves::new(s.seed)
+                    .with_rule(ANT_RULES[uint(s, 0)])
+                    .with_ants(uint(s, 1))
+                    .with_steps(uint(s, 2))
                     .generate(s.width, s.height),
             )
         },
@@ -555,3 +576,6 @@ fn pick(settings: &Settings, index: usize) -> usize {
         _ => 0,
     }
 }
+
+/// The ant rules offered in the registry, one letter per colour.
+const ANT_RULES: [&str; 4] = ["RL", "LLRR", "RLR", "LRRRRRLLR"];
