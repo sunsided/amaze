@@ -56,3 +56,14 @@ fn small_maps_stay_empty_and_seeds_repeat() {
         RoutedRooms::new(3).generate(70, 40)
     );
 }
+
+#[test]
+fn sizes_just_above_the_room_margin_do_not_panic() {
+    for size in 20..=22 {
+        for seed in 0..20 {
+            let _ = RoutedRooms::new(seed).generate(size, size);
+        }
+    }
+
+    let _ = RoutedRooms::new(1).generate(60, 20);
+}
