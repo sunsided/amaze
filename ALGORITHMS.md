@@ -35,6 +35,8 @@ Generic, any topology (`MazeGenerator`):
 
 On grids with crossing diagonals, Wilson, Aldous-Broder and Reverse Aldous-Broder are no longer exactly uniform. On topologies with several connected components, every generator carves a spanning forest: one perfect maze per component.
 
+Cellular automata (`automaton::CellularAutomaton`, any topology): life-like B/S rules on cells that are walls (alive) or floor (dead). `Rule::MAZE` (`B3/S12345`) and `Rule::MAZECTRIC` (`B3/S1234`) grow corridors from random noise ([LifeWiki](https://conwaylife.com/wiki/OCA:Maze)), `Rule::CAVE` (`B678/S345678`) smooths noise into caves; any rule parses from B/S notation. The Moore neighbourhood comes from `Square8Topology`. `connect_open_regions` carves the fewest walls that join all floor regions (0-1 BFS), so the result is connected but not perfect.
+
 Grid-specific types (the generic ones above delegate for the `*4`/`*6` variants):
 
 - `RecursiveBacktracker4`: depth-first style, long corridors.

@@ -77,6 +77,7 @@
 //!
 //! Licensed under EUPL-1.2 OR MIT OR Apache-2.0.
 
+pub mod automaton;
 pub mod direction4;
 pub mod direction6;
 pub mod dungeon;
