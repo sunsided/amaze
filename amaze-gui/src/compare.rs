@@ -5,6 +5,7 @@
 //! Dragging or zooming any pane moves them all, so the same region lines up across
 //! algorithms.
 
+use amaze::city::CityGrid;
 use amaze::preamble::*;
 use amaze::registry::{Map, Settings};
 use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, TextureHandle};
@@ -12,7 +13,7 @@ use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, TextureHandle};
 use crate::analysis::{Analysis, Metric};
 use crate::camera::Camera;
 use crate::icons;
-use crate::map_theme::MapPalette;
+use crate::map_theme::{MapPalette, MapTheme};
 use crate::state::{Choice, MyApp};
 
 /// Most panes side by side.
@@ -49,14 +50,28 @@ struct Pane {
     drawn: Option<Drawn>,
 }
 
-/// A pane's map texture and metrics, for one generator, seed, size and theme.
+/// A pane's map, metrics and texture, for one generator, seed and size.
 struct Drawn {
-    /// What the texture shows: generator name, settings and texture key.
-    key: (&'static str, Settings, u64),
-    /// The map, one texel per tile or block.
-    texture: TextureHandle,
+    /// What the map is: generator name and settings.
+    key: (&'static str, Settings),
+    /// The map itself, kept so a theme change only repaints the texture.
+    map: PaneMap,
     /// The map's metrics, the first few of the overlay HUD's.
     metrics: Vec<Metric>,
+    /// The theme the texture is painted in.
+    theme: MapTheme,
+    /// The map, one texel per tile or block.
+    texture: TextureHandle,
+}
+
+/// A generated map of any kind the compare view shows.
+enum PaneMap {
+    /// A square maze.
+    Maze(Wall4Grid),
+    /// A tile dungeon or cave.
+    Dungeon(DungeonGrid),
+    /// A city.
+    City(CityGrid),
 }
 
 impl Compare {
@@ -335,32 +350,42 @@ fn footer(app: &MyApp, ui: &mut egui::Ui, i: usize, rect: Rect) {
     });
 }
 
-/// Redraws pane `i` when its generator, the seed, the size or the theme changed. Waits
-/// while the inspector's change is pending, so dragging a slider does not regenerate
-/// every pane on every frame.
+/// Regenerates pane `i` when its generator, the seed or the size changed, and only
+/// repaints it when just the theme did. Waits while the inspector's change is pending, so
+/// dragging a slider does not regenerate every pane on every frame.
 fn refresh(app: &mut MyApp, ctx: &egui::Context, i: usize) {
     if app.regenerate_at.is_some() {
         return;
     }
 
     let choice = app.compare.panes[i].choice;
-    let settings = pane_settings(app, i, choice);
-    let key = (choice.name(), settings, app.texture_key());
-    if app.compare.panes[i]
-        .drawn
-        .as_ref()
-        .is_some_and(|d| d.key == key)
-    {
-        return;
+    let key = (choice.name(), pane_settings(app, i, choice));
+    let theme = app.map_theme;
+    match &mut app.compare.panes[i].drawn {
+        Some(drawn) if drawn.key == key => {
+            if drawn.theme != theme {
+                drawn
+                    .texture
+                    .set(image(&drawn.map, theme.palette()), crate::render::FILTER);
+                drawn.theme = theme;
+            }
+        }
+        slot => {
+            let (map, metrics) = generate(choice, &key.1);
+            let texture = ctx.load_texture(
+                format!("compare-{i}"),
+                image(&map, theme.palette()),
+                crate::render::FILTER,
+            );
+            *slot = Some(Drawn {
+                key,
+                map,
+                metrics,
+                theme,
+                texture,
+            });
+        }
     }
-
-    let (image, metrics) = draw(choice, &key.1, app.map_theme.palette());
-    let texture = ctx.load_texture(format!("compare-{i}"), image, crate::render::FILTER);
-    app.compare.panes[i].drawn = Some(Drawn {
-        key,
-        texture,
-        metrics,
-    });
 }
 
 /// Returns the settings pane `i` runs with: the inspector's for the first pane, the
@@ -377,20 +402,15 @@ fn pane_settings(app: &MyApp, i: usize, choice: Choice) -> Settings {
     }
 }
 
-/// Generates `choice` with `settings` and returns its image in `palette` and its first
-/// metrics.
-fn draw(choice: Choice, settings: &Settings, palette: &MapPalette) -> (ColorImage, Vec<Metric>) {
-    let maze = |maze: &Wall4Grid| {
-        (
-            crate::render::maze_image(maze, palette),
-            Analysis::of_maze(maze, None).metrics,
-        )
+/// Generates `choice` with `settings` and returns the map and its first metrics.
+fn generate(choice: Choice, settings: &Settings) -> (PaneMap, Vec<Metric>) {
+    let maze = |maze: Wall4Grid| {
+        let metrics = Analysis::of_maze(&maze, None).metrics;
+        (PaneMap::Maze(maze), metrics)
     };
-    let dungeon = |dungeon: &DungeonGrid| {
-        (
-            crate::render::dungeon_image(dungeon, palette),
-            Analysis::of_dungeon(dungeon, None).metrics,
-        )
+    let dungeon = |dungeon: DungeonGrid| {
+        let metrics = Analysis::of_dungeon(&dungeon, None).metrics;
+        (PaneMap::Dungeon(dungeon), metrics)
     };
     let Settings {
         seed,
@@ -398,18 +418,27 @@ fn draw(choice: Choice, settings: &Settings, palette: &MapPalette) -> (ColorImag
         height,
         ..
     } = *settings;
-    let (image, mut metrics) = match choice {
+    let (map, mut metrics) = match choice {
         Choice::Registry(generator) => match generator.generate(settings) {
-            Map::Maze(grid) => maze(&Wall4Grid::from(&grid)),
-            Map::Dungeon(grid) => dungeon(&grid),
-            Map::City(city) => (crate::render::city_image(&city, palette), Vec::new()),
+            Map::Maze(grid) => maze(Wall4Grid::from(&grid)),
+            Map::Dungeon(grid) => dungeon(grid),
+            Map::City(city) => (PaneMap::City(city), Vec::new()),
         },
-        Choice::Maze(algorithm) => maze(&crate::generate_maze(algorithm, seed, width, height)),
-        Choice::Dungeon(kind) => dungeon(&crate::generate_dungeon(kind, seed, width, height)),
+        Choice::Maze(algorithm) => maze(crate::generate_maze(algorithm, seed, width, height)),
+        Choice::Dungeon(kind) => dungeon(crate::generate_dungeon(kind, seed, width, height)),
     };
     metrics.truncate(SHOWN_METRICS);
 
-    (image, metrics)
+    (map, metrics)
+}
+
+/// Paints `map` in `palette`, one texel per tile or block.
+fn image(map: &PaneMap, palette: &MapPalette) -> ColorImage {
+    match map {
+        PaneMap::Maze(maze) => crate::render::maze_image(maze, palette),
+        PaneMap::Dungeon(dungeon) => crate::render::dungeon_image(dungeon, palette),
+        PaneMap::City(city) => crate::render::city_image(city, palette),
+    }
 }
 
 /// Tests of the compare view's layout and picks.
@@ -454,12 +483,9 @@ mod tests {
                 height: 16,
                 ..choice.default_settings(3)
             };
-            let (image, _) = draw(
-                choice,
-                &settings,
-                crate::map_theme::MapTheme::default().palette(),
-            );
-            assert!(image.size[0] > 0, "{}", choice.name());
+            let (map, _) = generate(choice, &settings);
+            let painted = image(&map, MapTheme::default().palette());
+            assert!(painted.size[0] > 0, "{}", choice.name());
         }
     }
 }
