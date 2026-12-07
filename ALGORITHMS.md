@@ -153,6 +153,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Walled medieval town
 `city::MedievalTown` after [Watabou](https://watabou.itch.io/medieval-fantasy-city-generator), on tiles: ward seeds in a sunflower pattern are relaxed with Lloyd's algorithm, every tile inside the town belongs to its nearest seed, and one-tile streets run along the ward borders. A ring road runs inside a `CityTile::Wall`; arterials run from the map's edge through the gates to a market plaza in the central ward. Wards split into four-tile lots, taller towards the centre, with an occasional park; farmland lies outside the wall.
 
+### Lots and building footprints
+`city::Lots` splits the blocks of any `CityGrid` (4-connected groups of building or empty tiles) into lots: the frontage, the tiles beside a road or sidewalk, is cut into runs of a few tiles, one per lot, and every other block tile joins the nearest frontage through a multi-source flood. Every lot therefore reaches the street, and lots split by a road are renumbered so each is one piece. Lots past a size threshold get an enclosed green courtyard, and heights rise towards the centre with Perlin noise.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

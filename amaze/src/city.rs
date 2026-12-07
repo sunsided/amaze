@@ -9,6 +9,7 @@ mod cycles;
 mod geometry;
 mod graph;
 mod growth;
+mod lots;
 mod tensor;
 mod town;
 
@@ -16,6 +17,7 @@ pub use blocks::BlockCity;
 pub use cycles::LightCycles;
 pub use graph::{RoadEdge, RoadGraph};
 pub use growth::RoadGrowth;
+pub use lots::Lots;
 pub use tensor::TensorStreets;
 pub use town::MedievalTown;
 
