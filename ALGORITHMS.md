@@ -135,6 +135,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Noise caves
 `NoiseCaves` over the in-crate `noise::Noise` (seeded Perlin, simplex and Worley noise with fractal octaves, no dependency): tiles above a threshold become floor, optionally after a domain warp that swirls the shapes, then the open regions are joined (`CaveRepair::Connect`) or reduced to the largest (`KeepLargest`) with the cellular automaton's region repair. `NoiseKind::Perlin` and `Simplex` give blobby caves; `WorleyEdges` thresholds `F2 − F1` into open cells with walls along their borders. Frequency, octaves, threshold and warp are parameters.
 
+### Space colonization
+`SpaceColonization` ([Runions et al. 2007](https://algorithmicbotany.org/papers/colonization.egwnp2007.html)): a tree grows from the bottom centre towards scattered attractors (`Attractors::Uniform` or noise-weighted). Each attractor pulls its nearest node within the influence radius, each pulled node grows one tile along its mean pull, and attractors within the kill radius are consumed. Branches are rasterised as 4-connected lines with a brush that is widest at the trunk and thins with the square root of the leaves below, giving river deltas, root caves or village paths.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles
