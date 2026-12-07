@@ -11,7 +11,7 @@ Survey of maze, dungeon, cave, city and constraint-based map generation techniqu
 
 ## Key finding
 
-Except Binary Tree, Sidewinder and Eller, every maze algorithm in amaze is a graph search or spanning-tree construction. A neighbour-graph `Topology` abstraction (#28) lets all of them run on 8-connected, octagon-square, triangle, polar, Cairo pentagonal, 3D, weave, wrapped, irregular, hyperbolic and aperiodic grids. This is the highest-leverage change and the foundation for most issues below.
+Every maze algorithm in amaze is a graph search or spanning-tree construction. Binary Tree, Sidewinder and Eller additionally rely on rows and columns, so they stay square-specific; all others only need a neighbour graph. A neighbour-graph `Topology` abstraction (#28) lets all of them run on 8-connected, octagon-square, triangle, polar, Cairo pentagonal, 3D, weave, wrapped, irregular, hyperbolic and aperiodic grids. This is the highest-leverage change and the foundation for most issues below.
 
 ## Top picks
 
@@ -28,7 +28,7 @@ Except Binary Tree, Sidewinder and Eller, every maze algorithm in amaze is a gra
 
 ## Topology abstraction and new grid types (#18)
 
-Every maze algorithm except Binary Tree and Sidewinder is a graph search or spanning-tree construction. Today each one is written twice (`*4` for squares, `*6` for hex) and Aldous-Broder only exists for hex. A neighbour-graph `Topology` abstraction lets every spanning-tree algorithm run on 8-connected squares, octagon-square, triangle, polar, Cairo pentagonal, 3D, weave and wrapped grids without further per-grid code.
+Every maze algorithm in amaze is a graph search or spanning-tree construction, but each is written for one grid: Recursive Backtracker and Growing Tree exist as `*4` and `*6`, six algorithms only for squares, and Aldous-Broder only for hex. Binary Tree, Sidewinder and Eller rely on rows and columns and stay square-specific. A neighbour-graph `Topology` abstraction lets every spanning-tree algorithm run on 8-connected squares, octagon-square, triangle, polar, Cairo pentagonal, 3D, weave and wrapped grids without further per-grid code.
 
 This epic covers the abstraction, the port of existing generators, and the new grid types (4-, 5-, 6- and 8-connected and mixed).
 
