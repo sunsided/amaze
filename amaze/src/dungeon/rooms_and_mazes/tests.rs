@@ -80,3 +80,15 @@ fn steps_report_rooms_floors_walls_and_completion() {
     );
     assert_eq!(steps.last(), Some(&DungeonGenerationStep::Complete));
 }
+
+#[test]
+fn without_rooms_nothing_is_left() {
+    let mut steps = Vec::new();
+    let dungeon = RoomsAndMazes::new(1)
+        .with_rooms(0, 3, 5)
+        .generate_with(21, 15, &mut steps);
+
+    assert_eq!(dungeon.floor_count(), 0);
+    assert_eq!(dungeon.exit(), None);
+    assert_eq!(steps, vec![crate::dungeon::DungeonGenerationStep::Complete]);
+}

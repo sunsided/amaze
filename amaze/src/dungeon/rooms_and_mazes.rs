@@ -189,7 +189,9 @@ fn is_open_square(passages: &PassageGrid<SquareTopology>, cell: CellId) -> bool 
 }
 
 /// Reports the finished dungeon: rooms, corridor floors in flood order from the first
-/// room, walls, completion; sets the exit to the floor farthest from the first room.
+/// room, walls, completion; sets the exit to the floor farthest from the first room
+/// (breadth-first order ends at a farthest tile). Without rooms, dead-end removal leaves
+/// no floor, so there is nothing to report.
 fn report<V: DungeonGenerationVisitor>(
     dungeon: &mut DungeonGrid,
     passages: &PassageGrid<SquareTopology>,
@@ -224,9 +226,14 @@ fn report<V: DungeonGenerationVisitor>(
     visitor.on_step(&DungeonGenerationStep::Complete);
 }
 
-/// Returns the floor tiles reachable from `start` through edge neighbours, nearest first.
+/// Returns the floor tiles reachable from `start` through edge neighbours, nearest first;
+/// empty when `start` is not floor.
 #[must_use]
 pub fn flood(dungeon: &DungeonGrid, start: GridCoord2D) -> Vec<GridCoord2D> {
+    if dungeon.get(start) != Some(TileType::Floor) {
+        return Vec::new();
+    }
+
     let mut seen = std::collections::HashSet::from([start]);
     let mut queue = VecDeque::from([start]);
     let mut order = Vec::new();
