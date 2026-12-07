@@ -150,6 +150,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Tensor-field streets
 `city::TensorStreets` after [Chen et al. 2008](https://www.sci.utah.edu/~chengu/street_sig08/street_project.htm): grid and radial basis fields at random places are blended into one tensor field, each weighted by a Gaussian of the distance to its centre. RK4 streamlines along the major eigenvector become arterials, along the minor eigenvector streets. A streamline stops at the map's edge, where the field vanishes, or within the separation distance of another line of its family. Grids give parallel blocks, radial centres spokes and rings, and the blend bends one into the other. Dangling pieces outside the largest network are removed.
 
+### Walled medieval town
+`city::MedievalTown` after [Watabou](https://watabou.itch.io/medieval-fantasy-city-generator), on tiles: ward seeds in a sunflower pattern are relaxed with Lloyd's algorithm, every tile inside the town belongs to its nearest seed, and one-tile streets run along the ward borders. A ring road runs inside a `CityTile::Wall`; arterials run from the map's edge through the gates to a market plaza in the central ward. Wards split into four-tile lots, taller towards the centre, with an occasional park; farmland lies outside the wall.
+
 ### Generation Features
 - Deterministic seeded RNG for reproducible results
 - Automatic wall placement around floor tiles

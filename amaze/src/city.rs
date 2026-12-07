@@ -10,12 +10,14 @@ mod geometry;
 mod graph;
 mod growth;
 mod tensor;
+mod town;
 
 pub use blocks::BlockCity;
 pub use cycles::LightCycles;
 pub use graph::{RoadEdge, RoadGraph};
 pub use growth::RoadGrowth;
 pub use tensor::TensorStreets;
+pub use town::MedievalTown;
 
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use std::fmt::Write as _;
@@ -56,6 +58,8 @@ pub enum CityTile {
     Water,
     /// An open paved square.
     Plaza,
+    /// A city wall or other barrier.
+    Wall,
 }
 
 impl CityTile {
