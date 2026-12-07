@@ -144,7 +144,7 @@ fn canvas(app: &mut MyApp, ui: &mut egui::Ui) {
         }
         Mode::Maze => render_maze(&painter, &response, app),
         Mode::Dungeon => Some(render_dungeon(&painter, &response, app)),
-        Mode::City => Some(render_city(&painter, app)),
+        Mode::City => Some(render_city(&painter, &response, app)),
     };
 
     overlays(ui, &painter, &response, app);
