@@ -188,7 +188,7 @@ fn count(width: usize, height: usize, clues: &[Option<u32>], limit: u64) -> (Cou
 /// next to the one after it, with clues fixing their cells. `None` when a clue is out of
 /// range or given twice.
 fn model(width: usize, height: usize, clues: &[Option<u32>]) -> Option<(Model<u128>, usize)> {
-    let cells = width * height;
+    let cells = width.checked_mul(height)?;
     let grid = SquareTopology::new(width, height);
     let mut fixed: Vec<Option<u32>> = vec![None; cells];
     for (cell, clue) in clues.iter().enumerate() {
