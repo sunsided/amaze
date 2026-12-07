@@ -109,7 +109,8 @@ pub(super) static ALL: &[Generator] = &[
         "Grows from one cell through random frontier cells; radial texture; at most 128 × 128 with a direction bias.",
         |s, t| {
             // A bias makes every pick scan the frontier, quadratic in the cells.
-            let s = &if bias(s).is_uniform() {
+            let weights = bias(s);
+            let s = &if weights.is_uniform() {
                 s.clone()
             } else {
                 capped(s, 128)
@@ -117,7 +118,7 @@ pub(super) static ALL: &[Generator] = &[
             braided(
                 s,
                 Prim::new(s.seed)
-                    .with_slot_weights(bias(s))
+                    .with_slot_weights(weights)
                     .generate_with(square(s), t),
             )
         },
