@@ -4,6 +4,7 @@
 //! distinct from perfect-maze generators. Dungeons consist of floor and wall
 //! tiles with optional metadata (exit markers, edge masks for rendering).
 
+pub mod autotile;
 mod dungeon_grid;
 mod dungeon_type;
 mod dyn_dungeon_grid;
