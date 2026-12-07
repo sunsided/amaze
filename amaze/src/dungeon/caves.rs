@@ -20,9 +20,8 @@ pub enum CaveRepair {
 /// Cellular-automaton caves (RogueBasin, and Wolverson's tutorial): fill the map at random,
 /// smooth it with a cave rule over the eight neighbours ([`Rule::FOUR_FIVE`] by default: a
 /// wall stays with four or more wall neighbours, an open tile walls up with five or more), then
-/// make the open
-/// regions one by tunnelling or by keeping the largest. A ring of wall inside the map's
-/// border stays solid while smoothing.
+/// make the open regions one by tunnelling or by keeping the largest. The ring of tiles just
+/// inside the map's border stays solid while smoothing.
 ///
 /// On other topologies, such as hexagons, use [`CellularAutomaton`] directly with the same
 /// rule and repair methods.
