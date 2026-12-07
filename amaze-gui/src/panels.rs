@@ -103,9 +103,9 @@ pub(crate) fn inspector(app: &mut MyApp, ui: &mut egui::Ui) {
         }
 
         let hint = if app.mode == Mode::City {
-            "Drag to pan, scroll or pinch to zoom."
+            "Drag to pan, scroll or pinch to zoom. Ctrl+K finds anything; ? lists the shortcuts."
         } else {
-            "Drag to pan, scroll or pinch to zoom, click cells to set start and goal."
+            "Drag to pan, scroll or pinch to zoom, click cells to set start and goal. Ctrl+K finds anything; ? lists the shortcuts."
         };
         ui.label(egui::RichText::new(hint).small().weak());
     });
@@ -169,14 +169,25 @@ fn seed_field(app: &mut MyApp, ui: &mut egui::Ui) -> bool {
 
     let rolled = ui
         .button(icons::DICE_FIVE)
-        .on_hover_text("Roll a new seed")
+        .on_hover_text("Roll a new seed (N)")
         .clicked();
     if rolled {
-        app.settings.seed = rand::rng().random_range(0..1_000_000u64);
-        app.seed_input = app.settings.seed.to_string();
+        set_random_seed(app);
     }
 
     rolled
+}
+
+/// Picks a random seed and shows it in the seed field.
+fn set_random_seed(app: &mut MyApp) {
+    app.settings.seed = rand::rng().random_range(0..1_000_000u64);
+    app.seed_input = app.settings.seed.to_string();
+}
+
+/// Rolls a new seed and regenerates at once.
+pub(crate) fn roll_seed(app: &mut MyApp) {
+    set_random_seed(app);
+    crate::regenerate(app);
 }
 
 /// Draws the generator's parameters and a reset button; returns whether a value changed.
@@ -390,7 +401,7 @@ fn export_menu(app: &mut MyApp, ui: &mut egui::Ui) {
 }
 
 /// Fits the map to the canvas on the next frame and clears the picked cells.
-fn fit_view(app: &mut MyApp) {
+pub(crate) fn fit_view(app: &mut MyApp) {
     app.camera.fit();
     app.start_cell = None;
     app.end_cell = None;

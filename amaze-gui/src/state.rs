@@ -9,6 +9,8 @@ use eframe::egui;
 use std::sync::Mutex;
 
 use crate::camera::Camera;
+use crate::command::Palette;
+use crate::history::History;
 use crate::map_theme::MapTheme;
 use crate::render::{AnalysisCache, MapTexture, Overlays, RouteCache};
 use crate::timeline::Timeline;
@@ -278,6 +280,10 @@ pub(crate) struct MyApp {
     pub(crate) notice: Option<(String, f64)>,
     /// The colours the canvas draws maps in.
     pub(crate) map_theme: MapTheme,
+    /// The command palette and shortcut sheet.
+    pub(crate) palette: Palette,
+    /// Earlier generators and settings, for undo and redo.
+    pub(crate) history: History,
     /// Which analysis overlays are on.
     pub(crate) overlays: Overlays,
     /// The analysis the overlays show, cached per map.
@@ -318,6 +324,8 @@ impl Default for MyApp {
             timeline: None,
             notice: None,
             map_theme: MapTheme::default(),
+            palette: Palette::default(),
+            history: History::default(),
             overlays: Overlays::default(),
             analysis: AnalysisCache::default(),
             link: String::new(),

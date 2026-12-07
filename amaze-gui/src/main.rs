@@ -6,8 +6,10 @@
 mod analysis;
 mod app;
 mod camera;
+mod command;
 mod export;
 mod generate;
+mod history;
 mod icons;
 mod link;
 mod map_theme;
