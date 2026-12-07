@@ -128,6 +128,9 @@ Variant of Rooms with probabilistic room suppression:
 ### Cathedral
 `Cathedral` (after [Boris the Brave on Diablo 1](https://www.boristhebrave.com/2019/07/14/dungeon-generation-in-diablo-1/)): a central room, or with a coin flip a spine of three rooms joined by a three-tile hall, then rooms bud off every room's sides, each generation on the other axis, kept where they fit behind a one-tile wall with a door in its middle. Composable `FixUp` passes reshape the result: `Pillars` raises pillar grids in large rooms, `FillNooks` smooths notches in walls; both keep every floor reachable.
 
+### Ant caves
+`AntCaves`: Langton's ant and its many-coloured relatives (rules such as `RL`, `LLRR`, `RLR`) walk from random places, turning by the colour of each tile and moving it on to the next colour. Tiles left in any colour but the first become floor, so the caves are blobs of pillars and rubble; tunnels through the fewest walls join them.
+
 ### Reaction-diffusion labyrinths
 `ReactionDiffusion`: the Gray-Scott system (Pearson, 1993) integrated on a torus from random specks, at feed 0.029 and kill 0.057 where it settles into winding stripes (the labyrinthine patterns of Hagberg and Meron, arXiv patt-sol/9401002). Stripes become walls, the gaps a fingerprint-like cave, joined by tunnels through the fewest walls. Diffusion is scaled down so stripes are three to four tiles wide.
 

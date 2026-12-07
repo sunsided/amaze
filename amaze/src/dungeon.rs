@@ -5,6 +5,7 @@
 //! tiles with optional metadata (exit markers, edge masks for rendering).
 
 pub mod accretion;
+mod ants;
 pub mod autotile;
 mod bsp;
 mod carving;
@@ -36,6 +37,7 @@ pub mod tunnelers;
 mod voronoi;
 
 pub use accretion::{RoomAccretion, RoomShape};
+pub use ants::AntCaves;
 pub use bsp::BspDungeon;
 pub use cathedral::{Cathedral, FixUp};
 pub use caves::{CaveDungeon, CaveRepair};
