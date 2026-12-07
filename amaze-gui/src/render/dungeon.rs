@@ -12,6 +12,7 @@ use crate::map_theme::MapPalette;
 /// route, the exit and the hovered tile on top.
 pub(crate) fn render_dungeon(painter: &Painter, response: &Response, app: &mut MyApp) -> Thumbnail {
     let dungeon = app.dungeon.lock().unwrap();
+    let texture_key = app.texture_key();
     let palette = app.map_theme.palette();
     let (width, height) = (dungeon.width(), dungeon.height());
     let hovered = response
@@ -27,9 +28,7 @@ pub(crate) fn render_dungeon(painter: &Painter, response: &Response, app: &mut M
 
     let texture = app
         .texture
-        .get(painter.ctx(), app.map_version, || {
-            draw_tiles(&dungeon, palette)
-        })
+        .get(painter.ctx(), texture_key, || draw_tiles(&dungeon, palette))
         .id();
     painter.image(
         texture,

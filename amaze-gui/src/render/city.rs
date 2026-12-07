@@ -15,7 +15,9 @@ pub(crate) fn render_city(painter: &Painter, app: &mut MyApp) -> Thumbnail {
     let palette = app.map_theme.palette();
     let texture = app
         .texture
-        .get(painter.ctx(), app.map_version, || draw_tiles(city, palette))
+        .get(painter.ctx(), app.texture_key(), || {
+            draw_tiles(city, palette)
+        })
         .id();
     painter.image(
         texture,

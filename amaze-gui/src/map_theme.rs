@@ -228,7 +228,7 @@ const INK: MapPalette = MapPalette {
     start: hex(0xC2_41_3A),
     goal: hex(0x1F_5F_AE),
     route: hex(0xE8_B0_4B),
-    hover: Color32::from_rgba_premultiplied(0x0F, 0x15, 0x22, 0x20),
+    hover: Color32::from_rgba_premultiplied(0x0F, 0x15, 0x20, 0x20),
 };
 
 /// Cyan and magenta light on black.
@@ -266,7 +266,7 @@ const TRON: MapPalette = MapPalette {
     ],
     start: hex(0xFF_2B_D6),
     goal: hex(0xFF_E6_00),
-    route: hex(0xFF_2B_D6),
+    route: hex(0x7A_F7_FF),
     hover: Color32::from_rgba_premultiplied(0x00, 0x39, 0x40, 0x40),
 };
 
@@ -305,7 +305,7 @@ const STREETS: MapPalette = MapPalette {
     ],
     start: hex(0xF2_C2_30),
     goal: hex(0x3B_B5_4A),
-    route: hex(0xF2_C2_30),
+    route: hex(0xF2_7A_30),
     hover: Color32::from_rgba_premultiplied(0x40, 0x40, 0x40, 0x40),
 };
 
@@ -358,6 +358,29 @@ mod tests {
     fn ids_round_trip() {
         for theme in MapTheme::ALL {
             assert_eq!(MapTheme::from_id(theme.id()), Some(theme));
+        }
+    }
+
+    /// Start, goal and route are three different colours in every theme, so the route
+    /// never hides an end.
+    #[test]
+    fn marks_differ() {
+        for theme in MapTheme::ALL {
+            let p = theme.palette();
+            assert!(
+                p.start != p.goal && p.start != p.route && p.goal != p.route,
+                "{}",
+                theme.name()
+            );
+        }
+    }
+
+    /// Translucent colours are valid premultiplied values: no channel above alpha.
+    #[test]
+    fn hovers_are_premultiplied() {
+        for theme in MapTheme::ALL {
+            let [r, g, b, a] = theme.palette().hover.to_array();
+            assert!(r.max(g).max(b) <= a || a == 255, "{}", theme.name());
         }
     }
 

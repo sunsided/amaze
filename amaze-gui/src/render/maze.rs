@@ -17,6 +17,7 @@ pub(crate) fn render_maze(
     app: &mut MyApp,
 ) -> Option<Thumbnail> {
     let maze = app.maze.lock().unwrap();
+    let texture_key = app.texture_key();
     let (width, height) = (maze.width(), maze.height());
     let hovered = response
         .hover_pos()
@@ -76,9 +77,7 @@ pub(crate) fn render_maze(
     let thumbnail = Thumbnail {
         texture: app
             .texture
-            .get(painter.ctx(), app.map_version, || {
-                draw_blocks(&maze, palette)
-            })
+            .get(painter.ctx(), texture_key, || draw_blocks(&maze, palette))
             .id(),
         world: block_world(width, height),
     };

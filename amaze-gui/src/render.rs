@@ -92,7 +92,13 @@ pub(crate) fn cell_rect(camera: &Camera, x: usize, y: usize) -> egui::Rect {
 /// reaching half its width past both ends so joined segments meet without gaps.
 pub(crate) fn add_segment(mesh: &mut Mesh, a: Pos2, b: Pos2, width: f32, color: Color32) {
     let along = (b - a).normalized();
-    add_band(mesh, a - along * (width / 2.0), b + along * (width / 2.0), width, color);
+    add_band(
+        mesh,
+        a - along * (width / 2.0),
+        b + along * (width / 2.0),
+        width,
+        color,
+    );
 }
 
 /// Adds a band from `a` to `b`, `width` points wide, to `mesh` as one quad that ends flush

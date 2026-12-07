@@ -260,7 +260,6 @@ fn map_themes(app: &mut MyApp, ui: &mut egui::Ui) {
             });
             if response.clicked() && !selected {
                 app.map_theme = theme;
-                app.map_version += 1;
             }
         }
     });

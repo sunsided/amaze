@@ -330,6 +330,18 @@ impl Default for MyApp {
 }
 
 impl MyApp {
+    /// Returns the key of the map textures: the map version and the map theme, so a theme
+    /// change redraws the textures without discarding the analysis and route, which only
+    /// depend on the map.
+    pub(crate) fn texture_key(&self) -> u64 {
+        let theme = crate::map_theme::MapTheme::ALL
+            .iter()
+            .position(|&t| t == self.map_theme)
+            .unwrap_or(0);
+
+        self.map_version.wrapping_mul(8) + theme as u64
+    }
+
     /// Opens the app on the map `link` describes, or on the default map when it names no
     /// known generator; applies the link's theme to `ctx`.
     pub(crate) fn from_link(ctx: &egui::Context, link: Option<&str>) -> Self {
