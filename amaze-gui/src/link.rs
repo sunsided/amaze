@@ -10,11 +10,11 @@ use eframe::egui::Theme;
 
 use crate::state::{Choice, MyApp};
 
-/// The largest width or height a link may ask for, as in the inspector.
-const MAX_SIZE: usize = 400;
+/// The largest width or height a link or the inspector may ask for.
+pub(crate) const MAX_SIZE: usize = 400;
 
-/// The smallest width or height a link may ask for, as in the inspector.
-const MIN_SIZE: usize = 2;
+/// The smallest width or height a link or the inspector may ask for.
+pub(crate) const MIN_SIZE: usize = 2;
 
 /// Returns the fragment, without `#`, that reproduces the current map in `theme`.
 pub(crate) fn encode(app: &MyApp, theme: Theme) -> String {
@@ -84,23 +84,24 @@ pub(crate) fn decode(fragment: &str, seed: u64) -> Option<Link> {
     })
 }
 
-/// Reads the settings of `choice` from `query`, falling back to its defaults with `seed`.
+/// Reads the settings of `choice` from `query`, starting from its defaults with `seed`.
+/// Each key is read on its own: one that does not parse, or that the generator lacks,
+/// keeps its default, and parameter values are clamped to their range.
 fn read_settings(choice: Choice, query: &str, seed: u64) -> Settings {
     let mut settings = choice.default_settings(seed);
-    if let Choice::Registry(generator) = choice {
-        if let Ok(parsed) = generator.parse_query(query) {
-            settings = parsed;
-        }
-
-        return settings;
-    }
-
     for (key, value) in query.split('&').filter_map(|pair| pair.split_once('=')) {
         match key {
             "seed" => settings.seed = value.parse().unwrap_or(settings.seed),
             "w" => settings.width = value.parse().unwrap_or(settings.width),
             "h" => settings.height = value.parse().unwrap_or(settings.height),
-            _ => {}
+            _ => {
+                if let Choice::Registry(generator) = choice
+                    && let Some(i) = generator.params.iter().position(|p| p.id == key)
+                    && let Ok(parsed) = generator.parse_query(&format!("{key}={value}"))
+                {
+                    settings.values[i] = generator.params[i].clamp(parsed.values[i]);
+                }
+            }
         }
     }
 
@@ -215,6 +216,24 @@ mod tests {
         assert_eq!(link.settings.height, eller.default_settings(1).height);
         assert_eq!(link.settings.seed, 9);
         assert_eq!(link.theme, None);
+    }
+
+    /// Out-of-range values are clamped, and a bad key spoils only itself.
+    #[test]
+    fn registry_values_are_clamped_and_read_per_key() {
+        let link =
+            decode("#g=noise-caves&noise=99&seed=9&bogus=1&w=60&octaves=x", 1).expect("decodes");
+        let defaults = link.choice.default_settings(9);
+
+        assert_eq!(link.settings.seed, 9);
+        assert_eq!(link.settings.width, 60);
+        assert_eq!(link.settings.values, defaults.values);
+
+        let link = decode("#g=caves&fill=NaN&generations=99", 1).expect("decodes");
+        let defaults = link.choice.default_settings(1);
+        assert_eq!(link.settings.values[0], defaults.values[0]);
+        assert_eq!(link.settings.values[1], amaze::registry::Value::Int(20));
+        assert_eq!(link.settings.seed, 1);
     }
 
     /// A link without a known generator is not applied.

@@ -85,7 +85,10 @@ impl Format {
 
 /// Exports the current map as `format`, with its link in `theme`, and saves it; returns a
 /// line for the user.
-pub(crate) fn export(app: &MyApp, format: Format, theme: egui::Theme) -> String {
+pub(crate) fn export(app: &mut MyApp, format: Format, theme: egui::Theme) -> String {
+    // Export the finished map of the current settings, not a pending or half-replayed one.
+    crate::flush(app);
+    crate::timeline::close(app);
     let name = format!(
         "{}-{}-{}x{}.{}",
         app.choice.id(),

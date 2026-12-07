@@ -1,5 +1,6 @@
 //! Generating mazes and dungeons from the current settings, with the steps that build them.
 
+use amaze::city::CityGrid;
 use amaze::dungeon::{DungeonGrid, DungeonType, DungeonWalkGenerator, RoomCorridorGenerator};
 #[cfg(feature = "generators-hex")]
 use amaze::generators::{
@@ -125,45 +126,64 @@ pub(crate) fn regenerate(app: &mut MyApp) {
     app.camera.fit();
     app.map_version += 1;
 
+    #[cfg(feature = "generators-hex")]
+    if let Choice::Maze(algorithm) = app.choice
+        && algorithm.is_hex()
+    {
+        let Settings {
+            seed,
+            width,
+            height,
+            ..
+        } = app.settings;
+        *app.hex_maze.lock().unwrap() = Some(generate_hex_maze(algorithm, seed, width, height));
+        app.mode = Mode::Maze;
+        return;
+    }
+
+    match flat_map(app.choice, &app.settings) {
+        FlatMap::Maze(maze) => {
+            *app.maze.lock().unwrap() = maze;
+            app.mode = Mode::Maze;
+        }
+        FlatMap::Dungeon(dungeon) => {
+            *app.dungeon.lock().unwrap() = dungeon;
+            app.mode = Mode::Dungeon;
+        }
+        FlatMap::City(city) => {
+            app.city = city;
+            app.mode = Mode::City;
+        }
+    }
+}
+
+/// A generated map drawn on a flat grid: anything but a hex maze.
+pub(crate) enum FlatMap {
+    /// A square maze.
+    Maze(Wall4Grid),
+    /// A tile dungeon or cave.
+    Dungeon(DungeonGrid),
+    /// A city.
+    City(CityGrid),
+}
+
+/// Generates `choice`, which must not be a hex maze, with `settings`. The canvas and the
+/// compare view both draw through here.
+pub(crate) fn flat_map(choice: Choice, settings: &Settings) -> FlatMap {
     let Settings {
         seed,
         width,
         height,
         ..
-    } = app.settings;
-    match app.choice {
-        Choice::Registry(generator) => show(app, generator.generate(&app.settings)),
-        #[cfg(feature = "generators-hex")]
-        Choice::Maze(algorithm) if algorithm.is_hex() => {
-            *app.hex_maze.lock().unwrap() = Some(generate_hex_maze(algorithm, seed, width, height));
-            app.mode = Mode::Maze;
-        }
-        Choice::Maze(algorithm) => {
-            *app.maze.lock().unwrap() = generate_maze(algorithm, seed, width, height);
-            app.mode = Mode::Maze;
-        }
-        Choice::Dungeon(kind) => {
-            *app.dungeon.lock().unwrap() = generate_dungeon(kind, seed, width, height);
-            app.mode = Mode::Dungeon;
-        }
-    }
-}
-
-/// Puts a registry map on the canvas.
-fn show(app: &mut MyApp, map: Map) {
-    match map {
-        Map::Maze(grid) => {
-            *app.maze.lock().unwrap() = Wall4Grid::from(&grid);
-            app.mode = Mode::Maze;
-        }
-        Map::Dungeon(dungeon) => {
-            *app.dungeon.lock().unwrap() = dungeon;
-            app.mode = Mode::Dungeon;
-        }
-        Map::City(city) => {
-            app.city = city;
-            app.mode = Mode::City;
-        }
+    } = *settings;
+    match choice {
+        Choice::Registry(generator) => match generator.generate(settings) {
+            Map::Maze(grid) => FlatMap::Maze(Wall4Grid::from(&grid)),
+            Map::Dungeon(dungeon) => FlatMap::Dungeon(dungeon),
+            Map::City(city) => FlatMap::City(city),
+        },
+        Choice::Maze(algorithm) => FlatMap::Maze(generate_maze(algorithm, seed, width, height)),
+        Choice::Dungeon(kind) => FlatMap::Dungeon(generate_dungeon(kind, seed, width, height)),
     }
 }
 
@@ -196,6 +216,14 @@ pub(crate) fn select(app: &mut MyApp, choice: Choice) {
 /// regenerate on every frame.
 pub(crate) fn schedule(app: &mut MyApp, now: f64) {
     app.regenerate_at = Some(now + DEBOUNCE);
+}
+
+/// Regenerates now when a regeneration is waiting for its debounce, so whatever reads the
+/// map next sees the current settings.
+pub(crate) fn flush(app: &mut MyApp) {
+    if app.regenerate_at.is_some() {
+        regenerate(app);
+    }
 }
 
 /// Regenerates when a scheduled regeneration is due.

@@ -157,6 +157,31 @@ fn extreme_settings_never_panic() {
     }
 }
 
+/// Every choice changes the map: its first and last options draw different maps.
+#[test]
+fn every_choice_matters() {
+    for generator in all() {
+        for (i, param) in generator.params.iter().enumerate() {
+            let ParamKind::Choice(options) = param.kind else {
+                continue;
+            };
+            let mut first = generator.default_settings();
+            (first.width, first.height) = (24, 18);
+            first.values[i] = Value::Choice(0);
+            let mut last = first.clone();
+            last.values[i] = Value::Choice(options.len() - 1);
+
+            assert_ne!(
+                generator.generate(&first),
+                generator.generate(&last),
+                "{}.{}",
+                generator.id,
+                param.id
+            );
+        }
+    }
+}
+
 /// Recording a trace does not change the map: every generator draws the same map with and
 /// without it.
 #[test]

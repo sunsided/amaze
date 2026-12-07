@@ -5,11 +5,10 @@
 //! Dragging or zooming any pane moves them all, so the same region lines up across
 //! algorithms.
 
-use amaze::city::CityGrid;
-use amaze::preamble::*;
-use amaze::registry::{Map, Settings};
+use amaze::registry::Settings;
 use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, TextureHandle};
 
+use crate::FlatMap;
 use crate::analysis::{Analysis, Metric};
 use crate::camera::Camera;
 use crate::icons;
@@ -55,7 +54,7 @@ struct Drawn {
     /// What the map is: generator name and settings.
     key: (&'static str, Settings),
     /// The map itself, kept so a theme change only repaints the texture.
-    map: PaneMap,
+    map: FlatMap,
     /// The map's metrics, the first few of the overlay HUD's.
     metrics: Vec<Metric>,
     /// The theme the texture is painted in.
@@ -64,21 +63,11 @@ struct Drawn {
     texture: TextureHandle,
 }
 
-/// A generated map of any kind the compare view shows.
-enum PaneMap {
-    /// A square maze.
-    Maze(Wall4Grid),
-    /// A tile dungeon or cave.
-    Dungeon(DungeonGrid),
-    /// A city.
-    City(CityGrid),
-}
-
 impl Compare {
     /// Opens the view with the current generator and the next one of the same kind, or
-    /// closes it.
+    /// closes it; stays closed while `current` cannot be compared.
     pub(crate) fn toggle(&mut self, current: Choice) {
-        self.on = !self.on;
+        self.on = !self.on && comparable(current);
         if self.on && self.panes.is_empty() {
             self.panes.push(Pane::new(current));
             self.panes.push(Pane::new(next_choice(current, &[current])));
@@ -99,7 +88,7 @@ impl Pane {
 }
 
 /// Returns whether the compare view can show `choice`: hex mazes have no flat image.
-fn comparable(choice: Choice) -> bool {
+pub(crate) fn comparable(choice: Choice) -> bool {
     #[cfg(feature = "generators-hex")]
     return !choice.is_hex();
     #[cfg(not(feature = "generators-hex"))]
@@ -128,6 +117,12 @@ fn next_choice(after: Choice, taken: &[Choice]) -> Choice {
 
 /// Draws the compare view: a toolbar, then the panes in a grid.
 pub(crate) fn show(app: &mut MyApp, ui: &mut egui::Ui) {
+    // The first pane follows the browser; picking a hex maze there closes the view.
+    if !comparable(app.choice) {
+        app.compare.on = false;
+        return;
+    }
+
     if !app.compare.panes.is_empty() {
         app.compare.panes[0].choice = app.choice;
     }
@@ -308,7 +303,8 @@ fn header(app: &mut MyApp, ui: &mut egui::Ui, i: usize) -> bool {
             ui.label(egui::RichText::new("Inspector settings").small().weak());
         }
 
-        if app.compare.panes.len() > 2 {
+        // The first pane follows the browser, so only the others can go.
+        if i > 0 && app.compare.panes.len() > 2 {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 removed = icons::button(ui, icons::X, "Remove this pane").clicked();
             });
@@ -407,29 +403,12 @@ fn pane_settings(app: &MyApp, i: usize, choice: Choice) -> Settings {
 }
 
 /// Generates `choice` with `settings` and returns the map and its first metrics.
-fn generate(choice: Choice, settings: &Settings) -> (PaneMap, Vec<Metric>) {
-    let maze = |maze: Wall4Grid| {
-        let metrics = Analysis::of_maze(&maze, None).metrics;
-        (PaneMap::Maze(maze), metrics)
-    };
-    let dungeon = |dungeon: DungeonGrid| {
-        let metrics = Analysis::of_dungeon(&dungeon, None).metrics;
-        (PaneMap::Dungeon(dungeon), metrics)
-    };
-    let Settings {
-        seed,
-        width,
-        height,
-        ..
-    } = *settings;
-    let (map, mut metrics) = match choice {
-        Choice::Registry(generator) => match generator.generate(settings) {
-            Map::Maze(grid) => maze(Wall4Grid::from(&grid)),
-            Map::Dungeon(grid) => dungeon(grid),
-            Map::City(city) => (PaneMap::City(city), Vec::new()),
-        },
-        Choice::Maze(algorithm) => maze(crate::generate_maze(algorithm, seed, width, height)),
-        Choice::Dungeon(kind) => dungeon(crate::generate_dungeon(kind, seed, width, height)),
+fn generate(choice: Choice, settings: &Settings) -> (FlatMap, Vec<Metric>) {
+    let map = crate::flat_map(choice, settings);
+    let mut metrics = match &map {
+        FlatMap::Maze(maze) => Analysis::of_maze(maze, None).metrics,
+        FlatMap::Dungeon(dungeon) => Analysis::of_dungeon(dungeon, None).metrics,
+        FlatMap::City(_) => Vec::new(),
     };
     metrics.truncate(SHOWN_METRICS);
 
@@ -437,11 +416,11 @@ fn generate(choice: Choice, settings: &Settings) -> (PaneMap, Vec<Metric>) {
 }
 
 /// Paints `map` in `palette`, one texel per tile or block.
-fn image(map: &PaneMap, palette: &MapPalette) -> ColorImage {
+fn image(map: &FlatMap, palette: &MapPalette) -> ColorImage {
     match map {
-        PaneMap::Maze(maze) => crate::render::maze_image(maze, palette),
-        PaneMap::Dungeon(dungeon) => crate::render::dungeon_image(dungeon, palette),
-        PaneMap::City(city) => crate::render::city_image(city, palette),
+        FlatMap::Maze(maze) => crate::render::maze_image(maze, palette),
+        FlatMap::Dungeon(dungeon) => crate::render::dungeon_image(dungeon, palette),
+        FlatMap::City(city) => crate::render::city_image(city, palette),
     }
 }
 
@@ -476,6 +455,20 @@ mod tests {
         assert_eq!(compare.panes.len(), 2);
         assert!(compare.panes[1].choice != first);
         assert_eq!(compare.panes[1].choice.category(), first.category());
+    }
+
+    /// A hex maze cannot be compared, so the view does not open on one.
+    #[cfg(feature = "generators-hex")]
+    #[test]
+    fn hex_mazes_do_not_open_the_view() {
+        let mut compare = Compare::default();
+        let hex = Choice::all()
+            .into_iter()
+            .find(Choice::is_hex)
+            .expect("a hex maze is listed");
+        compare.toggle(hex);
+
+        assert!(!compare.on);
     }
 
     /// Every comparable generator draws an image and, except cities, has metrics.

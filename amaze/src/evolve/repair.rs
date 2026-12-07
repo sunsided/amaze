@@ -127,7 +127,11 @@ impl LevelRepair {
             &mut SplitMix64::new(self.seed),
         );
 
-        let best = outcome.best_genome().cloned().unwrap_or_default();
+        // No evaluations leave no best genome; the tunnelled seed is then the answer.
+        let best = outcome
+            .best_genome()
+            .cloned()
+            .unwrap_or_else(|| fallback.clone());
         if map.regions(&best) == 1 {
             best
         } else {
