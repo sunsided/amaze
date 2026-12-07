@@ -11,7 +11,7 @@ impl App for MyApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut Frame) {
         let ctx = ui.ctx().clone();
         regenerate_when_due(self, ctx.input(|i| i.time));
-        tick_animation(self);
+        crate::timeline::tick(self, f64::from(ctx.input(|i| i.stable_dt).min(0.1)));
 
         let panel = egui::Frame::side_top_panel(ui.style()).inner_margin(12);
         egui::Panel::left("browser")
@@ -22,6 +22,12 @@ impl App for MyApp {
             .frame(panel)
             .default_size(280.0)
             .show_inside(ui, |ui| crate::panels::inspector(self, ui));
+        if self.timeline.is_some() {
+            egui::Panel::bottom("timeline")
+                .frame(panel)
+                .show_inside(ui, |ui| crate::timeline::bar::bar(self, ui));
+        }
+
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(ui.visuals().panel_fill))
             .show_inside(ui, |ui| canvas(self, ui));
@@ -62,6 +68,7 @@ fn canvas(app: &mut MyApp, ui: &mut egui::Ui) {
         Mode::City => Some(render_city(&painter, app)),
     };
 
+    progress(&painter, app);
     if let Some(thumbnail) = thumbnail {
         minimap(ui, &mut app.camera, thumbnail);
     }
@@ -104,7 +111,7 @@ mod tests {
     /// Builds an app showing a perfect `size × size` maze.
     fn app_with_maze(size: usize) -> MyApp {
         let app = MyApp::default();
-        let maze = generate_maze(AlgorithmChoice::RecursiveBacktracker, 1, size, size);
+        let maze = generate_maze(AlgorithmChoice::GrowingTree, 1, size, size);
         *app.maze.lock().unwrap() = maze;
         app
     }

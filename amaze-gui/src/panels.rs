@@ -1,12 +1,11 @@
 //! The side panels: the generator browser on the left and the inspector on the right.
 
-use amaze::preamble::*;
 use amaze::registry::{Category, Param, ParamKind, Value};
 use eframe::egui;
 use rand::RngExt;
 
 use crate::icons;
-use crate::state::{AlgorithmChoice, Choice, Mode, MyApp};
+use crate::state::{Choice, Mode, MyApp};
 use crate::theme::TITLE;
 
 /// Draws the generator browser: a search field and the generators grouped by kind.
@@ -216,13 +215,12 @@ fn param_widget(ui: &mut egui::Ui, param: &Param, value: &mut Value) -> bool {
 /// Draws the animation and view buttons.
 fn actions(app: &mut MyApp, ui: &mut egui::Ui) {
     ui.horizontal_wrapped(|ui| {
-        if let Some(algorithm) = app.choice.animation()
-            && ui
-                .button(format!("{} Animate", icons::PLAY))
-                .on_hover_text("Replay how the maze is carved")
-                .clicked()
+        if ui
+            .button(format!("{} Animate", icons::PLAY))
+            .on_hover_text("Replay how the map was built, step by step")
+            .clicked()
         {
-            start_animation(app, algorithm);
+            crate::timeline::start(app);
         }
 
         if ui
@@ -254,26 +252,6 @@ fn fit_view(app: &mut MyApp) {
         app.hex_start_cell = None;
         app.hex_end_cell = None;
     }
-}
-
-/// Records the carving steps of `algorithm` and starts replaying them on an empty grid.
-fn start_animation(app: &mut MyApp, algorithm: AlgorithmChoice) {
-    let (seed, width, height) = (app.settings.seed, app.settings.width, app.settings.height);
-    app.animation_index = 0;
-    app.is_animating = true;
-    app.mode = Mode::Maze;
-    #[cfg(feature = "generators-hex")]
-    if algorithm.is_hex() {
-        app.hex_animation_steps = crate::generate_hex_steps(algorithm, seed, width, height);
-        app.animation_steps.clear();
-        *app.hex_maze.lock().unwrap() = Some(Wall6Grid::new(width, height));
-        return;
-    }
-
-    #[cfg(feature = "generators-hex")]
-    app.hex_animation_steps.clear();
-    app.animation_steps = crate::generate_steps(algorithm, seed, width, height);
-    *app.maze.lock().unwrap() = Wall4Grid::new(width, height);
 }
 
 /// Draws the light and dark mode switch: a sun in dark mode, a moon in light mode.

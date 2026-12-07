@@ -95,6 +95,12 @@ fn centre(q: isize, r: isize) -> egui::Pos2 {
     )
 }
 
+/// Returns the world position of the centre of the hex in column `q`, row `r`.
+pub(crate) fn centre_of(q: usize, r: usize) -> egui::Pos2 {
+    let index = |n: usize| isize::try_from(n).expect("hex mazes are small");
+    centre(index(q), index(r))
+}
+
 /// Returns the hex under the world point `world`: the one with the nearest centre, which
 /// for a hex tiling is the one containing it.
 #[expect(

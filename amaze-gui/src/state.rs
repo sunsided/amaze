@@ -3,9 +3,6 @@
 
 use amaze::city::CityGrid;
 use amaze::dungeon::{DungeonGrid, DungeonType};
-use amaze::generators::GenerationStep;
-#[cfg(feature = "generators-hex")]
-use amaze::generators::HexGenerationStep;
 use amaze::preamble::*;
 use amaze::registry::{self, Category, Generator, Param, Settings};
 use eframe::egui;
@@ -13,6 +10,7 @@ use std::sync::Mutex;
 
 use crate::camera::Camera;
 use crate::render::{MapTexture, RouteCache};
+use crate::timeline::Timeline;
 
 /// Which kind of map the canvas shows, set by the last generation.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -25,28 +23,18 @@ pub(crate) enum Mode {
     City,
 }
 
-/// The fixed-function maze algorithms of the classic generator API, used for the
-/// mazes the registry does not offer and for animating the generation.
+/// The fixed-function maze algorithms of the classic generator API, for the mazes the
+/// registry does not offer.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub(crate) enum AlgorithmChoice {
-    /// Depth-first search with backtracking.
-    RecursiveBacktracker,
     /// Growing tree, mixing newest and random cell selection.
     GrowingTree,
-    /// Randomised Kruskal.
-    Kruskal,
     /// Eller's row-by-row algorithm.
     Eller,
-    /// Wilson's loop-erased random walks.
-    Wilson,
-    /// Hunt and kill.
-    HuntAndKill,
     /// Sidewinder.
     Sidewinder,
     /// Binary tree.
     BinaryTree,
-    /// Randomised Prim.
-    Prim,
     /// Recursive backtracker on a hexagonal grid.
     #[cfg(feature = "generators-hex")]
     RecursiveBacktracker6,
@@ -62,15 +50,10 @@ impl AlgorithmChoice {
     /// Returns the name shown in the browser.
     pub(crate) const fn as_str(self) -> &'static str {
         match self {
-            Self::RecursiveBacktracker => "Recursive backtracker",
             Self::GrowingTree => "Growing tree",
-            Self::Kruskal => "Kruskal",
             Self::Eller => "Eller",
-            Self::Wilson => "Wilson",
-            Self::HuntAndKill => "Hunt and kill",
             Self::Sidewinder => "Sidewinder",
             Self::BinaryTree => "Binary tree",
-            Self::Prim => "Prim",
             #[cfg(feature = "generators-hex")]
             Self::RecursiveBacktracker6 => "Hex recursive backtracker",
             #[cfg(feature = "generators-hex")]
@@ -99,7 +82,6 @@ impl AlgorithmChoice {
             Self::RecursiveBacktracker6 | Self::GrowingTree6 | Self::AldousBroder6 => {
                 "The same algorithm on hexagonal cells, with six walls each."
             }
-            _ => "A classic spanning-tree maze.",
         }
     }
 
@@ -110,18 +92,6 @@ impl AlgorithmChoice {
             self,
             Self::RecursiveBacktracker6 | Self::GrowingTree6 | Self::AldousBroder6
         )
-    }
-
-    /// Returns the classic algorithm that animates the registry generator `id`, if any.
-    fn animating(id: &str) -> Option<Self> {
-        Some(match id {
-            "recursive-backtracker" => Self::RecursiveBacktracker,
-            "kruskal" => Self::Kruskal,
-            "wilson" => Self::Wilson,
-            "hunt-and-kill" => Self::HuntAndKill,
-            "prim" => Self::Prim,
-            _ => return None,
-        })
     }
 }
 
@@ -250,15 +220,6 @@ impl Choice {
         settings
     }
 
-    /// Returns the classic algorithm that animates this generator's carving, if any.
-    pub(crate) fn animation(&self) -> Option<AlgorithmChoice> {
-        match self {
-            Self::Registry(generator) => AlgorithmChoice::animating(generator.id),
-            Self::Maze(algorithm) => Some(*algorithm),
-            Self::Dungeon(_) => None,
-        }
-    }
-
     /// Returns whether this generator draws hexagonal mazes.
     #[cfg(feature = "generators-hex")]
     pub(crate) const fn is_hex(&self) -> bool {
@@ -310,15 +271,8 @@ pub(crate) struct MyApp {
     /// The picked goal cell of a hex maze.
     #[cfg(feature = "generators-hex")]
     pub(crate) hex_end_cell: Option<HexCoord>,
-    /// Recorded steps of the square maze animation.
-    pub(crate) animation_steps: Vec<GenerationStep>,
-    /// Recorded steps of the hex maze animation.
-    #[cfg(feature = "generators-hex")]
-    pub(crate) hex_animation_steps: Vec<HexGenerationStep>,
-    /// The next step to replay.
-    pub(crate) animation_index: usize,
-    /// Whether the animation is playing.
-    pub(crate) is_animating: bool,
+    /// The replay of the steps that built the map, while one is open.
+    pub(crate) timeline: Option<Timeline>,
     /// The link last shown in the address bar, to update it only on change.
     pub(crate) link: String,
     /// Whether the browser scrolls the selected generator into view on its next frame,
@@ -352,11 +306,7 @@ impl Default for MyApp {
             hex_start_cell: None,
             #[cfg(feature = "generators-hex")]
             hex_end_cell: None,
-            animation_steps: Vec::new(),
-            #[cfg(feature = "generators-hex")]
-            hex_animation_steps: Vec::new(),
-            animation_index: 0,
-            is_animating: false,
+            timeline: None,
             link: String::new(),
             reveal_choice: false,
         };

@@ -5,7 +5,7 @@ use std::ops::{Index, IndexMut};
 
 pub type Wall6 = Direction6;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Wall6Grid {
     width: usize,

@@ -1,6 +1,6 @@
 //! The registered generators and the adapters that run them from [`Settings`].
 
-use super::{Category, Generator, Map, Param, ParamKind, Settings, Value};
+use super::{Category, Generator, Map, Param, ParamKind, Settings, Trace, Value};
 #[cfg(feature = "circuit")]
 use crate::city::CircuitBoard;
 use crate::city::{BlockCity, LandUseGrowth, LightCycles, MedievalTown, RoadGrowth, TensorStreets};
@@ -36,51 +36,61 @@ pub(super) static ALL: &[Generator] = &[
         "recursive-backtracker",
         "Recursive backtracker",
         "Long winding corridors with few dead ends.",
-        |s| {
+        |s, t| {
             let generator = RecursiveBacktracker::new(s.seed).with_slot_weights(bias(s));
-            braided(s, generator.generate(square(s)))
+            braided(s, generator.generate_with(square(s), t))
         },
     ),
     maze(
         "wilson",
         "Wilson",
         "A uniform spanning tree from loop-erased random walks.",
-        |s| braided(s, Wilson::new(s.seed).generate(square(s))),
+        |s, t| braided(s, Wilson::new(s.seed).generate_with(square(s), t)),
     ),
     maze(
         "aldous-broder",
         "Aldous-Broder",
         "A uniform spanning tree from one random walk.",
-        |s| braided(s, AldousBroder::new(s.seed).generate(square(s))),
+        |s, t| braided(s, AldousBroder::new(s.seed).generate_with(square(s), t)),
     ),
     maze(
         "reverse-aldous-broder",
         "Reverse Aldous-Broder",
         "A uniform spanning tree that finishes faster than Aldous-Broder.",
-        |s| braided(s, ReverseAldousBroder::new(s.seed).generate(square(s))),
+        |s, t| {
+            braided(
+                s,
+                ReverseAldousBroder::new(s.seed).generate_with(square(s), t),
+            )
+        },
     ),
     maze(
         "fast-forward-aldous-broder",
         "Fast-forward Aldous-Broder",
         "Aldous-Broder that jumps straight to the next new cell once its walk dawdles.",
-        |s| braided(s, FastForwardAldousBroder::new(s.seed).generate(square(s))),
+        |s, t| {
+            braided(
+                s,
+                FastForwardAldousBroder::new(s.seed).generate_with(square(s), t),
+            )
+        },
     ),
     maze(
         "houston",
         "Houston",
         "Aldous-Broder until a third is visited, then Wilson.",
-        |s| braided(s, Houston::new(s.seed).generate(square(s))),
+        |s, t| braided(s, Houston::new(s.seed).generate_with(square(s), t)),
     ),
     weighted_maze(
         "kruskal",
         "Kruskal",
         "Joins random walls between separate regions; many short dead ends.",
-        |s| {
+        |s, t| {
             braided(
                 s,
                 Kruskal::new(s.seed)
                     .with_slot_weights(bias(s))
-                    .generate(square(s)),
+                    .generate_with(square(s), t),
             )
         },
     ),
@@ -88,12 +98,12 @@ pub(super) static ALL: &[Generator] = &[
         "prim",
         "Prim",
         "Grows from one cell through random frontier cells; radial texture.",
-        |s| {
+        |s, t| {
             braided(
                 s,
                 Prim::new(s.seed)
                     .with_slot_weights(bias(s))
-                    .generate(square(s)),
+                    .generate_with(square(s), t),
             )
         },
     ),
@@ -101,18 +111,18 @@ pub(super) static ALL: &[Generator] = &[
         "true-prim",
         "True Prim",
         "Prim over random edge weights; even more short dead ends.",
-        |s| braided(s, TruePrim::new(s.seed).generate(square(s))),
+        |s, t| braided(s, TruePrim::new(s.seed).generate_with(square(s), t)),
     ),
     weighted_maze(
         "hunt-and-kill",
         "Hunt and kill",
         "Random walks that restart beside the carved area; long passages.",
-        |s| {
+        |s, t| {
             braided(
                 s,
                 HuntAndKill::new(s.seed)
                     .with_slot_weights(bias(s))
-                    .generate(square(s)),
+                    .generate_with(square(s), t),
             )
         },
     ),
@@ -120,13 +130,18 @@ pub(super) static ALL: &[Generator] = &[
         "recursive-division",
         "Recursive division",
         "Splits open space with walls that each have one door; long straight walls.",
-        |s| braided(s, RecursiveDivision::new(s.seed).generate(square(s))),
+        |s, t| {
+            braided(
+                s,
+                RecursiveDivision::new(s.seed).generate_with(square(s), t),
+            )
+        },
     ),
     maze(
         "blobby-division",
         "Blobby division",
         "Recursive division along organic region borders.",
-        |s| braided(s, BlobbyDivision::new(s.seed).generate(square(s))),
+        |s, t| braided(s, BlobbyDivision::new(s.seed).generate_with(square(s), t)),
     ),
     Generator {
         id: "bsp-dungeon",
@@ -138,12 +153,12 @@ pub(super) static ALL: &[Generator] = &[
             int("min-leaf", "Minimum leaf", 4, 30, 8),
             int("min-room", "Minimum room", 2, 20, 3),
         ],
-        build: |s| {
+        build: |s, t| {
             Map::Dungeon(
                 // A room keeps a wall inside its leaf: at most `min-leaf − 2`.
                 BspDungeon::new(s.seed)
                     .with_sizes(uint(s, 0), uint(s, 1).min(uint(s, 0) - 2))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -157,12 +172,12 @@ pub(super) static ALL: &[Generator] = &[
             int("rooms", "Room attempts", 0, 200, 40),
             int("extra-doors", "Extra doors", 0, 20, 3),
         ],
-        build: |s| {
+        build: |s, t| {
             Map::Dungeon(
                 RoomsAndMazes::new(s.seed)
                     .with_rooms(uint(s, 0), 2, 4)
                     .with_extra_doors(uint(s, 1))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -176,12 +191,12 @@ pub(super) static ALL: &[Generator] = &[
             int("rooms", "Room attempts", 1, 300, 60),
             int("lakes", "Lakes", 0, 10, 2),
         ],
-        build: |s| {
+        build: |s, t| {
             Map::Dungeon(
                 RoomAccretion::new(s.seed)
                     .with_room_attempts(uint(s, 0))
                     .with_lakes(uint(s, 1))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -192,11 +207,11 @@ pub(super) static ALL: &[Generator] = &[
         category: Category::Dungeon,
         default_size: (40, 40),
         params: &[float("bud-chance", "Room budding", 0.0, 1.0, 0.8)],
-        build: |s| {
+        build: |s, t| {
             Map::Dungeon(
                 Cathedral::new(s.seed)
                     .with_bud_chance(real(s, 0))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -210,12 +225,12 @@ pub(super) static ALL: &[Generator] = &[
             float("fill", "Initial fill", 0.2, 0.8, 0.45),
             int("generations", "Generations", 0, 20, 5),
         ],
-        build: |s| {
+        build: |s, t| {
             Map::Dungeon(
                 CaveDungeon::new(s.seed)
                     .with_fill(real(s, 0))
                     .with_generations(uint(s, 1))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -230,7 +245,7 @@ pub(super) static ALL: &[Generator] = &[
             int("east", "Chunks east", 0, 1_000_000, 0),
             int("south", "Chunks south", 0, 1_000_000, 0),
         ],
-        build: |s| {
+        build: |s, _| {
             let world = InfiniteMaze::new(s.seed).with_chunk_cells(uint(s, 0));
             let side = world.chunk_tiles() as i64;
             let mut window = world.window(
@@ -251,7 +266,7 @@ pub(super) static ALL: &[Generator] = &[
         category: Category::City,
         default_size: (80, 60),
         params: &[int("ticks", "Ticks", 0, 200, 60)],
-        build: |s| {
+        build: |s, _| {
             Map::City(
                 LandUseGrowth::new(s.seed)
                     .with_ticks(uint(s, 0))
@@ -271,7 +286,7 @@ pub(super) static ALL: &[Generator] = &[
             int("ants", "Ants", 1, 12, 5),
             int("steps", "Steps per ant", 1_000, 40_000, 15_000),
         ],
-        build: |s| {
+        build: |s, _| {
             Map::Dungeon(
                 AntCaves::new(s.seed)
                     .with_rule(ANT_RULES[uint(s, 0)])
@@ -292,7 +307,7 @@ pub(super) static ALL: &[Generator] = &[
             float("feed", "Feed rate", 0.02, 0.06, 0.029),
             float("kill", "Kill rate", 0.05, 0.07, 0.057),
         ],
-        build: |s| {
+        build: |s, _| {
             Map::Dungeon(
                 ReactionDiffusion::new(s.seed)
                     .with_steps(uint(s, 0))
@@ -312,7 +327,7 @@ pub(super) static ALL: &[Generator] = &[
             float("frequency", "Frequency", 0.01, 0.5, 0.08),
             int("octaves", "Octaves", 1, 8, 3),
         ],
-        build: |s| {
+        build: |s, t| {
             let kind = [
                 NoiseKind::Perlin,
                 NoiseKind::Simplex,
@@ -322,7 +337,7 @@ pub(super) static ALL: &[Generator] = &[
                 NoiseCaves::new(s.seed, kind)
                     .with_frequency(real(s, 1))
                     .with_octaves(uint(s, 2))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -336,12 +351,12 @@ pub(super) static ALL: &[Generator] = &[
             float("floor", "Floor share", 0.1, 0.9, 0.5),
             int("brush", "Brush size", 1, 5, 1),
         ],
-        build: |s| {
+        build: |s, t| {
             Map::Dungeon(
                 DrunkardsWalk::new(s.seed)
                     .with_floor_share(real(s, 0))
                     .with_brush(uint(s, 1))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -360,7 +375,7 @@ pub(super) static ALL: &[Generator] = &[
             ),
             float("floor", "Floor share", 0.05, 0.6, 0.25),
         ],
-        build: |s| {
+        build: |s, t| {
             let aggregation = [
                 Aggregation::WalkInwards,
                 Aggregation::WalkOutwards,
@@ -369,7 +384,7 @@ pub(super) static ALL: &[Generator] = &[
             Map::Dungeon(
                 DiffusionLimitedAggregation::new(s.seed, aggregation)
                     .with_floor_share(real(s, 1))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -383,12 +398,12 @@ pub(super) static ALL: &[Generator] = &[
             int("cells", "Cells", 2, 200, 32),
             float("loops", "Loop share", 0.0, 1.0, 0.2),
         ],
-        build: |s| {
+        build: |s, t| {
             Map::Dungeon(
                 VoronoiHive::new(s.seed)
                     .with_cells(uint(s, 0))
                     .with_loop_share(real(s, 1))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -402,12 +417,12 @@ pub(super) static ALL: &[Generator] = &[
             float("floor", "Floor share", 0.1, 0.8, 0.4),
             int("lifetime", "Lifetime", 10, 1000, 240),
         ],
-        build: |s| {
+        build: |s, t| {
             Map::Dungeon(
                 Tunnelers::new(s.seed)
                     .with_floor_share(real(s, 0))
                     .with_lifetime(uint(s, 1))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -421,12 +436,12 @@ pub(super) static ALL: &[Generator] = &[
             int("attractors", "Attractors", 10, 2000, 300),
             int("trunk", "Trunk width", 1, 5, 2),
         ],
-        build: |s| {
+        build: |s, t| {
             Map::Dungeon(
                 SpaceColonization::new(s.seed)
                     .with_count(uint(s, 0))
                     .with_trunk(uint(s, 1))
-                    .generate(s.width, s.height),
+                    .generate_with(s.width, s.height, t),
             )
         },
     },
@@ -441,7 +456,7 @@ pub(super) static ALL: &[Generator] = &[
             float("parks", "Parks", 0.0, 1.0, 0.1),
             boolean("river", "River", false),
         ],
-        build: |s| {
+        build: |s, _| {
             Map::City(
                 BlockCity::new(s.seed)
                     .with_min_block(uint(s, 0))
@@ -461,7 +476,7 @@ pub(super) static ALL: &[Generator] = &[
             int("cycles", "Riders", 1, 500, 60),
             int("min-run", "Minimum run", 1, 20, 4),
         ],
-        build: |s| {
+        build: |s, _| {
             Map::City(
                 LightCycles::new(s.seed)
                     .with_cycles(uint(s, 0))
@@ -480,7 +495,7 @@ pub(super) static ALL: &[Generator] = &[
             int("segments", "Segments", 10, 3000, 500),
             float("branching", "Branching", 0.0, 1.0, 0.4),
         ],
-        build: |s| {
+        build: |s, _| {
             Map::City(
                 RoadGrowth::new(s.seed)
                     .with_segments(uint(s, 0))
@@ -499,7 +514,7 @@ pub(super) static ALL: &[Generator] = &[
             int("grids", "Grid patterns", 0, 6, 2),
             int("radials", "Radial patterns", 0, 4, 1),
         ],
-        build: |s| {
+        build: |s, _| {
             Map::City(
                 TensorStreets::new(s.seed)
                     .with_bases(uint(s, 0), uint(s, 1))
@@ -517,7 +532,7 @@ pub(super) static ALL: &[Generator] = &[
             int("wards", "Wards", 3, 60, 16),
             int("gates", "Gates", 0, 8, 4),
         ],
-        build: |s| {
+        build: |s, _| {
             Map::City(
                 MedievalTown::new(s.seed)
                     .with_wards(uint(s, 0))
@@ -537,7 +552,7 @@ pub(super) static ALL: &[Generator] = &[
             float("open", "Floor share", 0.3, 0.8, 0.55),
             int("evaluations", "Evaluations", 1, 600, 150),
         ],
-        build: |s| Map::Dungeon(evolved_wfc(s)),
+        build: |s, _| Map::Dungeon(evolved_wfc(s)),
     },
     #[cfg(feature = "evolve")]
     Generator {
@@ -550,7 +565,7 @@ pub(super) static ALL: &[Generator] = &[
             float("density", "Rock density", 0.35, 0.6, 0.47),
             int("evaluations", "Evaluations", 0, 10_000, 1_500),
         ],
-        build: |s| Map::Dungeon(repaired_caves(s)),
+        build: |s, _| Map::Dungeon(repaired_caves(s)),
     },
     #[cfg(feature = "evolve")]
     Generator {
@@ -564,7 +579,7 @@ pub(super) static ALL: &[Generator] = &[
             float("linearity", "Linearity", 0.0, 1.0, 0.5),
             int("evaluations", "Evaluations", 50, 5_000, 600),
         ],
-        build: |s| {
+        build: |s, _| {
             let wanted = [real(s, 0), real(s, 1)];
             let elites = MissionExplorer::new(
                 (s.width / 9).max(2),
@@ -596,7 +611,7 @@ pub(super) static ALL: &[Generator] = &[
             float("redundancy", "Redundancy", 0.0, 1.0, 0.5),
             int("evaluations", "Evaluations", 50, 5_000, 1_000),
         ],
-        build: |s| Map::City(elite_lanes(s)),
+        build: |s, _| Map::City(elite_lanes(s)),
     },
     #[cfg(feature = "circuit")]
     Generator {
@@ -609,7 +624,7 @@ pub(super) static ALL: &[Generator] = &[
             int("chips", "Chips", 1, 40, 10),
             int("nets", "Nets", 0, 100, 24),
         ],
-        build: |s| {
+        build: |s, _| {
             Map::City(
                 CircuitBoard::new(s.seed)
                     .with_chips(uint(s, 0))
@@ -635,7 +650,7 @@ const fn weighted_maze(
     id: &'static str,
     name: &'static str,
     description: &'static str,
-    build: fn(&Settings) -> Map,
+    build: fn(&Settings, &mut Trace) -> Map,
 ) -> Generator {
     Generator {
         params: WEIGHTED_PARAMS,
@@ -666,7 +681,7 @@ const fn maze(
     id: &'static str,
     name: &'static str,
     description: &'static str,
-    build: fn(&Settings) -> Map,
+    build: fn(&Settings, &mut Trace) -> Map,
 ) -> Generator {
     Generator {
         id,

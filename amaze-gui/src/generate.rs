@@ -1,4 +1,4 @@
-//! Generating mazes and dungeons from the current settings, with animation steps.
+//! Generating mazes and dungeons from the current settings, with the steps that build them.
 
 use amaze::dungeon::{DungeonGrid, DungeonType, DungeonWalkGenerator, RoomCorridorGenerator};
 #[cfg(feature = "generators-hex")]
@@ -6,8 +6,7 @@ use amaze::generators::{
     AldousBroder6, GrowingTree6, HexGenerationStep, MazeGenerator6D, RecursiveBacktracker6,
 };
 use amaze::generators::{
-    BinaryTree4, Eller4, GenerationStep, GrowingTree4, HuntAndKill4, Kruskal4, MazeGenerator2D,
-    Prim4, RecursiveBacktracker4, Sidewinder4, Wilson4,
+    BinaryTree4, Eller4, GenerationStep, GrowingTree4, MazeGenerator2D, Sidewinder4,
 };
 use amaze::preamble::*;
 use amaze::registry::{Map, Settings};
@@ -21,32 +20,17 @@ pub(crate) fn generate_maze(
     height: usize,
 ) -> Wall4Grid {
     match algorithm {
-        AlgorithmChoice::RecursiveBacktracker => {
-            RecursiveBacktracker4::new_from_seed(seed).generate(width, height)
-        }
         AlgorithmChoice::GrowingTree => {
             <GrowingTree4 as MazeGenerator2D>::new_from_seed(seed).generate(width, height)
         }
-        AlgorithmChoice::Kruskal => {
-            <Kruskal4 as MazeGenerator2D>::new_from_seed(seed).generate(width, height)
-        }
         AlgorithmChoice::Eller => {
             <Eller4 as MazeGenerator2D>::new_from_seed(seed).generate(width, height)
-        }
-        AlgorithmChoice::Wilson => {
-            <Wilson4 as MazeGenerator2D>::new_from_seed(seed).generate(width, height)
-        }
-        AlgorithmChoice::HuntAndKill => {
-            <HuntAndKill4 as MazeGenerator2D>::new_from_seed(seed).generate(width, height)
         }
         AlgorithmChoice::Sidewinder => {
             <Sidewinder4 as MazeGenerator2D>::new_from_seed(seed).generate(width, height)
         }
         AlgorithmChoice::BinaryTree => {
             <BinaryTree4 as MazeGenerator2D>::new_from_seed(seed).generate(width, height)
-        }
-        AlgorithmChoice::Prim => {
-            <Prim4 as MazeGenerator2D>::new_from_seed(seed).generate(width, height)
         }
         #[cfg(feature = "generators-hex")]
         AlgorithmChoice::RecursiveBacktracker6
@@ -62,31 +46,16 @@ pub(crate) fn generate_steps(
     height: usize,
 ) -> Vec<GenerationStep> {
     match algorithm {
-        AlgorithmChoice::RecursiveBacktracker => RecursiveBacktracker4::new_from_seed(seed)
-            .generate_steps(width, height)
-            .collect(),
         AlgorithmChoice::GrowingTree => <GrowingTree4 as MazeGenerator2D>::new_from_seed(seed)
             .generate_steps(width, height)
             .collect(),
-        AlgorithmChoice::Kruskal => <Kruskal4 as MazeGenerator2D>::new_from_seed(seed)
-            .generate_steps(width, height)
-            .collect(),
         AlgorithmChoice::Eller => <Eller4 as MazeGenerator2D>::new_from_seed(seed)
-            .generate_steps(width, height)
-            .collect(),
-        AlgorithmChoice::Wilson => <Wilson4 as MazeGenerator2D>::new_from_seed(seed)
-            .generate_steps(width, height)
-            .collect(),
-        AlgorithmChoice::HuntAndKill => <HuntAndKill4 as MazeGenerator2D>::new_from_seed(seed)
             .generate_steps(width, height)
             .collect(),
         AlgorithmChoice::Sidewinder => <Sidewinder4 as MazeGenerator2D>::new_from_seed(seed)
             .generate_steps(width, height)
             .collect(),
         AlgorithmChoice::BinaryTree => <BinaryTree4 as MazeGenerator2D>::new_from_seed(seed)
-            .generate_steps(width, height)
-            .collect(),
-        AlgorithmChoice::Prim => <Prim4 as MazeGenerator2D>::new_from_seed(seed)
             .generate_steps(width, height)
             .collect(),
         #[cfg(feature = "generators-hex")]
@@ -144,11 +113,7 @@ pub(crate) fn generate_hex_maze(
 /// clears the picked cells, since both belong to the old map.
 pub(crate) fn regenerate(app: &mut MyApp) {
     app.regenerate_at = None;
-    app.is_animating = false;
-    app.animation_steps.clear();
-    #[cfg(feature = "generators-hex")]
-    app.hex_animation_steps.clear();
-    app.animation_index = 0;
+    app.timeline = None;
     app.start_cell = None;
     app.end_cell = None;
     #[cfg(feature = "generators-hex")]
