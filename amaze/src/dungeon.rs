@@ -21,6 +21,7 @@ mod dyn_dungeon_grid;
 mod furnish;
 pub mod generators;
 pub mod grid_dungeon;
+mod islands;
 mod noise_caves;
 mod prefab;
 mod reaction_diffusion;
@@ -56,6 +57,7 @@ pub use generators::{
     DungeonWalkGenerator, VecDungeonGenerationVisitor,
 };
 pub use grid_dungeon::GridDungeon;
+pub use islands::Islands;
 pub use noise_caves::{NoiseCaves, NoiseKind};
 pub use prefab::{Prefab, PrefabError, decorate};
 pub use reaction_diffusion::ReactionDiffusion;
