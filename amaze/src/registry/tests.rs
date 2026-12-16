@@ -1,6 +1,7 @@
 //! Tests of the generator registry.
 
 use super::{Category, Generator, Map, ParamKind, QueryError, Value, all, find};
+use crate::dungeon::pinwheel::{Edge, pinwheels};
 use crate::topology::Topology;
 use std::collections::HashSet;
 
@@ -357,5 +358,30 @@ fn sketch_path_follows_the_requested_size() {
             (maze.topology().width(), maze.topology().height()),
             expected
         );
+    }
+}
+
+/// Corridor crossings of these generators never look like a swastika, at the default
+/// settings and on a larger map.
+#[test]
+fn crossings_never_look_like_pinwheels() {
+    for id in ["automaton-maze", "infinite-maze", "rooms-and-mazes"] {
+        let generator = find(id).expect("registered");
+        for seed in 0..40 {
+            for scale in [1, 2] {
+                let mut settings = generator.default_settings();
+                settings.seed = seed;
+                settings.width *= scale;
+                settings.height *= scale;
+                let Map::Dungeon(dungeon) = generator.generate(&settings) else {
+                    panic!("{id} draws a dungeon");
+                };
+
+                assert!(
+                    pinwheels(&dungeon, Edge::Closed).is_empty(),
+                    "{id} seed {seed} scale {scale}"
+                );
+            }
+        }
     }
 }

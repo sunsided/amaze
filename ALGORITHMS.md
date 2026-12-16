@@ -150,7 +150,7 @@ On grids with crossing diagonals, Wilson, Aldous-Broder and Reverse Aldous-Brode
 
 ### Infinite mazes
 
-`infinite::InfiniteMaze` (square, registry id `infinite-maze`): an endless maze in square chunks, each a function of the seed and its own coordinates only, after the locality condition of Najafgholizadeh and Afsharchi (arXiv 2611.01048). Inside a chunk the cells form a Wilson spanning tree; each east and south edge gets exactly one door, at a place hashed from the seed and that edge, so neighbouring chunks agree without seeing each other. Every chunk is connected and joined to all four neighbours, so the world is one region; `window` cuts any rectangle out of it, at any coordinates.
+`infinite::InfiniteMaze` (square, registry id `infinite-maze`): an endless maze in square chunks, each a function of the seed and its own coordinates only, after the locality condition of Najafgholizadeh and Afsharchi (arXiv 2611.01048). Inside a chunk the cells form a Wilson spanning tree; each east and south edge gets exactly one door, at a place hashed from the seed and that edge, so neighbouring chunks agree without seeing each other. Every chunk is connected and joined to all four neighbours, so the world is one region; `window` cuts any rectangle out of it, at any coordinates. A few tree passages move so that no crossing looks like a swastika. Each chunk decides this alone, counting corridors that leave through a door as turning either way, so overlapping windows still agree.
 
 ### Grid-specific generators
 
@@ -198,7 +198,7 @@ Dungeon generators build a `DungeonGrid` of square tiles (`TileType`: empty, flo
 
 ### Rooms and mazes
 
-`RoomsAndMazes` (Bob Nystrom, [Rooms and Mazes](https://journal.stuffwithstuff.com/2014/12/21/rooms-and-mazes/)): rooms scattered with a gap, a winding recursive-backtracker maze between them, doors chosen Kruskal-style plus a few extra for loops, then every dead end removed. Works in maze cells (`RoomMaze`, `sparsify`) and draws the result as tiles (`tiles_from_passages`: cells on odd coordinates, walls between, rooms without pillars). The exit is the floor farthest from the first room.
+`RoomsAndMazes` (Bob Nystrom, [Rooms and Mazes](https://journal.stuffwithstuff.com/2014/12/21/rooms-and-mazes/)): rooms scattered with a gap, a winding recursive-backtracker maze between them, doors chosen Kruskal-style plus a few extra for loops, then every dead end removed. Works in maze cells (`RoomMaze`, `sparsify`) and draws the result as tiles (`tiles_from_passages`: cells on odd coordinates, walls between, rooms without pillars). The exit is the floor farthest from the first room. Crossings that look like a swastika are rewritten as in [routed rooms](#routed-rooms); the registry entry `automaton-maze` does the same.
 
 ### BSP
 
