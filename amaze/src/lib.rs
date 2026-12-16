@@ -69,8 +69,8 @@
 //! | `petgraph` | `petgraph` integration for graph operations |
 //! | `serde` | Serde serialization support |
 //! | `moving-ai` | Moving AI `.map` and `.scen` benchmark export and import |
-//! | `circuit` | Circuit-board trace networks routed with `connector-routing` (Rust 1.86) |
-//! | `routing` | Dungeon corridors routed together with `connector-routing` (Rust 1.86) |
+//! | `circuit` | Circuit-board trace networks routed with `connector-routing` |
+//! | `routing` | Dungeon corridors routed together with `connector-routing` |
 //! | `heuristic-search` | A\*, bidirectional and real-time (LRTA\*) search on any topology |
 //! | `puzzles` | Number-path puzzles with unique solutions, via `constraint-search` |
 //! | `crowds` | Collision-free crowds and traffic on dungeons and cities, via `mapf-search` |
