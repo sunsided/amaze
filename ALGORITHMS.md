@@ -62,6 +62,7 @@ those rows.
 | Ant caves | `ant-caves` | Dungeon or cave | Ruins dug by Langton's ants: blobs of pillars and rubble; at most 128 × 128. |
 | Reaction-diffusion | `reaction-diffusion` | Dungeon or cave | Gray-Scott stripes as walls: an organic, fingerprint-like labyrinth; at most 80 × 80. |
 | Noise caves | `noise-caves` | Dungeon or cave | Coherent noise cut at a threshold, then joined into one cave. |
+| Islands | `islands` | Dungeon or cave | Islands with bays in open water, stamped from circles that add or erase land. |
 | Drunkard's walk | `drunkards-walk` | Dungeon or cave | Random walkers dig until enough of the map is floor. |
 | Diffusion-limited aggregation | `dla` | Dungeon or cave | Walkers stick to a growing cave, which branches like coral; at most 128 × 128. |
 | Voronoi hive | `voronoi-hive` | Dungeon or cave | Voronoi cells become rooms, with doors along a spanning tree and some loops. |
@@ -258,6 +259,10 @@ described under [Integrations](#integrations).
 ### Noise caves
 
 `NoiseCaves` over the in-crate `noise::Noise` (seeded Perlin, simplex and Worley noise with fractal octaves, no dependency): tiles above a threshold become floor, optionally after a domain warp that swirls the shapes, then the open regions are joined (`CaveRepair::Connect`) or reduced to the largest (`KeepLargest`) with the cellular automaton's region repair. `NoiseKind::Perlin` and `Simplex` give blobby caves; `WorleyEdges` thresholds `F2 − F1` into open cells with walls along their borders. Frequency, octaves, threshold and warp are parameters.
+
+### Islands
+
+`Islands` draws an archipelago, with land as floor and the rest as water. Boxes of random size are scattered at least three tiles apart until the land budget is spent or no more fit. Each box is filled with random circles and a few rectangles; one stamp in five erases land instead, may lie partly outside the box, and so bites bays into the coast. Only the largest connected region of each box stays. Islands are not connected to each other. The mean island size and the minimum water share are parameters. The technique is that of the random maps in [Unknown Horizons](https://github.com/unknown-horizons/unknown-horizons); the code is new.
 
 ### Ant caves
 
