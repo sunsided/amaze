@@ -3,7 +3,7 @@ name = "amaze-cli"
 publish = false
 version = "0.5.0"
 edition = "2024"
-rust-version = "1.85.0"
+rust-version = "1.86.0"
 
 [features]
 ## Enables hexagonal maze generation in the CLI

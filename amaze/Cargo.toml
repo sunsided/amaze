@@ -9,7 +9,7 @@ license = "EUPL-1.2 OR MIT OR Apache-2.0"
 readme = "../README.md"
 version = "0.5.0"
 edition = "2024"
-rust-version = "1.85.0"
+rust-version = "1.86.0"
 
 [features]
 ## Enables all default features: renderers, generators, solvers, and representations
@@ -91,10 +91,9 @@ file-io = ["binary-format", "json-format"]
 petgraph = ["dep:petgraph", "representations"]
 ## Serde serialization support
 serde = ["dep:serde"]
-## Circuit-board trace networks routed with `connector-routing` (needs Rust 1.86)
+## Circuit-board trace networks routed with `connector-routing`
 circuit = ["dep:connector-routing"]
-## Dungeon corridors routed together with `connector-routing`, so they keep apart (needs
-## Rust 1.86)
+## Dungeon corridors routed together with `connector-routing`, so they keep apart
 routing = ["dep:connector-routing"]
 ## Moving AI `.map` and `.scen` benchmark export and import
 moving-ai = []
@@ -115,10 +114,10 @@ rand.workspace = true
 serde = { workspace = true, optional = true }
 petgraph = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
-connector-routing = { version = "0.1.1", optional = true }
+connector-routing = { version = "0.3.1", optional = true }
 heuristic-search = { version = "0.5.0", optional = true }
 constraint-search = { version = "0.1.0", optional = true }
-mapf-search = { version = "0.4.0", optional = true, default-features = false }
+mapf-search = { version = "0.6.6", optional = true, default-features = false }
 evolutionary-planning = { version = "0.1.6", optional = true, default-features = false }
 sampling-planning = { version = "0.3.1", optional = true, default-features = false }
 

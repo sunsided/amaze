@@ -18,12 +18,12 @@ impl App for MyApp {
         if self.timeline.is_some() {
             egui::Panel::bottom("timeline")
                 .frame(panel)
-                .show_inside(ui, |ui| crate::timeline::bar::bar(self, ui));
+                .show(ui, |ui| crate::timeline::bar::bar(self, ui));
         }
 
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(self.map_theme.palette().backdrop))
-            .show_inside(ui, |ui| {
+            .show(ui, |ui| {
                 if self.compare.on {
                     crate::compare::show(self, ui);
                 } else {
@@ -50,7 +50,7 @@ fn side_panels(app: &mut MyApp, ui: &mut egui::Ui) -> egui::Frame {
     if narrow {
         egui::Panel::top("sheets")
             .frame(panel.inner_margin(8))
-            .show_inside(ui, |ui| sheet_bar(app, ui));
+            .show(ui, |ui| sheet_bar(app, ui));
     } else {
         app.sheet = None;
     }
@@ -66,7 +66,7 @@ fn side_panels(app: &mut MyApp, ui: &mut egui::Ui) -> egui::Frame {
         } else {
             left.default_size(240.0)
         };
-        left.show_inside(ui, |ui| crate::panels::browser(app, ui));
+        left.show(ui, |ui| crate::panels::browser(app, ui));
         if narrow && app.choice != before {
             app.sheet = None;
         }
@@ -79,7 +79,7 @@ fn side_panels(app: &mut MyApp, ui: &mut egui::Ui) -> egui::Frame {
         } else {
             right.default_size(280.0)
         };
-        right.show_inside(ui, |ui| crate::panels::inspector(app, ui));
+        right.show(ui, |ui| crate::panels::inspector(app, ui));
     }
 
     panel

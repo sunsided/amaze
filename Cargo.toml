@@ -8,8 +8,6 @@ default-members = ["amaze-cli", "amaze-gui"]
 amaze = { path = "amaze" }
 clap = "4.6.10"
 criterion = "0.8"
-eframe = "0.34.3"
-egui = "0.34.3"
 
 # Dev dependencies
 indoc = "2.0.9"
