@@ -23,6 +23,8 @@ pub mod generators;
 pub mod grid_dungeon;
 mod islands;
 mod noise_caves;
+#[cfg(feature = "routing")]
+mod pinwheel;
 mod prefab;
 mod reaction_diffusion;
 pub mod room_corridor;

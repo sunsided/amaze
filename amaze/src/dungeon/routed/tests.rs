@@ -67,3 +67,15 @@ fn sizes_just_above_the_room_margin_do_not_panic() {
 
     let _ = RoutedRooms::new(1).generate(60, 20);
 }
+
+/// This seed used to draw a swastika of corridors around the crossing at (17, 9). The arm to
+/// the room on its left is filled in now, and the corridor along row 7 still leads there.
+#[test]
+fn accidental_pinwheels_are_broken() {
+    let dungeon = RoutedRooms::new(833_266).generate(80, 50);
+    let floor = |x, y| dungeon.is_floor(GridCoord2D::new(x, y));
+
+    assert!(floor(17, 8) && floor(17, 9) && floor(17, 10) && floor(18, 9));
+    assert!(!floor(16, 9));
+    assert!((14..=17).all(|x| floor(x, 7)));
+}
