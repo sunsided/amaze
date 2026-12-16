@@ -72,20 +72,17 @@ impl Islands {
         self
     }
 
-    /// Sets the smallest share of the map that stays water. The real share is higher, since
+    /// Sets the smallest share of the map that stays water, clamped to `0..=1`. The real share is higher, since
     /// islands do not fill their boxes. The first island is placed even when it exceeds the
     /// land budget, which only matters on maps with a budget below 64 tiles.
     ///
     /// # Panics
     ///
-    /// Panics unless `water` lies in `0..=1`.
+    /// Panics when `water` is NaN.
     #[must_use]
     pub fn with_water(mut self, water: f64) -> Self {
-        assert!(
-            (0.0..=1.0).contains(&water),
-            "the water share must be in 0..=1"
-        );
-        self.water = water;
+        assert!(!water.is_nan(), "the water share must be a number");
+        self.water = water.clamp(0.0, 1.0);
         self
     }
 

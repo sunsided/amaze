@@ -9,10 +9,10 @@ use crate::city::{BlockCity, LandUseGrowth, LightCycles, MedievalTown, RoadGrowt
 #[cfg(feature = "routing")]
 use crate::dungeon::RoutedRooms;
 use crate::dungeon::{
-    Aggregation, AntCaves, BspDungeon, Cathedral, CaveDungeon, CyclicDungeon,
-    DiffusionLimitedAggregation, DrunkardsWalk, DungeonGrid, GridDungeon, Islands, NoiseCaves,
-    NoiseKind, ReactionDiffusion, RoomAccretion, RoomsAndMazes, SpaceColonization, TemplateLevel,
-    TileType, TinyKeep, Tunnelers, VoronoiHive,
+    Aggregation, AntCaves, BspDungeon, Cathedral, CaveDungeon, Course, CyclicDungeon,
+    DiffusionLimitedAggregation, DrunkardsWalk, DungeonGrid, Gauntlet, GridDungeon, Islands,
+    NoiseCaves, NoiseKind, ReactionDiffusion, RoomAccretion, RoomsAndMazes, SpaceColonization,
+    TemplateLevel, TileType, TinyKeep, Tunnelers, VoronoiHive,
 };
 use crate::generators::{
     AldousBroder, BlobbyDivision, EdgeWeights, FastForwardAldousBroder, FractalMaze, GrowingTree,
@@ -687,6 +687,27 @@ pub(super) static ALL: &[Generator] = &[
                     .with_rewrites(uint(s, 1))
                     .generate_with((s.width / cell).max(2), (s.height / cell).max(2), t)
                     .grid,
+            )
+        },
+    },
+    Generator {
+        id: "gauntlet",
+        name: "Gauntlet",
+        description: "Wide rooms strung along one winding course without branches, one-way or looped.",
+        category: Category::Dungeon,
+        default_size: (100, 70),
+        params: &[
+            choice("course", "Course", &["One-way", "Loop"], 0),
+            int("width", "Minimum width", 3, 12, 5),
+            float("winding", "Winding", 0.0, 1.0, 0.6),
+        ],
+        build: |s, t| {
+            let course = [Course::OneWay, Course::Loop][pick(s, 0)];
+            Map::Dungeon(
+                Gauntlet::new(s.seed, course)
+                    .with_width(uint(s, 1))
+                    .with_winding(real(s, 2))
+                    .generate_with(s.width, s.height, t),
             )
         },
     },

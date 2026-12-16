@@ -19,6 +19,7 @@ mod dungeon_grid;
 mod dungeon_type;
 mod dyn_dungeon_grid;
 mod furnish;
+mod gauntlet;
 pub mod generators;
 pub mod grid_dungeon;
 mod islands;
@@ -52,6 +53,7 @@ pub use dungeon_grid::DungeonGrid;
 pub use dungeon_type::DungeonType;
 pub use dyn_dungeon_grid::DynDungeonGrid;
 pub use furnish::{Entity, Furnisher, Placement};
+pub use gauntlet::{Course, Gauntlet};
 pub use generators::{
     DungeonGenerationStep, DungeonGenerationSteps, DungeonGenerationVisitor, DungeonGenerator,
     DungeonWalkGenerator, VecDungeonGenerationVisitor,
