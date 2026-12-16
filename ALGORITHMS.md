@@ -218,7 +218,7 @@ Dungeon generators build a `DungeonGrid` of square tiles (`TileType`: empty, flo
 
 ### Routed rooms
 
-`RoutedRooms` (feature `routing`) uses [`connector-routing`](https://sunsided.github.io/planning-and-search/crates/connector-routing/): rooms are scattered with space between them, a minimum spanning tree over their centres plus a share of the remaining Delaunay edges picks which rooms to join, and all corridors are routed at once as orthogonal paths around the rooms, with negotiated congestion (rip-up and reroute) and nudging that keeps corridors at least one wall apart. Corridors bend rarely, avoid each other and never cut through a room; each leaves its room through a door on the wall that faces the room it joins.
+`RoutedRooms` (feature `routing`) uses [`connector-routing`](https://sunsided.github.io/planning-and-search/crates/connector-routing/): rooms are scattered with space between them, a minimum spanning tree over their centres plus a share of the remaining Delaunay edges picks which rooms to join, and all corridors are routed at once as orthogonal paths around the rooms, with negotiated congestion (rip-up and reroute) and nudging that keeps corridors at least one wall apart. Corridors bend rarely, avoid each other and never cut through a room; each leaves its room through a door on the wall that faces the room it joins. Crossings whose four arms all turn the same way within eight tiles look like a swastika, so they are rewritten, always the same way for the same map: the shortest arm that can go without cutting the map apart is filled in, or else the crossing becomes a small room.
 
 ### Tunnelers
 

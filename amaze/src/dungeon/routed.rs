@@ -4,6 +4,7 @@
 #[cfg(test)]
 mod tests;
 
+use super::pinwheel::break_pinwheels;
 use super::tinykeep::delaunay::delaunay_edges;
 use super::{DungeonGrid, TileType};
 use crate::generators::helpers::union_find::UnionFind;
@@ -84,6 +85,9 @@ type Link = ((GridCoord2D, DirSet), (GridCoord2D, DirSet));
 /// negotiated congestion (rip-up and reroute) and nudging that keeps corridors at least
 /// one wall apart. Corridors bend rarely, avoid each other and never cut through a room;
 /// each leaves its room through a door on the wall that faces the room it joins.
+///
+/// Crossings whose arms all turn the same way look like a swastika, so one arm is filled in
+/// or the crossing becomes a small room.
 ///
 /// Needs the `routing` feature.
 ///
@@ -169,6 +173,7 @@ impl RoutedRooms {
             }
         }
 
+        break_pinwheels(&mut dungeon);
         dungeon.place_walls();
 
         dungeon
