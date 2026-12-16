@@ -70,6 +70,7 @@ those rows.
 | TinyKeep | `tinykeep` | Dungeon or cave | Rooms scattered in a disc and pushed apart, the large ones joined along a Delaunay tree; sized by its rooms. |
 | Grid dungeon | `grid-dungeon` | Dungeon or cave | One room or junction per macro cell, joined where a Wilson maze over the cells has passages. |
 | Cyclic dungeon | `cyclic-dungeon` | Dungeon or cave | Rooms on cycles grown by rewrite rules, with locked shortcuts and the goal behind a lock. |
+| Gauntlet | `gauntlet` | Dungeon or cave | Wide rooms strung along one winding course without branches, one-way or looped. |
 | Template level | `template-level` | Dungeon or cave | A path of 10 × 8 template rooms from top to bottom row, Spelunky style. |
 | Automaton maze | `automaton-maze` | Dungeon or cave | Life-like rules grow maze walls from random noise, then the fewest walls that join every region are removed. |
 | Overlapping WFC | `overlapping-wfc` | Dungeon or cave | Wave Function Collapse that copies the N × N patterns of a small room or cave sample; at most 128 × 128. |
@@ -225,6 +226,10 @@ Dungeon generators build a `DungeonGrid` of square tiles (`TileType`: empty, flo
 ### Cyclic dungeons
 
 `CyclicDungeon` (after [Boris the Brave on Unexplored](https://www.boristhebrave.com/2021/04/10/dungeon-generation-in-unexplored/) and Joris Dormans' mission graphs): a mission graph grows on a grid of macro cells, starting from one cycle through the entrance. Rewrite rules extend a cycle with a detour, add a locked shortcut beside a detour, or hang a dead-end room off a room. The goal room is attached behind a lock far from the entrance, and each key is placed in a room reachable with the keys of lower-numbered locks only, so the puzzle is always solvable. Each macro cell then gets a room and each link a corridor whose door lies on the cell boundary, the one tile where it crosses. The result, `CyclicLayout`, carries the rooms, the locked doors (`LockedDoor`) and the key rooms.
+
+### Gauntlets
+
+`Gauntlet` strings wide rooms along a single winding course, without branches, dead ends or shortcuts. `Course::OneWay` runs between opposite ends of the map's longer side and puts the exit at its end; `Course::Loop` leads back to its start and has no exit. The route starts as a plain path or ring over a coarse grid, and random detours then replace one step by three until the wanted share of the free cells is covered. Each cell gets a room around a square as wide as the course, sometimes with cut corners, and straight passages join the squares of neighbouring cells. A square of the minimum width fits through the whole course, and no room side exceeds twice that width plus two. Minimum width and winding are parameters.
 
 ### Template-path levels
 
