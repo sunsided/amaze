@@ -10,9 +10,9 @@ use crate::city::{BlockCity, LandUseGrowth, LightCycles, MedievalTown, RoadGrowt
 use crate::dungeon::RoutedRooms;
 use crate::dungeon::{
     Aggregation, AntCaves, BspDungeon, Cathedral, CaveDungeon, Course, CyclicDungeon,
-    DiffusionLimitedAggregation, DrunkardsWalk, DungeonGrid, Gauntlet, GridDungeon, NoiseCaves,
-    NoiseKind, ReactionDiffusion, RoomAccretion, RoomsAndMazes, SpaceColonization, TemplateLevel,
-    TileType, TinyKeep, Tunnelers, VoronoiHive,
+    DiffusionLimitedAggregation, DrunkardsWalk, DungeonGrid, Gauntlet, GridDungeon, Islands,
+    NoiseCaves, NoiseKind, ReactionDiffusion, RoomAccretion, RoomsAndMazes, SpaceColonization,
+    TemplateLevel, TileType, TinyKeep, Tunnelers, VoronoiHive,
 };
 use crate::generators::{
     AldousBroder, BlobbyDivision, EdgeWeights, FastForwardAldousBroder, FractalMaze, GrowingTree,
@@ -493,6 +493,25 @@ pub(super) static ALL: &[Generator] = &[
                 NoiseCaves::new(s.seed, kind)
                     .with_frequency(real(s, 1))
                     .with_octaves(uint(s, 2))
+                    .generate_with(s.width, s.height, t),
+            )
+        },
+    },
+    Generator {
+        id: "islands",
+        name: "Islands",
+        description: "Islands with bays in open water, stamped from circles that add or erase land.",
+        category: Category::Dungeon,
+        default_size: (100, 80),
+        params: &[
+            int("size", "Island size", 8, 120, 30),
+            float("water", "Minimum water share", 0.2, 0.9, 0.5),
+        ],
+        build: |s, t| {
+            Map::Dungeon(
+                Islands::new(s.seed)
+                    .with_size(uint(s, 0))
+                    .with_water(real(s, 1))
                     .generate_with(s.width, s.height, t),
             )
         },
