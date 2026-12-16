@@ -74,18 +74,15 @@ impl Gauntlet {
     }
 
     /// Sets how much of the free space detours try to fill: 0 gives a short, plain course,
-    /// 1 the longest and most winding one.
+    /// 1 the longest and most winding one. Clamped to `0..=1`.
     ///
     /// # Panics
     ///
-    /// Panics unless `winding` lies in `0..=1`.
+    /// Panics when `winding` is NaN.
     #[must_use]
     pub fn with_winding(mut self, winding: f64) -> Self {
-        assert!(
-            (0.0..=1.0).contains(&winding),
-            "the winding must be in 0..=1"
-        );
-        self.winding = winding;
+        assert!(!winding.is_nan(), "the winding must be a number");
+        self.winding = winding.clamp(0.0, 1.0);
         self
     }
 
