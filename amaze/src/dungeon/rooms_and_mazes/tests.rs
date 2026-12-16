@@ -1,6 +1,7 @@
 //! Tests of Rooms and Mazes dungeons.
 
 use super::RoomsAndMazes;
+use crate::dungeon::pinwheel::{Edge, pinwheels};
 use crate::dungeon::{DungeonGenerationStep, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 
@@ -95,4 +96,15 @@ fn without_rooms_nothing_is_left() {
     assert_eq!(dungeon.floor_count(), 0);
     assert_eq!(dungeon.exit(), None);
     assert_eq!(steps, vec![crate::dungeon::DungeonGenerationStep::Complete]);
+}
+
+#[test]
+fn crossings_never_look_like_pinwheels() {
+    for seed in 0..60 {
+        let dungeon = RoomsAndMazes::new(seed).generate(40, 30);
+        assert!(pinwheels(&dungeon, Edge::Closed).is_empty(), "seed {seed}");
+
+        let exit = dungeon.exit().expect("rooms were placed");
+        assert_eq!(dungeon.reachable_floors(exit).len(), dungeon.floor_count());
+    }
 }

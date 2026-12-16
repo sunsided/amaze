@@ -8,6 +8,7 @@ use crate::city::CircuitBoard;
 use crate::city::{BlockCity, LandUseGrowth, LightCycles, MedievalTown, RoadGrowth, TensorStreets};
 #[cfg(feature = "routing")]
 use crate::dungeon::RoutedRooms;
+use crate::dungeon::pinwheel::break_pinwheels;
 use crate::dungeon::{
     Aggregation, AntCaves, BspDungeon, Cathedral, CaveDungeon, Course, CyclicDungeon,
     DiffusionLimitedAggregation, DrunkardsWalk, DungeonGrid, Gauntlet, GridDungeon, Islands,
@@ -1289,14 +1290,26 @@ fn automaton_maze(settings: &Settings) -> DungeonGrid {
     walls.run(uint(settings, 2));
     walls.connect_open_regions();
 
-    floor_map(settings.width, settings.height, |cell| {
+    let mut grid = floors(settings.width, settings.height, |cell| {
         !walls.is_alive(cell)
-    })
+    });
+    break_pinwheels(&mut grid);
+    grid.place_walls();
+
+    grid
 }
 
-/// Returns a dungeon whose floor is every cell, numbered row by row, where `floor` holds,
-/// with walls around it.
+/// Draws a dungeon whose floors are the cells, numbered row by row, that `floor` accepts,
+/// with walls around them.
 fn floor_map(width: usize, height: usize, floor: impl Fn(usize) -> bool) -> DungeonGrid {
+    let mut grid = floors(width, height, floor);
+    grid.place_walls();
+
+    grid
+}
+
+/// Draws the cells, numbered row by row, that `floor` accepts as floors, without walls.
+fn floors(width: usize, height: usize, floor: impl Fn(usize) -> bool) -> DungeonGrid {
     let mut grid = DungeonGrid::new(width, height);
     for cell in (0..width * height).filter(|&cell| floor(cell)) {
         grid.set(
@@ -1304,8 +1317,6 @@ fn floor_map(width: usize, height: usize, floor: impl Fn(usize) -> bool) -> Dung
             TileType::Floor,
         );
     }
-
-    grid.place_walls();
 
     grid
 }

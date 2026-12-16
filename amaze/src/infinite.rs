@@ -1,6 +1,7 @@
 //! Chunk-local infinite worlds: any chunk is generated on its own, from the seed and its
 //! coordinates, and chunks always fit together.
 
+mod rewire;
 #[cfg(test)]
 mod tests;
 
@@ -17,7 +18,8 @@ use std::collections::HashMap;
 /// A chunk of `cells × cells` maze cells is `2 · cells` tiles on a side. Cell `(i, j)` is
 /// the floor tile `(2i, 2j)`; the tile east of it opens when the two cells are joined,
 /// and so does the tile south of it. Inside a chunk the cells form a uniform spanning
-/// tree (Wilson). Across the east and the south edge, exactly one door opens, at a row or
+/// tree (Wilson), in which a few passages move so that no crossing looks like a swastika,
+/// whatever the neighbouring chunks hold. Across the east and the south edge, exactly one door opens, at a row or
 /// column hashed from the seed and that edge alone, so both chunks that share an edge
 /// agree on it without seeing each other. Each chunk is connected inside and joined to
 /// all four neighbours, so the whole world is one region; loops run only between chunks.
@@ -65,25 +67,42 @@ impl InfiniteMaze {
     /// `(cx · chunk_tiles() + x, cy · chunk_tiles() + y)`.
     #[must_use]
     pub fn chunk(&self, cx: i64, cy: i64) -> DungeonGrid {
+        let mut framed = self.framed_chunk(cx, cy);
+        rewire::break_pinwheels(&mut framed);
+
+        let mut grid = DungeonGrid::new(self.chunk_tiles(), self.chunk_tiles());
+        for tile in framed.floor_iter().filter(|tile| tile.x > 0 && tile.y > 0) {
+            grid.set(GridCoord2D::new(tile.x - 1, tile.y - 1), TileType::Floor);
+        }
+
+        grid
+    }
+
+    /// Generates the spanning tree of chunk `(cx, cy)` with all four doors. The doors north
+    /// and west belong to the neighbours, so an extra row and column hold them, and cell
+    /// `(i, j)` is the tile `(2i + 1, 2j + 1)`.
+    fn framed_chunk(&self, cx: i64, cy: i64) -> DungeonGrid {
         let n = self.cells;
-        let mut grid = DungeonGrid::new(2 * n, 2 * n);
+        let mut grid = DungeonGrid::new(2 * n + 1, 2 * n + 1);
         let tree = Wilson::new(self.hash(cx, cy, 0)).generate(SquareTopology::new(n, n));
         let mut open = |x: usize, y: usize| grid.set(GridCoord2D::new(x, y), TileType::Floor);
 
         for cell in 0..n * n {
-            let (i, j) = (cell % n, cell / n);
-            open(2 * i, 2 * j);
+            let (x, y) = (2 * (cell % n) + 1, 2 * (cell / n) + 1);
+            open(x, y);
             for next in tree.open_neighbours(cell) {
                 if next == cell + 1 {
-                    open(2 * i + 1, 2 * j);
+                    open(x + 1, y);
                 } else if next == cell + n {
-                    open(2 * i, 2 * j + 1);
+                    open(x, y + 1);
                 }
             }
         }
 
-        open(2 * n - 1, 2 * self.door(cx, cy, 1));
-        open(2 * self.door(cx, cy, 2), 2 * n - 1);
+        open(2 * n, 2 * self.door(cx, cy, 1) + 1);
+        open(2 * self.door(cx, cy, 2) + 1, 2 * n);
+        open(0, 2 * self.door(cx.wrapping_sub(1), cy, 1) + 1);
+        open(2 * self.door(cx, cy.wrapping_sub(1), 2) + 1, 0);
 
         grid
     }

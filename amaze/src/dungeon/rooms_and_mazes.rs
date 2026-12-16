@@ -1,5 +1,6 @@
 //! Bob Nystrom's "Rooms and Mazes" dungeons.
 
+use super::pinwheel::break_pinwheels;
 use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid, TileType};
 use crate::generators::{RecursiveBacktracker, RoomMaze, place_rooms};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
@@ -14,7 +15,8 @@ mod tests;
 
 /// Rooms and Mazes (Bob Nystrom, 2014): scatter rooms, fill the space between them with a
 /// winding maze, join everything through doors (plus a few extra for loops), then remove
-/// every dead end so only corridors between rooms remain.
+/// every dead end so only corridors between rooms remain. Corridor crossings that look like
+/// a swastika lose an arm or become a small room.
 ///
 /// Sizes are in maze cells; the tile grid is `2 × cells + 1` wide and high, with walls
 /// between cells, so rooms are `2 × size - 1` tiles across.
@@ -123,7 +125,9 @@ impl RoomsAndMazes {
                 .generate(topology);
         sparsify(&mut passages, 1.0, rng.next_u64());
 
-        let mut dungeon = tiles_from_passages(&passages);
+        let mut dungeon = floors_from_passages(&passages);
+        break_pinwheels(&mut dungeon);
+        dungeon.place_walls8();
         report(&mut dungeon, &passages, &rooms, visitor);
 
         dungeon
@@ -148,6 +152,14 @@ fn cell_tile(topology: &SquareTopology, cell: CellId) -> GridCoord2D {
 /// no pillars. Walls surround every floor, diagonals included.
 #[must_use]
 pub fn tiles_from_passages(passages: &PassageGrid<SquareTopology>) -> DungeonGrid {
+    let mut dungeon = floors_from_passages(passages);
+    dungeon.place_walls8();
+
+    dungeon
+}
+
+/// Draws the passages as floor tiles like [`tiles_from_passages`], without walls.
+fn floors_from_passages(passages: &PassageGrid<SquareTopology>) -> DungeonGrid {
     let topology = passages.topology();
     let mut dungeon = DungeonGrid::new(2 * topology.width() + 1, 2 * topology.height() + 1);
     for cell in topology.cells().filter(|&cell| passages.degree(cell) > 0) {
@@ -166,7 +178,6 @@ pub fn tiles_from_passages(passages: &PassageGrid<SquareTopology>) -> DungeonGri
         }
     }
 
-    dungeon.place_walls8();
     dungeon
 }
 

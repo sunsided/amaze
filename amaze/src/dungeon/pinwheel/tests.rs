@@ -1,6 +1,6 @@
 //! Tests of the pinwheel check.
 
-use super::{break_pinwheels, find_pinwheel};
+use super::{Edge, break_pinwheels, pinwheels};
 use crate::dungeon::{DungeonGrid, TileType};
 use crate::grid_coord_2d::GridCoord2D;
 
@@ -16,6 +16,11 @@ const PINWHEEL: [&str; 9] = [
     ".####..#.",
     ".........",
 ];
+
+/// Returns the first pinwheel of `dungeon`.
+fn find_pinwheel(dungeon: &DungeonGrid) -> Option<GridCoord2D> {
+    pinwheels(dungeon, Edge::Closed).first().copied()
+}
 
 /// Parses a map with `#` for floor.
 fn parse(rows: &[String]) -> DungeonGrid {
@@ -107,4 +112,14 @@ fn other_crossings_stay_as_they_are() {
 
         assert_eq!(before, after);
     }
+}
+
+/// A corridor cut off by the edge counts as an arm only when it may go on.
+#[test]
+fn arms_may_leave_through_an_open_edge() {
+    let cut: Vec<String> = owned(&PINWHEEL)[3..].to_vec();
+    let dungeon = parse(&cut);
+
+    assert!(pinwheels(&dungeon, Edge::Closed).is_empty());
+    assert_eq!(pinwheels(&dungeon, Edge::Open), [GridCoord2D::new(4, 1)]);
 }

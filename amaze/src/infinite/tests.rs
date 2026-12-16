@@ -2,6 +2,7 @@
 
 use super::InfiniteMaze;
 use crate::dungeon::DungeonGrid;
+use crate::dungeon::pinwheel::{Edge, pinwheels};
 use crate::grid_coord_2d::GridCoord2D;
 use std::collections::{HashSet, VecDeque};
 
@@ -60,4 +61,23 @@ fn chunks_are_perfect_mazes_with_two_doors() {
     }
 
     assert_ne!(world.chunk(0, 0), world.chunk(1, 0));
+}
+
+/// No crossing in the world is a pinwheel, also across chunk borders, for every chunk size.
+#[test]
+fn crossings_never_look_like_pinwheels() {
+    for cells in [2, 3, 5, 8, 20, 50] {
+        for seed in 0..10 {
+            let world = InfiniteMaze::new(seed).with_chunk_cells(cells);
+            let window = world.window(-40, -40, 120, 120);
+            // The window's edge cuts corridors off, so crossings near it are not judged.
+            let inside = |v: usize| (10..110).contains(&v);
+            let found: Vec<GridCoord2D> = pinwheels(&window, Edge::Closed)
+                .into_iter()
+                .filter(|centre| inside(centre.x) && inside(centre.y))
+                .collect();
+
+            assert_eq!(found, [], "{cells} cells, seed {seed}");
+        }
+    }
 }
