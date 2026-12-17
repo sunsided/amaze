@@ -1,0 +1,3 @@
+# Check out text files with LF on every platform: tests compare ALGORITHMS.md and
+# other fixtures byte for byte.
+* text=auto eol=lf
