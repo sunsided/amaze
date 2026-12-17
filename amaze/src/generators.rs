@@ -139,10 +139,14 @@ impl Iterator for GenerationSteps {
 }
 
 pub trait MazeGenerator2D {
+    /// Creates a generator seeded from the operating system's entropy source.
     #[cfg(feature = "std")]
     fn new_random() -> Self
     where
-        Self: Sized;
+        Self: Sized,
+    {
+        Self::new_from_seed(rand::random())
+    }
     fn new_from_seed(rng_seed: u64) -> Self
     where
         Self: Sized;
@@ -259,10 +263,14 @@ impl Iterator for HexGenerationSteps {
     feature = "generator-hex-aldous-broder",
 ))]
 pub trait MazeGenerator6D {
+    /// Creates a generator seeded from the operating system's entropy source.
     #[cfg(feature = "std")]
     fn new_random() -> Self
     where
-        Self: Sized;
+        Self: Sized,
+    {
+        Self::new_from_seed(rand::random())
+    }
     fn new_from_seed(rng_seed: u64) -> Self
     where
         Self: Sized;

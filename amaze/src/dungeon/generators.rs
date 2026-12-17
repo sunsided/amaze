@@ -106,11 +106,14 @@ impl Iterator for DungeonGenerationSteps {
 
 /// Trait for dungeon generators.
 pub trait DungeonGenerator {
-    #[cfg(feature = "std")]
     /// Create a new generator with a random seed.
+    #[cfg(feature = "std")]
     fn new_random() -> Self
     where
-        Self: Sized;
+        Self: Sized,
+    {
+        Self::new_from_seed(rand::random())
+    }
 
     /// Create a new generator with a specific seed.
     fn new_from_seed(seed: u64) -> Self

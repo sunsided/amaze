@@ -103,6 +103,10 @@ pub fn sidewinder(maze: &mut FixedMaze, rng: &mut impl FixedRng) {
 
 /// Carves a maze by one unbiased random walk that opens a passage whenever it enters an
 /// unvisited cell: a uniform spanning tree, but slow to finish the last cells.
+///
+/// Runs until the walk has visited every cell, so it never ends when `rng` repeats a
+/// short cycle that keeps the walk in one part of the grid (a stuck or zero-seeded
+/// generator, say).
 pub fn aldous_broder(maze: &mut FixedMaze, rng: &mut impl FixedRng) {
     maze.clear();
 
@@ -124,6 +128,10 @@ pub fn aldous_broder(maze: &mut FixedMaze, rng: &mut impl FixedRng) {
 
 /// Carves a maze from loop-erased random walks that each end on the tree built so far: a
 /// uniform spanning tree, faster than [`aldous_broder`] once the tree has grown.
+///
+/// Runs until each walk reaches the tree, so it never ends when `rng` repeats a
+/// short cycle that keeps a walk in one part of the grid (a stuck or zero-seeded
+/// generator, say).
 ///
 /// `scratch` keeps the direction each walk last left every cell by, two bits per cell;
 /// overwriting it on revisits is what erases the loops.

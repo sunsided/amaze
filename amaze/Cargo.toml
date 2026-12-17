@@ -23,7 +23,6 @@ std = [
     "rand?/thread_rng",
     "serde?/std",
     "serde_json?/std",
-    "sampling-planning?/std",
     "num-traits?/std",
 ]
 ## Heap allocation through `alloc`: needed by every grid, generator and renderer.

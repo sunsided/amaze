@@ -37,6 +37,7 @@ jobs:
         run: |
           cargo check -p amaze --no-default-features --target thumbv7em-none-eabihf
           cargo check -p amaze --no-default-features --features alloc --target thumbv7em-none-eabihf
+          cargo check -p amaze --no-default-features --target thumbv7em-none-eabihf --features alloc,renderers,generators,generators-hex,solvers,representations,hex-representations,dungeon-representations,serde,circuit,routing,moving-ai,heuristic-search,puzzles,crowds,evolve,rrt
 
   dependencies:
     name: Dependency Submission
