@@ -1,8 +1,8 @@
 [package]
 name = "amaze"
-description = "A maze generator"
-keywords = ["maze", "maze-generator"]
-categories = ["game-development", "simulation"]
+description = "Maze, dungeon and city generators with solvers, analysis and renderers; no_std with an allocation-free tier"
+keywords = ["maze", "dungeon", "procedural-generation", "roguelike", "no-std"]
+categories = ["game-development", "algorithms", "no-std"]
 authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
