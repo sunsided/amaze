@@ -1,10 +1,12 @@
 //! Crowds and traffic: many agents with collision-free paths on a dungeon or city,
 //! planned with [`mapf-search`](https://sunsided.github.io/planning-and-search/crates/mapf-search/).
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use crate::city::CityGrid;
+use crate::collections::VecDeque;
 use crate::dungeon::DungeonGrid;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use mapf_search::{
@@ -14,7 +16,6 @@ use mapf_search::{
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use std::collections::VecDeque;
 
 /// How a [`Crowd`] is planned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

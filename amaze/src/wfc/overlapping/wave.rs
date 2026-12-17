@@ -1,9 +1,10 @@
 //! The wave of an overlapping model: which patterns each position may still hold.
 
+use crate::collections::BinaryHeap;
+use crate::prelude_alloc::*;
 use crate::wfc::{Candidate, WfcError};
 use rand::RngExt;
 use rand::rngs::StdRng;
-use std::collections::BinaryHeap;
 
 /// A choice to come back to: where the ban log stood before it, and the position and
 /// pattern it chose.
@@ -227,7 +228,7 @@ impl<'m> Wave<'m> {
         // Stale entries pile up with every change; rebuilding past twice the positions
         // keeps the heap linear in the positions at amortised constant cost per change.
         let rebuild = self.heap.len() + self.touched.len() > 2 * self.remaining.len();
-        let mut touched = std::mem::take(&mut self.touched);
+        let mut touched = core::mem::take(&mut self.touched);
         for &position in &touched {
             self.is_touched[position] = false;
             if !rebuild {

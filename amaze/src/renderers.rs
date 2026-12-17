@@ -1,3 +1,4 @@
+use crate::prelude_alloc::*;
 #[cfg(feature = "pgm-renderer")]
 mod pgm_renderer;
 #[cfg(feature = "svg-renderer")]
@@ -5,9 +6,9 @@ mod svg_renderer;
 #[cfg(feature = "unicode-renderer")]
 mod unicode_renderer;
 
+use core::str::FromStr;
 #[cfg(feature = "pgm-renderer")]
 pub use pgm_renderer::{ImageFormat, ImageRenderer};
-use std::str::FromStr;
 #[cfg(feature = "svg-renderer")]
 pub use svg_renderer::{SvgStyle, passages_svg, tiles_svg};
 #[cfg(feature = "unicode-renderer")]

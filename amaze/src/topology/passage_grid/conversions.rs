@@ -4,6 +4,7 @@
 //! [`PassageGrid`].
 
 use super::PassageGrid;
+use crate::prelude_alloc::*;
 use crate::topology::{HexTopology, SquareTopology, Topology};
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;

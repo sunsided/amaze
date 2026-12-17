@@ -1,9 +1,10 @@
 //! The floor tiles of a dungeon as a graph: breadth-first distances and articulation points.
 
 use crate::chokepoints::Chokepoints;
+use crate::collections::{HashMap, VecDeque};
 use crate::dungeon::{DungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
-use std::collections::{HashMap, VecDeque};
+use crate::prelude_alloc::*;
 
 /// The floors reachable from one tile, numbered row by row, with their edge neighbours.
 #[derive(Debug, Clone)]

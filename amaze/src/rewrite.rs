@@ -10,6 +10,7 @@
 //!     P[prl] -->|every match, each with chance p| G
 //! ```
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -39,8 +40,8 @@ pub enum ParseError {
     RuleShape,
 }
 
-impl std::fmt::Display for ParseError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Syntax(at) => write!(f, "malformed XML at byte {at}"),
             Self::UnknownTag(tag) => write!(f, "unknown element <{tag}>"),
@@ -52,7 +53,7 @@ impl std::fmt::Display for ParseError {
     }
 }
 
-impl std::error::Error for ParseError {}
+impl core::error::Error for ParseError {}
 
 /// How a node runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

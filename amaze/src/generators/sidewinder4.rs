@@ -2,6 +2,7 @@ use crate::generators::{
     GenerationStep, GenerationSteps, GenerationVisitor, MazeGenerator2D, VecGenerationVisitor,
 };
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 use crate::wall4_grid::Wall4Grid;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
@@ -10,6 +11,7 @@ pub struct Sidewinder4 {
     rng_seed: u64,
 }
 
+#[cfg(feature = "std")]
 impl Default for Sidewinder4 {
     fn default() -> Self {
         Self::new_random()
@@ -59,12 +61,6 @@ impl Sidewinder4 {
 }
 
 impl MazeGenerator2D for Sidewinder4 {
-    fn new_random() -> Self {
-        Self {
-            rng_seed: rand::random(),
-        }
-    }
-
     fn new_from_seed(rng_seed: u64) -> Self {
         Self { rng_seed }
     }

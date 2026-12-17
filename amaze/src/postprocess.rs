@@ -8,6 +8,7 @@
 //! All passes are seeded and respect the topology's rules for opening passages (crossings,
 //! weave tunnels).
 
+use crate::prelude_alloc::*;
 mod braid;
 mod loops;
 mod sparse;

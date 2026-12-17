@@ -2,6 +2,7 @@
 
 use super::{CellId, Point2, SquareTopology, Topology};
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 
 /// How a grid axis behaves when a passage leaves the grid across it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]

@@ -2,7 +2,7 @@
 
 use super::Lots;
 use crate::city::{BlockCity, CityGrid, CityTile, MedievalTown};
-use std::collections::{BTreeMap, HashSet, VecDeque};
+use crate::collections::{BTreeMap, HashSet, VecDeque};
 
 /// Returns each lot's tiles.
 fn lots(city: &CityGrid) -> BTreeMap<u32, Vec<crate::grid_coord_2d::GridCoord2D>> {

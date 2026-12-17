@@ -1,5 +1,6 @@
 //! Room accretion dungeons with Brogue-style shapes, loops and lakes.
 
+use crate::prelude_alloc::*;
 mod shapes;
 #[cfg(test)]
 mod tests;
@@ -7,11 +8,11 @@ mod tests;
 pub use shapes::RoomShape;
 
 use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid, TileType};
+use crate::collections::{HashMap, VecDeque};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use rand::rngs::StdRng;
 use rand::seq::IndexedRandom;
 use rand::{RngExt, SeedableRng};
-use std::collections::{HashMap, VecDeque};
 
 /// The four edge directions as `(dx, dy)`, y growing downwards.
 const DIRECTIONS: [(isize, isize); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
@@ -62,6 +63,7 @@ impl RoomAccretion {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -155,6 +157,7 @@ impl RoomAccretion {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for RoomAccretion {
     fn default() -> Self {
         Self::new_random()

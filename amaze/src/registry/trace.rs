@@ -2,6 +2,7 @@
 
 use crate::dungeon::{DungeonGenerationStep, DungeonGenerationVisitor};
 use crate::generators::{CellStep, CellVisitor};
+use crate::prelude_alloc::*;
 
 /// The steps a generator reported while it ran: maze steps on the cells of a square grid,
 /// numbered row by row, or dungeon steps on tiles.

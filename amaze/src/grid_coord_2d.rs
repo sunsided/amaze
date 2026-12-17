@@ -1,4 +1,6 @@
-use std::ops::{Add, Sub};
+#[cfg(feature = "alloc")]
+use crate::prelude_alloc::*;
+use core::ops::{Add, Sub};
 
 #[derive(Debug, Default, Eq, PartialEq, Copy, Clone, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -76,6 +78,7 @@ where
 
 /// Returns the tiles of a 4-connected line from `a` to `b`, both included: every step
 /// moves along one axis, so the line never leaks through a diagonal.
+#[cfg(feature = "alloc")]
 pub(crate) fn line4(a: GridCoord2D, b: GridCoord2D) -> Vec<GridCoord2D> {
     let (dx, dy) = (a.x.abs_diff(b.x), a.y.abs_diff(b.y));
     let mut at = a;

@@ -1,5 +1,6 @@
 //! Cyclic dungeons with locks and keys, after the cycles of Unexplored.
 
+use crate::prelude_alloc::*;
 #[cfg(feature = "evolve")]
 mod genes;
 mod mission;
@@ -82,6 +83,7 @@ impl CyclicDungeon {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -231,6 +233,7 @@ impl CyclicDungeon {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for CyclicDungeon {
     fn default() -> Self {
         Self::new_random()

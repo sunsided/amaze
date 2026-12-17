@@ -2,8 +2,8 @@
 
 use super::CircuitBoard;
 use crate::city::{CityGrid, CityTile};
+use crate::collections::{HashSet, VecDeque};
 use crate::grid_coord_2d::GridCoord2D;
-use std::collections::{HashSet, VecDeque};
 
 /// Returns the tiles reachable from `start` over traces and pads.
 fn trace_from(city: &CityGrid, start: GridCoord2D) -> HashSet<GridCoord2D> {
@@ -52,8 +52,8 @@ fn every_pad_is_wired_to_another_pad() {
 fn traces_never_cross_chips() {
     for seed in 0..5 {
         let board = CircuitBoard::new(seed).generate(96, 64);
-        let mut chips: std::collections::BTreeMap<u32, Vec<GridCoord2D>> =
-            std::collections::BTreeMap::new();
+        let mut chips: crate::collections::BTreeMap<u32, Vec<GridCoord2D>> =
+            crate::collections::BTreeMap::new();
         for (tile, t) in board.iter() {
             if let CityTile::Building { lot, .. } = t {
                 chips.entry(lot).or_default().push(tile);

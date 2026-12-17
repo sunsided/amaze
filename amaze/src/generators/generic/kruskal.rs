@@ -2,6 +2,7 @@
 
 use super::{CellStep, CellVisitor, MazeGenerator, SlotWeights, rng_from, seeded_constructors};
 use crate::generators::helpers::union_find::UnionFind;
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, Topology};
 use rand::RngExt;
 use rand::prelude::SliceRandom;

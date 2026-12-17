@@ -10,7 +10,7 @@ fn elites_spread_over_the_measures_and_rebuild() {
         .with_size(32, 24)
         .with_evaluations(200)
         .run(3);
-    let cells: std::collections::HashSet<_> = elites
+    let cells: crate::collections::HashSet<_> = elites
         .iter()
         .map(|e| e.measures.map(|m| (m * 8.0) as usize))
         .collect();

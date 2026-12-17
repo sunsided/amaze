@@ -1,11 +1,12 @@
 //! `.scen` scenarios: start and goal pairs with their optimal octile path length.
 
 use super::{MovingAiError, MovingAiMap};
+use crate::collections::BinaryHeap;
+use crate::prelude_alloc::*;
+use core::cmp::Ordering;
+use core::fmt::Write as _;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::cmp::Ordering;
-use std::collections::BinaryHeap;
-use std::fmt::Write as _;
 
 /// One pathfinding problem on a map, as one line of a `.scen` file.
 #[derive(Debug, Clone, PartialEq)]
@@ -192,7 +193,7 @@ impl MovingAiMap {
             }
 
             (open(dx, 0).is_some() && open(0, dy).is_some())
-                .then_some((next, std::f64::consts::SQRT_2))
+                .then_some((next, core::f64::consts::SQRT_2))
         })
     }
 }

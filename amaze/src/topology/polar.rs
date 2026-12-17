@@ -2,7 +2,8 @@
 
 use super::square::index_as_f32;
 use super::{CellId, MAX_SLOTS, Point2, Topology};
-use std::f32::consts::TAU;
+use crate::prelude_alloc::*;
+use core::f32::consts::TAU;
 
 /// Number of cells in ring 1, which surrounds the centre cell.
 const FIRST_RING_CELLS: usize = 6;
@@ -64,8 +65,11 @@ impl PolarTopology {
             "cells_per_ring must be 3 to {MAX_SLOTS}, got {cells_per_ring}"
         );
 
-        let counts: Vec<usize> = std::iter::once(1)
-            .chain(std::iter::repeat_n(cells_per_ring, rings.saturating_sub(1)))
+        let counts: Vec<usize> = core::iter::once(1)
+            .chain(core::iter::repeat_n(
+                cells_per_ring,
+                rings.saturating_sub(1),
+            ))
             .collect();
 
         Self::from_counts(counts)
@@ -73,7 +77,7 @@ impl PolarTopology {
 
     /// Creates a grid from the cell count of each ring, centre first.
     fn from_counts(counts: Vec<usize>) -> Self {
-        let offsets = std::iter::once(0)
+        let offsets = core::iter::once(0)
             .chain(counts.iter().scan(0, |total, &count| {
                 *total += count;
                 Some(*total)

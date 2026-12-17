@@ -1,9 +1,9 @@
 //! Tests of the cube surface.
 
 use super::CubeTopology;
+use crate::collections::HashSet;
 use crate::generators::{Kruskal, MazeGenerator, RecursiveBacktracker};
 use crate::topology::Topology;
-use std::collections::HashSet;
 
 #[test]
 fn every_cell_has_four_distinct_neighbours_that_point_back() {

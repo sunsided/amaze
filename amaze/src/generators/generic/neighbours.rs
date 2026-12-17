@@ -1,6 +1,7 @@
 //! Random neighbour selection shared by the generic generators.
 
 use super::SlotWeights;
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, Topology};
 use rand::prelude::IndexedRandom;
 use rand::{Rng, RngExt};

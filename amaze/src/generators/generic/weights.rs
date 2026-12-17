@@ -1,5 +1,6 @@
 //! Edge weights for minimum-spanning-tree generators.
 
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, Point2, Topology};
 use rand::RngExt;
 use rand::rngs::StdRng;

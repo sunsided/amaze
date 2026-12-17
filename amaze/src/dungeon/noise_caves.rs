@@ -1,5 +1,6 @@
 //! Caves, islands and cell walls from thresholded coherent noise.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

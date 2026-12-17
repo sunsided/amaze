@@ -1,5 +1,6 @@
 //! Rewrite rules: rectangular input and output patterns, in every orientation.
 
+use crate::prelude_alloc::*;
 /// A rewrite rule in one orientation: where `input` matches, `output` is written.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) struct Rule {

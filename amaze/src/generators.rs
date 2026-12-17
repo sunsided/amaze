@@ -3,6 +3,7 @@
 //! Algorithms are organized around the [`MazeGenerator2D`] trait, which supports
 //! full generation and step-by-step event streams for animation.
 
+use crate::prelude_alloc::*;
 mod aldous_broder4;
 #[cfg(feature = "generator-binary-tree")]
 mod binary_tree4;
@@ -118,7 +119,7 @@ impl GenerationVisitor for VecGenerationVisitor {
 }
 
 pub struct GenerationSteps {
-    inner: std::vec::IntoIter<GenerationStep>,
+    inner: alloc::vec::IntoIter<GenerationStep>,
 }
 
 impl GenerationSteps {
@@ -138,9 +139,14 @@ impl Iterator for GenerationSteps {
 }
 
 pub trait MazeGenerator2D {
+    /// Creates a generator seeded from the operating system's entropy source.
+    #[cfg(feature = "std")]
     fn new_random() -> Self
     where
-        Self: Sized;
+        Self: Sized,
+    {
+        Self::new_from_seed(rand::random())
+    }
     fn new_from_seed(rng_seed: u64) -> Self
     where
         Self: Sized;
@@ -222,7 +228,7 @@ impl HexGenerationVisitor for VecHexGenerationVisitor {
     feature = "generator-hex-aldous-broder",
 ))]
 pub struct HexGenerationSteps {
-    inner: std::vec::IntoIter<HexGenerationStep>,
+    inner: alloc::vec::IntoIter<HexGenerationStep>,
 }
 
 #[cfg(any(
@@ -257,9 +263,14 @@ impl Iterator for HexGenerationSteps {
     feature = "generator-hex-aldous-broder",
 ))]
 pub trait MazeGenerator6D {
+    /// Creates a generator seeded from the operating system's entropy source.
+    #[cfg(feature = "std")]
     fn new_random() -> Self
     where
-        Self: Sized;
+        Self: Sized,
+    {
+        Self::new_from_seed(rand::random())
+    }
     fn new_from_seed(rng_seed: u64) -> Self
     where
         Self: Sized;

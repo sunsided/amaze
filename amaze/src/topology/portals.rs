@@ -1,6 +1,7 @@
 //! Extra links between distant cells of any topology.
 
 use super::{CellId, Point2, Topology};
+use crate::prelude_alloc::*;
 
 /// Adds portals to the topology `T`: extra two-way links between cells that need not be
 /// adjacent.

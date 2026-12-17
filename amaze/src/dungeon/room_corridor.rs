@@ -6,6 +6,7 @@ use crate::dungeon::generators::{
 use crate::dungeon::{DungeonGrid, DungeonType, TileType};
 use crate::grid_coord_2d::GridCoord2D;
 use crate::grid_rect::GridRect;
+use crate::prelude_alloc::*;
 use crate::room4_list::{Room4List, RoomIndex};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
@@ -59,6 +60,7 @@ pub struct RoomCorridorGenerator {
 }
 
 impl RoomCorridorGenerator {
+    #[cfg(feature = "std")]
     /// Create a generator with a random seed and sensible defaults.
     pub fn new_random() -> Self {
         Self::with_seed(rand::random())
@@ -504,10 +506,6 @@ fn build_graph(layout: &Layout) -> Room4List<RoomTag> {
 }
 
 impl DungeonGenerator for RoomCorridorGenerator {
-    fn new_random() -> Self {
-        RoomCorridorGenerator::new_random()
-    }
-
     fn new_from_seed(seed: u64) -> Self {
         RoomCorridorGenerator::new_from_seed(seed)
     }
@@ -553,8 +551,8 @@ mod tests {
     fn same_seed_is_deterministic() {
         let g1 = RoomCorridorGenerator::new_from_seed(7).generate(60, 60);
         let g2 = RoomCorridorGenerator::new_from_seed(7).generate(60, 60);
-        let f1: std::collections::HashSet<_> = g1.floor_iter().collect();
-        let f2: std::collections::HashSet<_> = g2.floor_iter().collect();
+        let f1: crate::collections::HashSet<_> = g1.floor_iter().collect();
+        let f2: crate::collections::HashSet<_> = g2.floor_iter().collect();
         assert_eq!(f1, f2);
         assert_eq!(g1.exit(), g2.exit());
     }

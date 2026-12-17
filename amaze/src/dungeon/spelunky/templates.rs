@@ -1,8 +1,9 @@
 //! ASCII room templates for template-path levels.
 
+use crate::collections::VecDeque;
+use crate::prelude_alloc::*;
 use rand::RngExt;
 use rand::rngs::StdRng;
-use std::collections::VecDeque;
 
 /// Width of every template in tiles.
 pub(super) const WIDTH: usize = 10;

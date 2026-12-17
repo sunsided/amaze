@@ -2,8 +2,8 @@
 
 use super::RrtNetwork;
 use crate::city::{CityTile, RoadClass};
+use crate::collections::{HashSet, VecDeque};
 use crate::grid_coord_2d::GridCoord2D;
-use std::collections::{HashSet, VecDeque};
 
 /// Returns the size of the 4-connected group of tiles around `start` for which `open` holds.
 fn reach(

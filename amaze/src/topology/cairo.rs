@@ -2,6 +2,7 @@
 
 use super::square::index_as_f32;
 use super::{CellId, Point2, Topology};
+use crate::prelude_alloc::*;
 
 /// Half the length of the segment through each lattice square, `(√7 - 1) / 6`, which makes
 /// every pentagon side equally long (`2 * SEGMENT_HALF`).

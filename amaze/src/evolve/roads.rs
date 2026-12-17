@@ -1,16 +1,17 @@
 //! Elite Lanes: quality-diversity road networks on a lattice of junctions.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use crate::city::{CityGrid, CityTile, RoadClass};
+use crate::collections::VecDeque;
 use crate::grid_coord_2d::GridCoord2D;
 use evolutionary_planning::map_elites::{Config, Grid, MapElites};
 use evolutionary_planning::operators::discrete::{BitFlip, RandomBits};
 use evolutionary_planning::operators::sequence::UniformCrossover;
 use evolutionary_planning::operators::{NoRepair, Variation};
 use evolutionary_planning::{Limits, SplitMix64, below};
-use std::collections::VecDeque;
 
 /// Cost added per destination the network cannot reach from the first one.
 const UNREACHED: f64 = 10.0;

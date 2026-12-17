@@ -1,5 +1,6 @@
 //! TinyKeep-style dungeons: separated rooms joined along a Delaunay-based spanning tree.
 
+use crate::prelude_alloc::*;
 pub(crate) mod delaunay;
 #[cfg(test)]
 mod tests;
@@ -110,6 +111,7 @@ impl TinyKeep {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -179,7 +181,7 @@ impl TinyKeep {
             .map(|_| {
                 let (width, height) = (rng.random_range(3..=max), rng.random_range(3..=max));
                 let distance = radius * rng.random::<f64>().sqrt();
-                let angle = std::f64::consts::TAU * rng.random::<f64>();
+                let angle = core::f64::consts::TAU * rng.random::<f64>();
                 let (x, y) = (distance * angle.cos(), distance * angle.sin());
 
                 Area::new(round(x) - width / 2, round(y) - height / 2, width, height)
@@ -206,6 +208,7 @@ impl TinyKeep {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for TinyKeep {
     fn default() -> Self {
         Self::new_random()
@@ -254,7 +257,7 @@ fn separate(mut rooms: Vec<Area>) -> Vec<Area> {
     }
 
     // Keep the largest rooms first: they are the candidates for main rooms.
-    rooms.sort_by_key(|room| std::cmp::Reverse(room.size()));
+    rooms.sort_by_key(|room| core::cmp::Reverse(room.size()));
     let mut kept: Vec<Area> = Vec::new();
     for room in rooms {
         if kept.iter().all(|&other| {
@@ -281,7 +284,7 @@ fn main_rooms(rooms: &[Area]) -> Vec<usize> {
     }
 
     let mut by_size: Vec<usize> = (0..rooms.len()).collect();
-    by_size.sort_by_key(|&r| std::cmp::Reverse(rooms[r].size()));
+    by_size.sort_by_key(|&r| core::cmp::Reverse(rooms[r].size()));
     by_size.truncate(2);
     by_size.sort_unstable();
 

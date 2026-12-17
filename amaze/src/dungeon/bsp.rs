@@ -4,6 +4,7 @@ use super::carving::{centre, fill, finish, l_corridor, remove_dead_ends};
 use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid};
 use crate::grid_coord_2d::GridCoord2D;
 use crate::grid_rect::GridRect;
+use crate::prelude_alloc::*;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 
@@ -54,6 +55,7 @@ impl BspDungeon {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -193,6 +195,7 @@ impl BspDungeon {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for BspDungeon {
     fn default() -> Self {
         Self::new_random()

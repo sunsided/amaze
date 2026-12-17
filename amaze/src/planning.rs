@@ -24,6 +24,7 @@
 //! assert!(converged.is_some());
 //! ```
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

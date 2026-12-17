@@ -1,16 +1,17 @@
 //! Voronoi hive dungeons: cells around random seeds, walled apart, joined by doors.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::drunkard::{finish, keep_reachable};
 use super::{DungeonGenerationVisitor, DungeonGrid, TileType};
+use crate::collections::BTreeMap;
 use crate::generators::helpers::union_find::UnionFind;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 use rand::{RngExt, SeedableRng};
-use std::collections::BTreeMap;
 
 /// How the distance to a seed is measured; it shapes the cells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -190,6 +191,7 @@ impl VoronoiHive {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for VoronoiHive {
     fn default() -> Self {
         Self::new(rand::random())
@@ -199,7 +201,7 @@ impl Default for VoronoiHive {
 /// Returns a floor of the largest connected group of `floors`, so slivers that walls cut
 /// off are what gets removed.
 fn largest_region_start(dungeon: &DungeonGrid, floors: &[GridCoord2D]) -> Option<GridCoord2D> {
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = crate::collections::HashSet::new();
     let mut best: Option<(usize, GridCoord2D)> = None;
     for &floor in floors {
         if seen.contains(&floor) {

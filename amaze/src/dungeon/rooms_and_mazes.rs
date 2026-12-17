@@ -6,6 +6,7 @@ use crate::generators::{RecursiveBacktracker, RoomMaze, place_rooms};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::grid_rect::GridRect;
 use crate::postprocess::sparsify;
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, SquareTopology, Topology};
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
@@ -59,6 +60,7 @@ impl RoomsAndMazes {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -134,6 +136,7 @@ impl RoomsAndMazes {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for RoomsAndMazes {
     fn default() -> Self {
         Self::new_random()

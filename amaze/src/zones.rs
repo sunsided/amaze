@@ -1,6 +1,7 @@
 //! Zones of nearly equal size, cut from random spanning trees, after the redistricting
 //! methods of Cannon, Duchin, Randall and Rule (*Spanning Trees and Redistricting*, 2022).
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

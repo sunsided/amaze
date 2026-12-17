@@ -1,5 +1,6 @@
 //! Tunneler agents that dig corridors, branch and attach rooms (Cogmind style).
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -70,6 +71,7 @@ impl Tunnelers {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -210,6 +212,7 @@ impl Tunnelers {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for Tunnelers {
     fn default() -> Self {
         Self::new_random()

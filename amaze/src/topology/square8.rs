@@ -2,6 +2,7 @@
 
 use super::{CellId, Point2, SquareTopology, Topology};
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 
 /// A `width` × `height` grid of unit squares with passages to all eight neighbours.
 ///

@@ -1,5 +1,6 @@
 //! Diffusion-limited aggregation caves: walkers stick where they meet the cave.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

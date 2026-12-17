@@ -123,7 +123,7 @@ macro_rules! direction_set {
             }
         }
 
-        impl std::ops::Add for $name {
+        impl core::ops::Add for $name {
             type Output = Self;
 
             /// Joins two direction values.
@@ -141,7 +141,7 @@ macro_rules! direction_set {
             }
         }
 
-        impl std::ops::AddAssign for $name {
+        impl core::ops::AddAssign for $name {
             /// Joins two direction values while assigning.
             ///
             /// ## Example
@@ -160,7 +160,7 @@ macro_rules! direction_set {
             }
         }
 
-        impl std::ops::Sub for $name {
+        impl core::ops::Sub for $name {
             type Output = Self;
 
             /// Removes a direction value from a direction.
@@ -177,7 +177,7 @@ macro_rules! direction_set {
             }
         }
 
-        impl std::ops::SubAssign for $name {
+        impl core::ops::SubAssign for $name {
             /// Removes a direction value from a direction while assigning.
             ///
             /// ## Example
@@ -195,7 +195,7 @@ macro_rules! direction_set {
             }
         }
 
-        impl std::ops::Not for $name {
+        impl core::ops::Not for $name {
             type Output = $name;
 
             /// Negates a direction value.
@@ -211,7 +211,7 @@ macro_rules! direction_set {
             }
         }
 
-        impl std::ops::Deref for $name {
+        impl core::ops::Deref for $name {
             type Target = u8;
 
             /// Gets the byte representation of a direction.
@@ -262,8 +262,8 @@ macro_rules! direction_set {
             }
         }
 
-        impl std::fmt::Debug for $name {
-            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        impl core::fmt::Debug for $name {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
                 write!(f, "0b{:0width$b} ", self.0, width = $bits)?;
 
                 if *self == Self::NONE {

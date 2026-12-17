@@ -1,10 +1,11 @@
+use crate::collections::VecDeque;
 use crate::direction4::Direction4;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
+use crate::prelude_alloc::*;
 use crate::room4::Wall4;
 use crate::room4_list::{Room4List, RoomIndex};
 use crate::stats::MazeStats;
-use std::collections::VecDeque;
-use std::ops::{Index, IndexMut};
+use core::ops::{Index, IndexMut};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 #[cfg_attr(

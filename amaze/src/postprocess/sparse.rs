@@ -1,6 +1,7 @@
 //! Sparseness: filling dead ends.
 
 use super::dead_ends;
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, Topology};
 use rand::SeedableRng;
 use rand::rngs::StdRng;

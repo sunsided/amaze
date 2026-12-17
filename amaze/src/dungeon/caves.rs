@@ -1,5 +1,6 @@
 //! Cellular-automaton caves with region repair.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -63,6 +64,7 @@ impl CaveDungeon {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -166,6 +168,7 @@ impl CaveDungeon {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for CaveDungeon {
     fn default() -> Self {
         Self::new_random()

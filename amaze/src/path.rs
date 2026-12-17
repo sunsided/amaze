@@ -1,4 +1,5 @@
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 
 /// A solution path through a maze.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -33,7 +34,7 @@ impl Path {
 
 impl IntoIterator for Path {
     type Item = GridCoord2D;
-    type IntoIter = std::vec::IntoIter<GridCoord2D>;
+    type IntoIter = alloc::vec::IntoIter<GridCoord2D>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.cells.into_iter()
@@ -42,7 +43,7 @@ impl IntoIterator for Path {
 
 impl<'a> IntoIterator for &'a Path {
     type Item = &'a GridCoord2D;
-    type IntoIter = std::slice::Iter<'a, GridCoord2D>;
+    type IntoIter = core::slice::Iter<'a, GridCoord2D>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.cells.iter()

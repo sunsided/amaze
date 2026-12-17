@@ -1,6 +1,7 @@
 //! Logic puzzles built on mazes, checked for a unique solution with
 //! [`constraint-search`](https://sunsided.github.io/planning-and-search/crates/constraint-search/).
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

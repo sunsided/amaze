@@ -15,8 +15,8 @@ pub enum BinaryError {
     InvalidData(String),
 }
 
-impl std::fmt::Display for BinaryError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for BinaryError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             BinaryError::Io(e) => write!(f, "I/O error: {e}"),
             BinaryError::InvalidHeader(msg) => write!(f, "Invalid header: {msg}"),
@@ -25,8 +25,8 @@ impl std::fmt::Display for BinaryError {
     }
 }
 
-impl std::error::Error for BinaryError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for BinaryError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             BinaryError::Io(e) => Some(e),
             _ => None,

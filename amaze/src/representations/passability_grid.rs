@@ -1,8 +1,9 @@
 use crate::city::CityGrid;
 use crate::dungeon::DungeonGrid;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
+use crate::prelude_alloc::*;
 use crate::wall4_grid::Wall4Grid;
-use std::ops::Index;
+use core::ops::Index;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]

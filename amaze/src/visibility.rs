@@ -1,5 +1,6 @@
 //! Line of sight on dungeon tiles: symmetric shadowcasting and isovist metrics.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

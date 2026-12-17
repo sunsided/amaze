@@ -6,6 +6,7 @@ use crate::generators::MazeGenerator;
 use crate::grid_coord_2d::GridCoord2D;
 use crate::grid_rect::GridRect;
 use crate::postprocess::{LoopRule, add_loops};
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, SquareTopology, Topology};
 use rand::rngs::StdRng;
 use rand::{Rng, RngExt, SeedableRng};

@@ -2,8 +2,8 @@
 
 use super::TensorStreets;
 use crate::city::{CityGrid, CityTile, RoadClass};
+use crate::collections::{HashSet, VecDeque};
 use crate::grid_coord_2d::GridCoord2D;
-use std::collections::{HashSet, VecDeque};
 
 /// Returns how many 4-connected groups the road tiles form.
 fn road_components(city: &CityGrid) -> usize {

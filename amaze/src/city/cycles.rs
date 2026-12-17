@@ -1,13 +1,14 @@
 //! TRON light cycles: riders leave trails that form a circuit-like road network.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::{CityGrid, CityTile, RoadClass, SLOTS};
+use crate::collections::VecDeque;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::collections::VecDeque;
 
 /// A rider waiting to start.
 #[derive(Debug, Clone, Copy)]
@@ -166,6 +167,7 @@ impl LightCycles {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for LightCycles {
     fn default() -> Self {
         Self::new(rand::random())

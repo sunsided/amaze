@@ -1,5 +1,6 @@
 //! Furnishing: placing start, goal, locks, keys, rewards and enemies in a finished dungeon.
 
+use crate::prelude_alloc::*;
 mod graph;
 #[cfg(test)]
 mod tests;
@@ -252,7 +253,7 @@ impl<'a> Plan<'a> {
         let mut dead_ends: Vec<usize> = (0..self.graph.tiles.len())
             .filter(|&t| self.graph.neighbours[t].len() == 1 && !self.used[t])
             .collect();
-        dead_ends.sort_by_key(|&t| std::cmp::Reverse(from_path[t]));
+        dead_ends.sort_by_key(|&t| core::cmp::Reverse(from_path[t]));
         for tile in dead_ends.into_iter().take(count) {
             self.place(tile, Entity::Reward);
         }
@@ -308,6 +309,6 @@ impl<'a> Plan<'a> {
 fn farthest(distance: &[Option<usize>]) -> usize {
     (0..distance.len())
         .filter(|&t| distance[t].is_some())
-        .max_by_key(|&t| (distance[t], std::cmp::Reverse(t)))
+        .max_by_key(|&t| (distance[t], core::cmp::Reverse(t)))
         .unwrap_or(0)
 }

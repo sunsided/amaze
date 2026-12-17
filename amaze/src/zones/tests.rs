@@ -1,8 +1,8 @@
 //! Tests of spanning-tree zones.
 
 use super::partition;
+use crate::collections::HashSet;
 use crate::topology::{HexTopology, Masked, SquareTopology, Topology};
-use std::collections::HashSet;
 
 /// Asserts that every zone of `zones` is connected over the topology's neighbours.
 fn assert_connected<T: Topology>(topology: &T, zones: &[usize], count: usize) {

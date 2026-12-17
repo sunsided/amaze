@@ -2,6 +2,7 @@
 
 use super::rule::Rule;
 use super::{Node, NodeKind, ParseError, Program};
+use crate::prelude_alloc::*;
 
 /// An XML element: its name, attributes and children.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -30,6 +30,7 @@ impl RecursiveDivision {
         Self { seed, room_size: 0 }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -57,6 +58,7 @@ impl RecursiveDivision {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for RecursiveDivision {
     fn default() -> Self {
         Self::new_random()

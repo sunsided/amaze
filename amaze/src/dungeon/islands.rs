@@ -1,15 +1,16 @@
 //! Islands in open water, stamped from random circles and rectangles.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::drunkard::share;
 use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid, TileType};
+use crate::collections::BTreeSet;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::grid_rect::GridRect;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::collections::BTreeSet;
 
 /// Shortest side of an island's box in tiles.
 const MIN_SIDE: usize = 8;
@@ -174,6 +175,7 @@ impl Islands {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for Islands {
     fn default() -> Self {
         Self::new(rand::random())
@@ -293,7 +295,7 @@ fn keep_largest_region(map: &mut DungeonGrid, area: GridRect) -> Vec<GridCoord2D
         }
 
         if region.len() > largest.len() {
-            std::mem::swap(&mut region, &mut largest);
+            core::mem::swap(&mut region, &mut largest);
         }
 
         for coord in region {

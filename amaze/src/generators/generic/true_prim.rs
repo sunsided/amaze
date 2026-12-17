@@ -3,9 +3,10 @@
 use super::forest::next_unvisited;
 use super::weights::EdgeWeights;
 use super::{CellStep, CellVisitor, MazeGenerator, rng_from};
+use crate::collections::BinaryHeap;
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, Topology};
-use std::cmp::Ordering;
-use std::collections::BinaryHeap;
+use core::cmp::Ordering;
 
 /// True Prim: weigh every passage, then grow the maze from cell `0` by always opening the
 /// lightest passage leading out of it, which builds the minimum spanning tree.
@@ -31,6 +32,7 @@ impl TruePrim {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -51,6 +53,7 @@ impl TruePrim {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for TruePrim {
     fn default() -> Self {
         Self::new_random()

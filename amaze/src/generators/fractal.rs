@@ -2,6 +2,7 @@
 
 use super::{CellStep, CellVisitor, MazeGenerator};
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, SquareTopology, Topology};
 use rand::rngs::StdRng;
 use rand::{Rng, RngExt, SeedableRng};

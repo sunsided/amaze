@@ -1,7 +1,8 @@
+use crate::prelude_alloc::*;
 use crate::room4::Room4;
-use std::fmt::{Debug, Display, Formatter};
-use std::num::NonZeroUsize;
-use std::ops::{Deref, Index, IndexMut};
+use core::fmt::{Debug, Display, Formatter};
+use core::num::NonZeroUsize;
+use core::ops::{Deref, Index, IndexMut};
 
 /// An index for addressing the room in the room list.
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -87,11 +88,11 @@ impl<Tag> Room4List<Tag> {
         self.rooms.get_mut(index)
     }
 
-    pub fn iter(&self) -> std::slice::Iter<'_, Room4<Tag>> {
+    pub fn iter(&self) -> core::slice::Iter<'_, Room4<Tag>> {
         self.rooms.iter()
     }
 
-    pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, Room4<Tag>> {
+    pub fn iter_mut(&mut self) -> core::slice::IterMut<'_, Room4<Tag>> {
         self.rooms.iter_mut()
     }
 }
@@ -149,19 +150,19 @@ impl Deref for RoomIndex {
 }
 
 impl Debug for RoomIndex {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> core::fmt::Result {
         write!(f, "{}", self.0.get() - 1)
     }
 }
 
 impl Display for RoomIndex {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> core::fmt::Result {
         write!(f, "{:?}", self)
     }
 }
 
 pub struct Room4ListIntoIterator<Tag> {
-    iter: std::vec::IntoIter<Room4<Tag>>,
+    iter: alloc::vec::IntoIter<Room4<Tag>>,
 }
 
 impl<Tag> Iterator for Room4ListIntoIterator<Tag> {

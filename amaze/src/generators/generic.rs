@@ -13,6 +13,7 @@
 //!     P -->|adapters| W6[Wall6Grid + HexGenerationStep]
 //! ```
 
+use crate::prelude_alloc::*;
 pub(crate) mod adapters;
 mod aldous_broder;
 mod blobby_division;
@@ -179,6 +180,7 @@ macro_rules! seeded_constructors {
                 }
             }
 
+            #[cfg(feature = "std")]
             /// Creates a generator with a random seed.
             #[must_use]
             pub fn new_random() -> Self {
@@ -199,6 +201,7 @@ macro_rules! seeded_constructors {
             }
         }
 
+        #[cfg(feature = "std")]
         impl Default for $name {
             fn default() -> Self {
                 Self::new_random()
@@ -213,6 +216,7 @@ macro_rules! seeded_constructors {
                 Self { seed }
             }
 
+            #[cfg(feature = "std")]
             /// Creates a generator with a random seed.
             #[must_use]
             pub fn new_random() -> Self {
@@ -226,6 +230,7 @@ macro_rules! seeded_constructors {
             }
         }
 
+        #[cfg(feature = "std")]
         impl Default for $name {
             fn default() -> Self {
                 Self::new_random()

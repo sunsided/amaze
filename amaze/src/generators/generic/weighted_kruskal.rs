@@ -25,6 +25,7 @@ impl WeightedKruskal {
         Self { seed, weights }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random(weights: EdgeWeights) -> Self {

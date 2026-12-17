@@ -2,12 +2,13 @@
 
 use super::square::index_as_f32;
 use super::{CellId, Point2, Topology};
+use crate::prelude_alloc::*;
 
 /// Half the width of a regular octagon with unit edges: `(1 + √2) / 2`.
 const HALF_OCTAGON: f32 = 1.207_106_8;
 
 /// Half the diagonal of a unit square: `√2 / 2`.
-const HALF_DIAMOND: f32 = std::f32::consts::FRAC_1_SQRT_2;
+const HALF_DIAMOND: f32 = core::f32::consts::FRAC_1_SQRT_2;
 
 /// What kind of cell an id refers to, with its grid position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,5 +1,6 @@
 //! Paths that follow a coarse sketch.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -29,8 +30,8 @@ pub enum SketchError {
     Scale,
 }
 
-impl std::fmt::Display for SketchError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for SketchError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Shape => write!(f, "the sketch is empty or ragged"),
             Self::Endpoints => write!(f, "the sketch needs exactly one S and one G"),
@@ -39,7 +40,7 @@ impl std::fmt::Display for SketchError {
     }
 }
 
-impl std::error::Error for SketchError {}
+impl core::error::Error for SketchError {}
 
 /// A winding path that follows a coarse sketch, the goal of Scurti and Verbrugge's
 /// *Generating Paths with WFC* (2018): each sketch cell becomes a `scale` × `scale` block,

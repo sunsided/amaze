@@ -4,6 +4,7 @@ use super::{CellStep, CellVisitor, MazeGenerator};
 use crate::generators::helpers::union_find::UnionFind;
 use crate::grid_coord_2d::GridCoord2D;
 use crate::grid_rect::GridRect;
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, Masked, PassageGrid, SquareTopology, Topology};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;

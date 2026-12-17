@@ -2,6 +2,7 @@
 
 use super::neighbours::random_neighbour_where;
 use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, Topology, component_labels};
 use rand::RngExt;
 use rand::rngs::StdRng;

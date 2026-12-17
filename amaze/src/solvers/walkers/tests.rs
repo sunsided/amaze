@@ -89,7 +89,7 @@ fn tremaux_walks_each_passage_at_most_twice_in_braided_mazes() {
         let mut braided = RecursiveBacktracker::new(seed).generate(SquareTopology::new(12, 12));
         braid(&mut braided, [0.3, 0.7, 1.0][seed as usize % 3], seed);
         let walk = Tremaux::new(seed).solve(&braided, 0, 143).unwrap();
-        let mut walked: std::collections::HashMap<(usize, usize), u32> = Default::default();
+        let mut walked: crate::collections::HashMap<(usize, usize), u32> = Default::default();
         for pair in walk.steps.windows(2) {
             *walked
                 .entry((pair[0].min(pair[1]), pair[0].max(pair[1])))

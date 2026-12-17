@@ -29,8 +29,8 @@ pub enum JsonError {
     },
 }
 
-impl std::fmt::Display for JsonError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for JsonError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             JsonError::Serialize(e) => write!(f, "Serialization error: {e}"),
             JsonError::Deserialize(e) => write!(f, "Deserialization error: {e}"),
@@ -46,7 +46,7 @@ impl std::fmt::Display for JsonError {
     }
 }
 
-impl std::error::Error for JsonError {}
+impl core::error::Error for JsonError {}
 
 impl From<serde_json::Error> for JsonError {
     fn from(e: serde_json::Error) -> Self {

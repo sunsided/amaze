@@ -1,10 +1,11 @@
 //! Expressive range: how a generator's output spreads over two metrics across seeds.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
-use std::fmt::Write as _;
-use std::ops::RangeInclusive;
+use core::fmt::Write as _;
+use core::ops::RangeInclusive;
 
 /// The expressive range of a generator (Smith & Whitehead): one point per seed in the
 /// plane of two metrics, binned into a 2D histogram. Generators whose histograms cover

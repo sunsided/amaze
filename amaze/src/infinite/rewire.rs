@@ -1,9 +1,10 @@
 //! Moves passages of a chunk's spanning tree so that no crossing looks like a swastika.
 
+use crate::collections::HashSet;
 use crate::dungeon::pinwheel::{Edge, is_pinwheel, pinwheels};
 use crate::dungeon::{DungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
-use std::collections::HashSet;
+use crate::prelude_alloc::*;
 
 /// Steps from a tile to its neighbours: north, east, south and west.
 const DIRECTIONS: [(isize, isize); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];

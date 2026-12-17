@@ -68,7 +68,7 @@ fn assert_generates_perfect_mazes<G: MazeGenerator>(make: impl Fn(u64) -> G) {
 fn assert_perfect<G, T>(generator: &G, topology: T, label: &str)
 where
     G: MazeGenerator,
-    T: Topology + Clone + PartialEq + std::fmt::Debug,
+    T: Topology + Clone + PartialEq + core::fmt::Debug,
 {
     let grid = generator.generate(topology.clone());
 
@@ -184,7 +184,7 @@ fn assert_carves_match_grid<G: MazeGenerator>(generator: &G) {
 }
 
 /// Asserts that replaying the carve steps on `topology` rebuilds the generated maze.
-fn assert_carves_replay<G: MazeGenerator, T: Topology + Copy + PartialEq + std::fmt::Debug>(
+fn assert_carves_replay<G: MazeGenerator, T: Topology + Copy + PartialEq + core::fmt::Debug>(
     generator: &G,
     topology: T,
 ) {
@@ -382,7 +382,7 @@ fn assert_uniform_on_3x3<G: MazeGenerator>(make: impl Fn(u64) -> G) {
     // The 99.9th percentile of the chi-square distribution with 191 degrees of freedom.
     const CHI_SQUARE_LIMIT: f64 = 259.0;
 
-    let mut counts = std::collections::HashMap::new();
+    let mut counts = crate::collections::HashMap::new();
     for seed in 1..=u64::from(TREES * PER_TREE) {
         let grid = make(seed).generate(SquareTopology::new(3, 3));
         let key: u64 = (0..36)

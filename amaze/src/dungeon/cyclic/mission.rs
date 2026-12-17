@@ -1,8 +1,9 @@
 //! The mission graph of a cyclic dungeon, grown by rewrite rules on a grid of macro cells.
 
+use crate::collections::VecDeque;
+use crate::prelude_alloc::*;
 use rand::RngExt;
 use rand::rngs::StdRng;
-use std::collections::VecDeque;
 
 /// A passage between two neighbouring macro cells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

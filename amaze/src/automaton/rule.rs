@@ -1,7 +1,8 @@
 //! Birth and survival rules in B/S notation.
 
-use std::fmt;
-use std::str::FromStr;
+use crate::prelude_alloc::*;
+use core::fmt;
+use core::str::FromStr;
 
 /// A life-like rule: which live-neighbour counts give birth to a dead cell and which keep a
 /// live cell alive. Counts above 31 never do.
@@ -84,7 +85,7 @@ impl fmt::Display for RuleError {
     }
 }
 
-impl std::error::Error for RuleError {}
+impl core::error::Error for RuleError {}
 
 impl FromStr for Rule {
     type Err = RuleError;

@@ -1,5 +1,6 @@
 //! Agent-based land-use growth: a village grows into a zoned city, tick by tick.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -149,6 +150,7 @@ impl LandUseGrowth {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for LandUseGrowth {
     fn default() -> Self {
         Self::new(rand::random())
@@ -340,7 +342,7 @@ impl Growth {
         let (cx, cy) = (self.width() as f64 / 2.0, self.height() as f64 / 2.0);
         let (dx, dy) = ((at.x as f64 - cx) / cx, (at.y as f64 - cy) / cy);
 
-        1.0 - (dx.hypot(dy) / std::f64::consts::SQRT_2).min(1.0)
+        1.0 - (dx.hypot(dy) / core::f64::consts::SQRT_2).min(1.0)
     }
 
     /// Counts zones and road junctions within [`RADIUS`] of `at`.

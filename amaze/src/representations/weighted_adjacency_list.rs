@@ -1,8 +1,9 @@
 //! Weighted per-cell neighbour lists of the square and hex wall grids.
 
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
+use crate::prelude_alloc::*;
 use crate::wall_cell::WallCell;
-use std::ops::Index;
+use core::ops::Index;
 
 /// The open neighbours of every cell of a wall grid with the cost to reach each, row by
 /// row.

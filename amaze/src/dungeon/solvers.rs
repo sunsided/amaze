@@ -3,10 +3,10 @@
 //! Provides BFS and A* solvers that work with PassabilityGrid directly,
 //! adapted from the Wall4Grid-based solvers.
 
+use crate::collections::VecDeque;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
 use crate::path::Path;
 use crate::representations::PassabilityGrid;
-use std::collections::VecDeque;
 
 /// Breadth-first search solver for PassabilityGrid.
 pub fn solve_bfs(grid: &PassabilityGrid, start: GridCoord2D, end: GridCoord2D) -> Option<Path> {
@@ -51,8 +51,8 @@ pub fn solve_bfs(grid: &PassabilityGrid, start: GridCoord2D, end: GridCoord2D) -
 
 /// A* search solver for PassabilityGrid using Manhattan distance heuristic.
 pub fn solve_astar(grid: &PassabilityGrid, start: GridCoord2D, end: GridCoord2D) -> Option<Path> {
-    use std::cmp::Reverse;
-    use std::collections::BinaryHeap;
+    use crate::collections::BinaryHeap;
+    use core::cmp::Reverse;
 
     let start_pos = (start.x, start.y);
     let end_pos = (end.x, end.y);

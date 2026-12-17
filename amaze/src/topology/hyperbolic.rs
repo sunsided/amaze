@@ -1,12 +1,13 @@
 //! Regular tilings of the hyperbolic plane, drawn in the Poincaré disk.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::{CellId, Point2, Topology};
-use std::collections::HashMap;
-use std::f64::consts::PI;
-use std::ops::{Add, Div, Mul, Neg, Sub};
+use crate::collections::HashMap;
+use core::f64::consts::PI;
+use core::ops::{Add, Div, Mul, Neg, Sub};
 
 /// Radius of the Poincaré disk in layout units.
 const DISK_RADIUS: f64 = 10.0;

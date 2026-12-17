@@ -1,5 +1,6 @@
 //! Diablo-style cathedral levels: rooms budding off rooms, then fix-up passes.
 
+use crate::prelude_alloc::*;
 mod fixups;
 #[cfg(test)]
 mod tests;
@@ -49,6 +50,7 @@ impl Cathedral {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -136,6 +138,7 @@ impl Cathedral {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for Cathedral {
     fn default() -> Self {
         Self::new_random()

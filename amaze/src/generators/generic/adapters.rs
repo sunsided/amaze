@@ -5,6 +5,7 @@
 
 use super::{CellStep, MazeGenerator};
 use crate::generators::GenerationStep;
+use crate::prelude_alloc::*;
 use crate::topology::SquareTopology;
 use crate::wall4_grid::Wall4Grid;
 
@@ -59,6 +60,7 @@ fn square_step(topology: &SquareTopology, step: CellStep) -> GenerationStep {
 mod hex {
     use super::{CellStep, MazeGenerator};
     use crate::generators::HexGenerationStep;
+    use crate::prelude_alloc::*;
     use crate::topology::HexTopology;
     use crate::wall6_grid::Wall6Grid;
 
@@ -132,6 +134,7 @@ macro_rules! wall_grid_generator {
             rng_seed: u64,
         }
 
+        #[cfg(feature = "std")]
         impl Default for $name {
             fn default() -> Self {
                 Self::new_random()
@@ -139,6 +142,7 @@ macro_rules! wall_grid_generator {
         }
 
         impl $name {
+            #[cfg(feature = "std")]
             /// Creates a generator with a random seed.
             #[must_use]
             pub fn new_random() -> Self {
@@ -176,10 +180,6 @@ macro_rules! wall_grid_generator {
         }
 
         impl $crate::generators::$trait for $name {
-            fn new_random() -> Self {
-                $name::new_random()
-            }
-
             fn new_from_seed(rng_seed: u64) -> Self {
                 $name::new_from_seed(rng_seed)
             }

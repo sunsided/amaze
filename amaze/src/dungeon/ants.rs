@@ -1,5 +1,6 @@
 //! Caves dug by Langton's ant and its many-coloured relatives.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -147,6 +148,7 @@ impl AntCaves {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for AntCaves {
     fn default() -> Self {
         Self::new(rand::random())

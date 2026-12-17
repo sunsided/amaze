@@ -1,9 +1,9 @@
 //! Tests of the island generator.
 
 use super::{Islands, MIN_SIDE};
+use crate::collections::BTreeSet;
 use crate::dungeon::{DungeonGenerationStep, DungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
-use std::collections::BTreeSet;
 
 /// Returns the tiles of every island of `map`.
 fn islands(map: &DungeonGrid) -> Vec<Vec<GridCoord2D>> {

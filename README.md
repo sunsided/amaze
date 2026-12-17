@@ -33,6 +33,7 @@ or run it locally with `cargo run -p amaze-gui` (native) or `task web:serve` (we
 - **Quality diversity**: MAP-Elites from [`evolutionary-planning`](https://sunsided.github.io/planning-and-search/crates/evolutionary-planning/) searches any registered generator's parameters and seed for maps spread along two measures (open share, dead ends, junctions, and with `crowds` how much 16 PIBT agents delay each other), keeping the best-connected map per cell (`evolve` feature; `cargo run -p amaze --example explore --features evolve --release`). `MissionExplorer` does the same for lock-and-key dungeons, spread along rooms, locks and linearity, and `LevelRepair` joins disconnected maps with the fewest tile edits; `SampleEvolver` evolves the input sample of overlapping WFC towards a floor share; `RoadExplorer` spreads lattice road networks from trees to grids by redundancy
 - **Zones**: connected zones of nearly equal size cut from random spanning trees, for biomes, difficulty bands or lock-and-key areas on any topology (`amaze::zones::partition`; `cargo run -p amaze --example zones --release`)
 - **Benchmarks**: Moving AI `.map` and `.scen` export and import (`moving-ai` feature), so any generated map can serve as a pathfinding or MAPF benchmark
+- **Embedded**: `no_std` with `default-features = false`; the `alloc` feature brings back nearly everything, and with no allocator at all `amaze::fixed` carves and analyses small square mazes on caller-provided buffers, integer only (it builds for AVR)
 
 ## Example Usage
 

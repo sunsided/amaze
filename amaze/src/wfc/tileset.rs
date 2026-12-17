@@ -1,8 +1,9 @@
 //! Tiles with per-slot sockets, and the masks that make propagation cheap.
 
+use crate::collections::HashMap;
+use crate::prelude_alloc::*;
 use rand::RngExt;
 use rand::rngs::StdRng;
-use std::collections::HashMap;
 
 /// A tile: a weight for drawing it and one socket per slot. Neighbours fit when the
 /// sockets they touch are equal.
@@ -33,8 +34,8 @@ pub enum TilesetError {
     BadWeight(usize),
 }
 
-impl std::fmt::Display for TilesetError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for TilesetError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Empty => write!(f, "the tileset has no tiles"),
             Self::TooManyTiles => write!(f, "the tileset has more than 64 tiles"),
@@ -46,7 +47,7 @@ impl std::fmt::Display for TilesetError {
     }
 }
 
-impl std::error::Error for TilesetError {}
+impl core::error::Error for TilesetError {}
 
 /// Up to 64 tiles with masks of the tiles per slot and socket.
 #[derive(Debug, Clone, PartialEq)]

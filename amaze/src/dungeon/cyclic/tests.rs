@@ -2,12 +2,12 @@
 
 use super::mission::Mission;
 use super::{CyclicDungeon, CyclicLayout};
+use crate::collections::HashSet;
 use crate::dungeon::TileType;
 use crate::dungeon::carving::centre;
 use crate::grid_coord_2d::GridCoord2D;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
-use std::collections::HashSet;
 
 /// Walks the dungeon from the entrance, picking up keys and opening their doors, and
 /// returns whether the goal is reached.

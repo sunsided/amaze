@@ -1,5 +1,6 @@
 //! Street networks traced along the eigenvectors of a tensor field (Chen et al. 2008).
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -7,11 +8,11 @@ mod field;
 
 use super::geometry::{Point, coordinate};
 use super::{CityGrid, CityTile, RoadClass, SLOTS};
+use crate::collections::VecDeque;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, line4};
 use field::{Basis, TensorField};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::collections::VecDeque;
 
 /// Tensor-field streets (Chen et al., *Interactive Procedural Street Modeling*, 2008): grid
 /// and radial basis fields at random places are blended into one tensor field. Streamlines
@@ -154,7 +155,7 @@ impl TensorStreets {
             let centre = random_point(rng);
             bases.push(Basis::Grid {
                 centre,
-                angle: rng.random_range(0.0..std::f64::consts::PI),
+                angle: rng.random_range(0.0..core::f64::consts::PI),
             });
         }
 
@@ -162,6 +163,7 @@ impl TensorStreets {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for TensorStreets {
     fn default() -> Self {
         Self::new(rand::random())
@@ -358,7 +360,7 @@ fn keep_largest_network(city: &mut CityGrid) {
         sizes.push(size);
     }
 
-    let Some(largest) = (0..sizes.len()).max_by_key(|&id| (sizes[id], std::cmp::Reverse(id)))
+    let Some(largest) = (0..sizes.len()).max_by_key(|&id| (sizes[id], core::cmp::Reverse(id)))
     else {
         return;
     };

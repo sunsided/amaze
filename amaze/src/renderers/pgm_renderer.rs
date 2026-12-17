@@ -1,7 +1,8 @@
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 use crate::room4::Wall4;
 use crate::wall4_grid::Wall4Grid;
-use std::ops::Index;
+use core::ops::Index;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum ImageFormat {
