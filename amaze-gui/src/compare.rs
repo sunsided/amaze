@@ -136,7 +136,7 @@ pub(crate) fn show(app: &mut MyApp, ui: &mut egui::Ui) {
         .map(|(i, rect)| {
             ui.interact(
                 map_area(*rect),
-                ui.id().with(("pane", i)),
+                ui.scope_id().with(("pane", i)),
                 egui::Sense::click_and_drag(),
             )
         })
@@ -144,7 +144,7 @@ pub(crate) fn show(app: &mut MyApp, ui: &mut egui::Ui) {
     for (response, pane) in responses.iter().zip(&app.compare.panes) {
         let name = pane.choice.name();
         response.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::WidgetType::Other, true, format!("{name} map"))
+            egui::WidgetInfo::labeled(egui::Role::Unknown, true, format!("{name} map"))
         });
     }
 
@@ -486,7 +486,7 @@ mod tests {
             let (map, _) =
                 generate(choice, &settings).expect("comparable generators draw flat maps");
             let painted = image(&map, MapTheme::default().palette());
-            assert!(painted.size[0] > 0, "{}", choice.name());
+            assert!(painted.resolution()[0] > 0, "{}", choice.name());
         }
     }
 }

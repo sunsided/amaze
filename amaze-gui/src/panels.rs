@@ -259,12 +259,7 @@ fn map_themes(app: &mut MyApp, ui: &mut egui::Ui) {
 
             let response = response.on_hover_text(theme.name());
             response.widget_info(|| {
-                egui::WidgetInfo::selected(
-                    egui::WidgetType::RadioButton,
-                    true,
-                    selected,
-                    theme.name(),
-                )
+                egui::WidgetInfo::selected(egui::Role::RadioButton, true, selected, theme.name())
             });
             if response.clicked() && !selected {
                 app.map_theme = theme;

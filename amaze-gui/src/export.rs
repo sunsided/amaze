@@ -124,7 +124,7 @@ fn is_hex(app: &MyApp) -> bool {
 /// Encodes the canvas image of the map as PNG, scaled up by whole texels.
 fn png(app: &MyApp) -> Result<Vec<u8>, String> {
     let image = crate::render::map_image(app).ok_or("this map has no image")?;
-    let [width, height] = image.size;
+    let [width, height] = image.resolution();
     let factor = (PNG_SIDE / width.max(height).max(1)).clamp(1, 16);
     let (w, h) = (width * factor, height * factor);
     let mut rgba = Vec::with_capacity(w * h * 4);
@@ -172,7 +172,7 @@ fn svg(app: &MyApp) -> String {
             let Some(image) = crate::render::map_image(app) else {
                 return String::new();
             };
-            let [width, height] = image.size;
+            let [width, height] = image.resolution();
             let tiles = SvgStyle {
                 background: None,
                 ..style

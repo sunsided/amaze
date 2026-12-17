@@ -297,9 +297,9 @@ fn palette(app: &mut MyApp, ctx: &egui::Context) -> Option<Action> {
     let enter = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
 
     let mut chosen = None;
-    let modal = egui::Modal::new(egui::Id::new("command-palette"))
+    let modal = egui::Modal::new(egui::Id::unique("command-palette"))
         .area(
-            egui::Modal::default_area(egui::Id::new("command-palette"))
+            egui::Modal::default_area(egui::Id::unique("command-palette"))
                 .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 96.0)),
         )
         .show(ctx, |ui| {
@@ -355,7 +355,7 @@ fn row(ui: &mut egui::Ui, entry: &Entry, selected: bool) -> bool {
 
 /// Draws the shortcut sheet.
 fn sheet(app: &mut MyApp, ctx: &egui::Context) {
-    let modal = egui::Modal::new(egui::Id::new("shortcut-sheet")).show(ctx, |ui| {
+    let modal = egui::Modal::new(egui::Id::unique("shortcut-sheet")).show(ctx, |ui| {
         ui.heading("Keyboard shortcuts");
         ui.add_space(8.0);
         egui::Grid::new("shortcuts")

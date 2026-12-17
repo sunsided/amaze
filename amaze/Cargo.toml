@@ -130,7 +130,7 @@ rrt = ["alloc", "dep:sampling-planning"]
 
 [dependencies]
 rand = { workspace = true, optional = true, features = ["std_rng"] }
-hashbrown = { version = "0.16", optional = true }
+hashbrown = { version = "0.17", optional = true }
 num-traits = { version = "0.2.19", optional = true, default-features = false, features = ["libm"] }
 serde = { workspace = true, optional = true }
 petgraph = { workspace = true, optional = true }

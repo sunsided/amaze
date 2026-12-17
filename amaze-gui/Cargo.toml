@@ -23,8 +23,8 @@ generators-hex= ["amaze/generators-hex"]
 amaze = { workspace = true, features = ["moving-ai", "serde"] }
 ## Declared here, not in the workspace: `cargo upgrade` holds shared dependencies to the
 ## lowest `rust-version` of all members, and egui needs a newer Rust than the library
-eframe = "0.35.0"
-egui = "0.35.0"
+eframe = "0.38.0"
+egui = "0.38.0"
 ## PNG export; the version eframe already pulls in
 png = "0.18"
 rand = { workspace = true, features = ["std", "std_rng", "sys_rng", "thread_rng"] }
