@@ -89,24 +89,53 @@ use crate::wall6_grid::Wall6Grid;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+/// One event of a square-grid generator run, in grid coordinates.
+///
+/// A generator emits these events in order, so that a viewer can replay the run as an
+/// animation. This is the square-grid form of [`CellStep`].
 pub enum GenerationStep {
-    Visit { cell: GridCoord2D },
-    Carve { from: GridCoord2D, to: GridCoord2D },
-    Backtrack { to: GridCoord2D },
-    AddToFrontier { cell: GridCoord2D },
+    /// The generator reached `cell` for the first time.
+    Visit {
+        /// The cell that the generator reached.
+        cell: GridCoord2D,
+    },
+    /// The generator removed the wall between `from` and `to`.
+    Carve {
+        /// The cell on the side where the passage starts.
+        from: GridCoord2D,
+        /// The cell on the side where the passage ends.
+        to: GridCoord2D,
+    },
+    /// The generator went back to `to` after a dead end.
+    Backtrack {
+        /// The cell from which the generator continues.
+        to: GridCoord2D,
+    },
+    /// `cell` became a candidate for more carving.
+    AddToFrontier {
+        /// The new frontier cell.
+        cell: GridCoord2D,
+    },
+    /// The run is finished. Always the last step.
     Complete,
 }
 
+/// Receives the [`GenerationStep`]s of a square-grid generator.
 pub trait GenerationVisitor {
+    /// Receives one step. The generator calls this once per step, in order.
     fn on_step(&mut self, step: &GenerationStep);
 }
 
+/// A [`GenerationVisitor`] that records every step in memory.
 #[derive(Default)]
 pub struct VecGenerationVisitor {
+    /// The recorded steps, in the order received.
     steps: Vec<GenerationStep>,
 }
 
 impl VecGenerationVisitor {
+    /// Consumes the visitor and returns the recorded steps, in the order received.
+    #[must_use]
     pub fn into_steps(self) -> Vec<GenerationStep> {
         self.steps
     }
@@ -118,11 +147,15 @@ impl GenerationVisitor for VecGenerationVisitor {
     }
 }
 
+/// An iterator over the recorded [`GenerationStep`]s of one square-grid run.
 pub struct GenerationSteps {
+    /// The remaining steps.
     inner: alloc::vec::IntoIter<GenerationStep>,
 }
 
 impl GenerationSteps {
+    /// Creates an iterator that yields `steps` in order.
+    #[must_use]
     pub fn new(steps: Vec<GenerationStep>) -> Self {
         Self {
             inner: steps.into_iter(),
@@ -138,29 +171,49 @@ impl Iterator for GenerationSteps {
     }
 }
 
+/// A seeded maze generator for the square wall grid [`Wall4Grid`].
+///
+/// A generator with a given seed is deterministic: the same seed and size always give the
+/// same maze and the same steps.
 pub trait MazeGenerator2D {
     /// Creates a generator seeded from the operating system's entropy source.
+    ///
+    /// Each call gives a different seed, so the mazes are not reproducible. Use
+    /// [`MazeGenerator2D::new_from_seed`] for reproducible mazes. Only available with the `std`
+    /// feature.
     #[cfg(feature = "std")]
+    #[must_use]
     fn new_random() -> Self
     where
         Self: Sized,
     {
         Self::new_from_seed(rand::random())
     }
+
+    /// Creates a deterministic generator from `rng_seed`. Every seed, `0` included, is valid.
     fn new_from_seed(rng_seed: u64) -> Self
     where
         Self: Sized;
+
+    /// Generates a perfect maze of `width` × `height` cells.
     fn generate(&self, width: usize, height: usize) -> Wall4Grid;
 
+    /// Generates a maze of `width` × `height` cells and returns the steps of the run.
+    ///
+    /// The default implementation generates the maze, discards it and returns only
+    /// [`GenerationStep::Complete`]. Generators that can record their steps override it.
     fn generate_steps(&self, width: usize, height: usize) -> GenerationSteps {
         let _ = self.generate(width, height);
         GenerationSteps::new(vec![GenerationStep::Complete])
     }
 
+    /// Returns the short machine-readable name of the algorithm, for example
+    /// `"recursive-backtracker"`.
     fn name(&self) -> &'static str {
         "unknown"
     }
 
+    /// Returns a one-line human-readable description of the algorithm.
     fn description(&self) -> &'static str {
         "maze generator"
     }
@@ -173,11 +226,33 @@ pub trait MazeGenerator2D {
 ))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+/// One event of a hex-grid generator run, in axial coordinates.
+///
+/// This is the hex-grid form of [`CellStep`]. See [`GenerationStep`] for the square grid.
 pub enum HexGenerationStep {
-    Visit { cell: HexCoord },
-    Carve { from: HexCoord, to: HexCoord },
-    Backtrack { to: HexCoord },
-    AddToFrontier { cell: HexCoord },
+    /// The generator reached `cell` for the first time.
+    Visit {
+        /// The cell that the generator reached.
+        cell: HexCoord,
+    },
+    /// The generator removed the wall between `from` and `to`.
+    Carve {
+        /// The cell on the side where the passage starts.
+        from: HexCoord,
+        /// The cell on the side where the passage ends.
+        to: HexCoord,
+    },
+    /// The generator went back to `to` after a dead end.
+    Backtrack {
+        /// The cell from which the generator continues.
+        to: HexCoord,
+    },
+    /// `cell` became a candidate for more carving.
+    AddToFrontier {
+        /// The new frontier cell.
+        cell: HexCoord,
+    },
+    /// The run is finished. Always the last step.
     Complete,
 }
 
@@ -186,7 +261,9 @@ pub enum HexGenerationStep {
     feature = "generator-hex-growing-tree",
     feature = "generator-hex-aldous-broder",
 ))]
+/// Receives the [`HexGenerationStep`]s of a hex-grid generator.
 pub trait HexGenerationVisitor {
+    /// Receives one step. The generator calls this once per step, in order.
     fn on_step(&mut self, step: &HexGenerationStep);
 }
 
@@ -195,8 +272,10 @@ pub trait HexGenerationVisitor {
     feature = "generator-hex-growing-tree",
     feature = "generator-hex-aldous-broder",
 ))]
+/// A [`HexGenerationVisitor`] that records every step in memory.
 #[derive(Default)]
 pub struct VecHexGenerationVisitor {
+    /// The recorded steps, in the order received.
     steps: Vec<HexGenerationStep>,
 }
 
@@ -206,6 +285,8 @@ pub struct VecHexGenerationVisitor {
     feature = "generator-hex-aldous-broder",
 ))]
 impl VecHexGenerationVisitor {
+    /// Consumes the visitor and returns the recorded steps, in the order received.
+    #[must_use]
     pub fn into_steps(self) -> Vec<HexGenerationStep> {
         self.steps
     }
@@ -227,7 +308,9 @@ impl HexGenerationVisitor for VecHexGenerationVisitor {
     feature = "generator-hex-growing-tree",
     feature = "generator-hex-aldous-broder",
 ))]
+/// An iterator over the recorded [`HexGenerationStep`]s of one hex-grid run.
 pub struct HexGenerationSteps {
+    /// The remaining steps.
     inner: alloc::vec::IntoIter<HexGenerationStep>,
 }
 
@@ -237,6 +320,8 @@ pub struct HexGenerationSteps {
     feature = "generator-hex-aldous-broder",
 ))]
 impl HexGenerationSteps {
+    /// Creates an iterator that yields `steps` in order.
+    #[must_use]
     pub fn new(steps: Vec<HexGenerationStep>) -> Self {
         Self {
             inner: steps.into_iter(),
@@ -262,29 +347,49 @@ impl Iterator for HexGenerationSteps {
     feature = "generator-hex-growing-tree",
     feature = "generator-hex-aldous-broder",
 ))]
+/// A seeded maze generator for the hexagonal wall grid [`Wall6Grid`].
+///
+/// A generator with a given seed is deterministic: the same seed and size always give the
+/// same maze and the same steps.
 pub trait MazeGenerator6D {
     /// Creates a generator seeded from the operating system's entropy source.
+    ///
+    /// Each call gives a different seed, so the mazes are not reproducible. Use
+    /// [`MazeGenerator6D::new_from_seed`] for reproducible mazes. Only available with the `std`
+    /// feature.
     #[cfg(feature = "std")]
+    #[must_use]
     fn new_random() -> Self
     where
         Self: Sized,
     {
         Self::new_from_seed(rand::random())
     }
+
+    /// Creates a deterministic generator from `rng_seed`. Every seed, `0` included, is valid.
     fn new_from_seed(rng_seed: u64) -> Self
     where
         Self: Sized;
+
+    /// Generates a perfect maze of `width` × `height` cells.
     fn generate(&self, width: usize, height: usize) -> Wall6Grid;
 
+    /// Generates a maze of `width` × `height` cells and returns the steps of the run.
+    ///
+    /// The default implementation generates the maze, discards it and returns only
+    /// [`HexGenerationStep::Complete`]. Generators that can record their steps override it.
     fn generate_steps(&self, width: usize, height: usize) -> HexGenerationSteps {
         let _ = self.generate(width, height);
         HexGenerationSteps::new(vec![HexGenerationStep::Complete])
     }
 
+    /// Returns the short machine-readable name of the algorithm, for example
+    /// `"recursive-backtracker"`.
     fn name(&self) -> &'static str {
         "unknown"
     }
 
+    /// Returns a one-line human-readable description of the algorithm.
     fn description(&self) -> &'static str {
         "hex maze generator"
     }

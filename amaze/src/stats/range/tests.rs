@@ -40,14 +40,22 @@ fn values_on_a_bin_edge_start_the_upper_bin() {
 }
 
 #[test]
+#[expect(clippy::cast_precision_loss, reason = "the seeds are below 3")]
 fn degenerate_histograms_are_empty() {
     let range = ExpressiveRange::sample(0..3, |s| (s as f64, 0.0));
 
-    assert!(range.histogram(0, 0.0..=1.0, 0.0..=1.0).is_empty());
-    assert!(range.histogram(4, 1.0..=1.0, 0.0..=1.0).is_empty());
+    assert_eq!(
+        range.histogram(0, 0.0..=1.0, 0.0..=1.0),
+        Vec::<Vec<usize>>::new()
+    );
+    assert_eq!(
+        range.histogram(4, 1.0..=1.0, 0.0..=1.0),
+        Vec::<Vec<usize>>::new()
+    );
 }
 
 #[test]
+#[expect(clippy::cast_precision_loss, reason = "there are 30 samples")]
 fn generators_occupy_different_regions() {
     let measure = |seed, backtracker: bool| {
         let size = SquareTopology::new(20, 20);
@@ -71,6 +79,7 @@ fn generators_occupy_different_regions() {
 }
 
 #[test]
+#[expect(clippy::cast_precision_loss, reason = "the seeds are below 10")]
 fn csv_lists_every_sample() {
     let csv = ExpressiveRange::sample([7, 9], |s| (s as f64, 0.5)).to_csv("a", "b");
 

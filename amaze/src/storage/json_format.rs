@@ -1,30 +1,50 @@
+//! The JSON maze format: an object with the version, the maze type, the size and one wall
+//! byte per cell.
+
 use super::cells::{CellError, WallCells, decode_cells};
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;
 
+/// The stored JSON object. The field names are part of the file format.
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 struct MazeJson {
+    /// The format version. Only `1` is valid.
     version: u8,
+    /// The maze type, stored as `"type"`: `"square"` or `"hex"`.
     #[serde(rename = "type")]
     maze_type: String,
+    /// The number of cells in a row.
     width: usize,
+    /// The number of rows.
     height: usize,
+    /// One wall byte per cell, row by row. The length is `width × height`.
     cells: Vec<u8>,
 }
 
+/// Why a maze cannot be written to or read from the JSON format.
 #[derive(Debug)]
 pub enum JsonError {
+    /// `serde_json` cannot write the maze.
     Serialize(serde_json::Error),
+    /// The text is not valid JSON or does not have the expected fields.
     Deserialize(serde_json::Error),
+    /// The stored maze type is a different type, or a wall byte sets bits outside the grid's
+    /// directions. The text holds the stored type or the reason.
     InvalidType(String),
+    /// The stored version is not `1`. The value is the stored version.
     InvalidVersion(u8),
+    /// The number of cell bytes is not `width × height`.
     InvalidCellCount {
+        /// The number of cells that the size gives.
         expected: usize,
+        /// The number of cell bytes in the file.
         got: usize,
     },
     /// `width × height` does not fit in `usize`.
     InvalidSize {
+        /// The stored width in cells.
         width: usize,
+        /// The stored height in cells.
         height: usize,
     },
 }
@@ -54,11 +74,27 @@ impl From<serde_json::Error> for JsonError {
     }
 }
 
+/// Encodes a maze into the JSON format.
 pub trait ToJson {
+    /// Returns the maze as a compact JSON string.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`JsonError::Serialize`] when `serde_json` cannot write the maze.
     fn to_json(&self) -> Result<String, JsonError>;
 }
 
+/// Decodes a maze from the JSON format.
 pub trait FromJson: Sized {
+    /// Reads a maze from the JSON text `json`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`JsonError::Deserialize`] when the text is not a valid maze object,
+    /// [`JsonError::InvalidVersion`] when the version is not `1`, [`JsonError::InvalidType`]
+    /// when the maze type differs or a wall byte is not valid, [`JsonError::InvalidSize`] when
+    /// the size overflows, and [`JsonError::InvalidCellCount`] when the cell count does not
+    /// match the size.
     fn from_json(json: &str) -> Result<Self, JsonError>;
 }
 

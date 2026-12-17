@@ -20,7 +20,7 @@ fn every_floor_is_reachable_from_the_exit() {
         let all = floors(&dungeon);
         let exit = dungeon.exit().expect("rooms were placed");
 
-        assert!(!all.is_empty());
+        assert_ne!(all.len(), 0);
         assert_eq!(
             dungeon.reachable_floors(exit).len(),
             all.len(),

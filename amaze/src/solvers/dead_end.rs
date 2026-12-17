@@ -1,9 +1,15 @@
+//! Dead-end filling on a [`Wall4Grid`].
+
 use crate::collections::{HashSet, VecDeque};
 use crate::grid_coord_2d::{GridCoord2D, LinearizeCoords2D};
 use crate::path::Path;
 use crate::solvers::{MazeSolver, rebuild_path};
 use crate::wall4_grid::Wall4Grid;
 
+/// Finds a path by dead-end filling, then a breadth-first search of the cells that remain.
+///
+/// The filling removes every dead end except the start and the end, until only
+/// corridors that lead somewhere stay. Loops survive the filling.
 #[derive(Debug, Copy, Clone, Default)]
 pub struct DeadEndFillingSolver;
 

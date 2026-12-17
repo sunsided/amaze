@@ -8,7 +8,9 @@ use crate::wall_cell::WallCell;
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct EdgeOf<C> {
+    /// The end of the passage that sorts first.
     pub from: C,
+    /// The end of the passage that sorts last.
     pub to: C,
 }
 
@@ -20,8 +22,11 @@ pub struct EdgeOf<C> {
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct EdgeListOf<C> {
+    /// The number of cells in a row of the source grid.
     pub width: usize,
+    /// The number of rows of the source grid.
     pub height: usize,
+    /// The open passages, in row-major order of their `from` cell. Each passage occurs once.
     pub edges: Vec<EdgeOf<C>>,
 }
 
@@ -32,6 +37,7 @@ pub type Edge = EdgeOf<GridCoord2D>;
 pub type EdgeList = EdgeListOf<GridCoord2D>;
 
 impl<C> EdgeListOf<C> {
+    /// Returns an iterator over the open passages, in the order of [`Self::edges`].
     #[inline]
     pub fn iter_edges(&self) -> impl Iterator<Item = &EdgeOf<C>> {
         self.edges.iter()
@@ -59,11 +65,15 @@ impl<C: WallCell> From<&C::Grid> for EdgeListOf<C> {
     }
 }
 
+/// One direction of an open passage, as `petgraph` sees it. The weight is always `()`.
 #[cfg(feature = "petgraph")]
 #[derive(Clone, Copy)]
 pub struct PetgraphEdgeRef<C> {
+    /// The cell that the passage starts from.
     source: C,
+    /// The cell that the passage leads to.
     target: C,
+    /// The index of the passage in [`EdgeListOf::edges`].
     edge_id: usize,
 }
 
@@ -95,9 +105,13 @@ impl<C: Copy> petgraph::visit::EdgeRef for PetgraphEdgeRef<C> {
 #[cfg(feature = "petgraph")]
 #[derive(Clone)]
 pub struct NodeIdentifiers<C> {
+    /// The number of cells in a row.
     width: usize,
+    /// The row-major index of the next cell to yield.
     next: usize,
+    /// The number of cells, `width × height`. The iterator stops at this index.
     total: usize,
+    /// Binds the cell type, which the iterator does not store.
     cell: core::marker::PhantomData<C>,
 }
 
@@ -129,8 +143,10 @@ impl<C: WallCell> Iterator for NodeIdentifiers<C> {
     }
 }
 
+/// Every open passage of an [`EdgeListOf`] once, from `from` to `to`, for `petgraph`.
 #[cfg(feature = "petgraph")]
 pub struct EdgeReferences<'a, C> {
+    /// The remaining passages with their indices.
     iter: core::iter::Enumerate<core::slice::Iter<'a, EdgeOf<C>>>,
 }
 
@@ -313,7 +329,7 @@ mod tests {
 
         assert_eq!(list.width, 0);
         assert_eq!(list.height, 0);
-        assert!(list.edges.is_empty());
+        assert_eq!(list.edges, [] as [Edge; 0]);
     }
 
     #[test]
@@ -393,7 +409,7 @@ mod petgraph_tests {
         for coord in maze.coords() {
             let expected: HashSet<_> = maze.open_neighbors(coord).collect();
             let incident: Vec<_> = (&list).edges(coord).collect();
-            let actual: HashSet<_> = incident.iter().map(|edge| edge.target()).collect();
+            let actual: HashSet<_> = incident.iter().map(EdgeRef::target).collect();
 
             assert_eq!(incident.len(), expected.len());
             assert_eq!(actual, expected);

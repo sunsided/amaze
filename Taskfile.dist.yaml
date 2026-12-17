@@ -1,7 +1,24 @@
-# https://github.com/go-task/task
-version: "3"
+# https://taskfile.dev
+# Keep `ci` in sync with .github/workflows/ci.yml: same checks, same flags.
+# Keep an existing Taskfile's file name (Taskfile.yml etc.); merge these tasks into it.
+version: '3'
+
+includes:
+  fuzz:
+    taskfile: fuzz/Taskfile.dist.yaml
+    dir: fuzz
+    optional: true
 
 vars:
+  # Prefer cargo-nextest when installed; fall back to cargo test.
+  NEXTEST:
+    sh: cargo nextest --version >/dev/null 2>&1 && echo yes || echo no
+  # Doctests need a library target; binary-only crates have none.
+  HAS_LIB:
+    sh: cargo metadata --no-deps --format-version 1 | grep -qE '"kind":\[[^]]*"(lib|rlib|proc-macro)"' && echo yes || echo no
+  # Branching model checked by lint:branch: github (main + feature/) or gitflow.
+  BRANCH_FLOW: github
+  # Defaults of the run:* tasks.
   DEFAULT_STYLE: double
   DEFAULT_SEED: "1337"
   DEFAULT_WIDTH: "18"
@@ -10,72 +27,208 @@ vars:
   DUNGEON_WIDTH: "50"
   DUNGEON_HEIGHT: "30"
 
+env:
+  # Newer nextest fails when a crate has no tests; warn instead (ignored by older versions).
+  NEXTEST_NO_TESTS: warn
+
 tasks:
   default:
-    desc: List available tasks
     cmds:
       - task --list --sort=none
     silent: true
 
-  fmt:
-    desc: Format the code
-    aliases:
-      - format
-    preconditions:
-      - &cargo
-        sh: command -v cargo >/dev/null 2>&1
-        msg: cargo is not installed. Please install Rust via https://rustup.rs
+  build:
+    desc: Build all targets in the workspace (benches included), then the fuzz targets
     cmds:
-      - cargo fmt
+      - cargo build --workspace --all-targets --all-features {{.CLI_ARGS}}
+      - task: fuzz:build
+
+  test:
+    desc: Run tests (nextest if installed, cargo test otherwise), then doctests
+    cmds:
+      - cmd: cargo nextest run --workspace --all-features {{.CLI_ARGS}}
+        if: '[ "{{.NEXTEST}}" = "yes" ]'
+      - cmd: cargo test --workspace --all-targets --all-features {{.CLI_ARGS}}
+        if: '[ "{{.NEXTEST}}" = "no" ]'
+      - task: test:doc
+
+  test:doc:
+    desc: Run doctests (nextest does not run them; skipped for binary-only crates)
+    aliases: [test:docs]
+    cmds:
+      - cmd: cargo test --workspace --all-features --doc
+        if: '[ "{{.HAS_LIB}}" = "yes" ]'
+
+  test:prop:
+    desc: Run property tests with a high case count (PROPTEST_CASES, default 10000)
+    env:
+      PROPTEST_CASES: '{{.PROPTEST_CASES | default "10000"}}'
+    cmds:
+      # A nested `task` process inherits env; `task: test` would not.
+      - task test
+
+  fmt:
+    desc: Format all Rust sources
+    aliases: [format]
+    cmds:
+      - cargo fmt --all
+      - task: fuzz:fmt
 
   fmt:check:
     desc: Check formatting without modifying files
-    preconditions:
-      - *cargo
     cmds:
-      - cargo fmt --check
+      - cargo fmt --all --check
 
   lint:
-    desc: Lint the code
-    preconditions:
-      - *cargo
+    desc: Run all linters
     cmds:
-      - cargo clippy --workspace --all-targets
+      - task: lint:clippy
+      - task: lint:separators
+      - task: lint:readme
+      - task: lint:typos
+      - task: lint:mermaid
+      - task: lint:review
+      - task: lint:actions
+
+  lint:clippy:
+    desc: Clippy (pedantic, warnings as errors)
+    cmds:
+      - cargo clippy --workspace --all-targets --all-features -- -D warnings
 
   lint:fix:
-    desc: Lint the code and apply fixes
-    aliases:
-      - fix
-    preconditions:
-      - *cargo
+    desc: Auto-fix clippy findings and typos, then format (review the diff)
+    aliases: [fix]
     cmds:
-      - cargo clippy --fix --allow-staged --workspace --all-targets
+      - cargo clippy --workspace --all-targets --all-features --fix --allow-dirty --allow-staged
+      - typos --write-changes
+      - task: fmt
 
-  test:
-    desc: Run all tests
-    preconditions:
-      - *cargo
+  lint:separators:
+    desc: Fail on `// ----` style separator comments (split the file into modules instead)
     cmds:
-      - cargo test --workspace {{.CLI_ARGS}}
+      - "! grep -rnE --include='*.rs' --exclude-dir=target --exclude-dir=.git '^[[:space:]]*//+[[:space:]]*[-=*#~_/]{4,}' ."
 
-  build:
-    desc: Build the workspace
-    preconditions:
-      - *cargo
-    sources:
-      - Cargo.lock
-      - Cargo.toml
-      - amaze/Cargo.toml
-      - amaze-cli/Cargo.toml
-      - amaze-gui/Cargo.toml
-      - amaze/src/**/*.rs
-      - amaze-cli/src/**/*.rs
-      - amaze-gui/src/**/*.rs
-    generates:
-      - target/debug/amaze-cli
-      - target/debug/amaze-gui
+  lint:readme:
+    desc: Fail on relative links or images in README files (crates.io needs absolute URLs)
     cmds:
-      - cargo build
+      # `if` instead of `! a | b`: Task's shell does not negate pipelines like bash does.
+      - |
+        # docs/review/README.md is a GitHub-only index with generated relative links.
+        if grep -rnoE --include='README.md' --exclude-dir=target --exclude-dir=.git --exclude-dir=review '(\]\(|src=")[^)"]*' . \
+          | grep -vE ':(\]\(|src=")(https?://|#|mailto:)'; then
+          echo "use absolute URLs for these links (docs/readme.md)"
+          exit 1
+        fi
+
+  lint:typos:
+    desc: Spell-check code and docs
+    preconditions:
+      - sh: command -v typos
+        msg: "typos not found - cargo install --locked typos-cli"
+    cmds:
+      - typos
+
+  lint:mermaid:
+    desc: Render every mermaid diagram (Markdown and doc comments) to catch broken ones
+    cmds:
+      # Passes without mermaid-cli when there are no diagrams; set MMDC to override the command.
+      - python3 scripts/lint-mermaid.py
+
+  lint:review:
+    desc: Check that docs/review/ index and generated Copilot instructions are current
+    cmds:
+      - python3 scripts/review-index.py --check
+
+  review:index:
+    desc: Regenerate docs/review/README.md and .github/instructions/ from the review topics
+    cmds:
+      - python3 scripts/review-index.py
+
+  lint:branch:
+    desc: Check the branch name against the branching model (BRANCH=..., default current)
+    cmds:
+      - sh scripts/check-branch.sh "{{.BRANCH}}" "{{.BRANCH_FLOW}}"
+
+  lint:actions:
+    desc: Lint GitHub Actions workflows (actionlint + zizmor)
+    preconditions:
+      - sh: command -v uvx
+        msg: "uvx not found - https://docs.astral.sh/uv/getting-started/installation/"
+    cmds:
+      # Run through uvx, not a local install: the snap build cannot read repos outside $HOME.
+      - uvx --from actionlint-py actionlint
+      - uvx zizmor .github/
+
+  doc:
+    desc: Build docs including private items, warnings as errors (mermaid diagrams rendered)
+    aliases: [docs]
+    env:
+      # Drop the --html-in-header part when the repo has no docs/mermaid.html.
+      RUSTDOCFLAGS: -D warnings --html-in-header {{.ROOT_DIR}}/docs/mermaid.html
+    cmds:
+      - cargo doc --workspace --all-features --no-deps --document-private-items
+
+  deny:
+    desc: Check advisories, licenses, bans and sources
+    preconditions:
+      - sh: cargo deny --version
+        msg: "cargo-deny not found - cargo install --locked cargo-deny"
+    cmds:
+      - cargo deny --all-features check
+
+  msrv:
+    desc: Check every crate on its declared rust-version
+    preconditions:
+      - sh: cargo hack --version
+        msg: "cargo-hack not found - cargo install --locked cargo-hack"
+    cmds:
+      - cargo hack check --rust-version --workspace --all-targets --ignore-private
+
+  semver:
+    desc: Check published library crates for semver violations
+    preconditions:
+      - sh: cargo semver-checks --version
+        msg: "cargo-semver-checks not found - cargo install --locked cargo-semver-checks"
+    cmds:
+      - cargo semver-checks --workspace
+
+  coverage:
+    desc: Coverage report (lcov.info, gitignored; HTML with -- --html)
+    preconditions:
+      - sh: cargo llvm-cov --version
+        msg: "cargo-llvm-cov not found - cargo install --locked cargo-llvm-cov"
+    cmds:
+      - cmd: cargo llvm-cov nextest --workspace --all-features --lcov --output-path lcov.info {{.CLI_ARGS}}
+        if: '[ "{{.NEXTEST}}" = "yes" ]'
+      - cmd: cargo llvm-cov --workspace --all-features --lcov --output-path lcov.info {{.CLI_ARGS}}
+        if: '[ "{{.NEXTEST}}" = "no" ]'
+
+  bench:
+    desc: "Run benchmarks (criterion flags after --: task bench -- --quick)"
+    cmds:
+      # --bench '*': only [[bench]] targets (--benches would include lib harnesses that reject criterion flags).
+      - cargo bench --workspace --bench '*' -- {{.CLI_ARGS}}
+
+  ci:
+    desc: Run the CI checks locally (mirrors .github/workflows/ci.yml)
+    cmds:
+      - task: lint:branch
+      - task: fmt:check
+      - task: lint
+      - task: doc
+      - task: test
+      - task: deny
+      - task: msrv
+      - task: check:no-std
+      - task: fuzz:build
+      - task: fuzz:lint
+
+  clean:
+    desc: Remove build output, including fuzz builds (keeps fuzz corpora and crash artifacts)
+    cmds:
+      - cargo clean
+      - task: fuzz:clean
+      - rm -f lcov.info
 
   check:
     desc: Run all static checks (format + lint)
@@ -86,7 +239,6 @@ tasks:
   check:no-std:
     desc: Build the library for a bare-metal target, with and without alloc
     preconditions:
-      - *cargo
       - sh: rustup target list --installed | grep -q thumbv7em-none-eabihf
         msg: "Install the target: rustup target add thumbv7em-none-eabihf"
     cmds:
@@ -96,22 +248,6 @@ tasks:
         cargo check -p amaze --no-default-features --target thumbv7em-none-eabihf
         --features alloc,renderers,generators,generators-hex,solvers,representations,hex-representations,dungeon-representations,serde,circuit,routing,moving-ai,heuristic-search,puzzles,crowds,evolve,rrt
 
-  ci:
-    desc: Run the full CI sequence (checks, tests, build)
-    cmds:
-      - task: check
-      - task: test
-      - task: build
-
-  clean:
-    desc: Remove build output
-    preconditions:
-      - *cargo
-    status:
-      - test ! -d target
-    cmds:
-      - cargo clean
-
   run:
     desc: Show the maze GUI
     aliases:
@@ -119,8 +255,6 @@ tasks:
       - run:gui
       - show-gui
       - example:gui
-    preconditions:
-      - *cargo
     cmds:
       - cargo run --release --bin amaze-gui
 
@@ -130,8 +264,6 @@ tasks:
       - cli
       - terminal
       - example:cli
-    preconditions:
-      - *cargo
     cmds:
       - >-
         cargo run --bin amaze-cli -- gen
@@ -145,8 +277,6 @@ tasks:
     aliases:
       - dungeon
       - example:dungeon
-    preconditions:
-      - *cargo
     cmds:
       - >-
         cargo run --bin amaze-cli -- gen-dungeon
@@ -161,8 +291,6 @@ tasks:
       - ppm
       - example:ppm
       - show-example-ppm
-    preconditions:
-      - *cargo
     cmds:
       - >-
         cargo run --bin amaze-cli -- gen
@@ -177,8 +305,6 @@ tasks:
       - pbm
       - example:pbm
       - show-example-pbm
-    preconditions:
-      - *cargo
     cmds:
       - >-
         cargo run --bin amaze-cli -- gen
@@ -187,21 +313,10 @@ tasks:
         --height {{default .DEFAULT_HEIGHT .HEIGHT}}
         --style pbm | tee test.pbm
 
-  docs:
-    desc: Build rustdoc
-    aliases:
-      - doc
-    preconditions:
-      - *cargo
-    cmds:
-      - "cargo doc --no-deps --all-features"
-
   docs:open:
     desc: Build rustdoc (and open them)
     aliases:
       - doc:open
-    preconditions:
-      - *cargo
     cmds:
       - "cargo doc --no-deps --all-features --open"
 

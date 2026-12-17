@@ -108,16 +108,24 @@ impl WallCell for HexCoord {
     }
 
     fn index(self, width: usize, _height: usize) -> usize {
-        (self.r as usize) * width + (self.q as usize)
+        let q = usize::try_from(self.q).expect("a grid cell has no negative component");
+        let r = usize::try_from(self.r).expect("a grid cell has no negative component");
+
+        r * width + q
     }
 
     #[cfg(feature = "representations")]
     fn within(self, width: usize, height: usize) -> bool {
-        self.q >= 0 && self.q < width as isize && self.r >= 0 && self.r < height as isize
+        usize::try_from(self.q).is_ok_and(|q| q < width)
+            && usize::try_from(self.r).is_ok_and(|r| r < height)
     }
 
     #[cfg(feature = "petgraph")]
     fn from_index(index: usize, width: usize) -> Self {
-        Self::new((index % width) as isize, (index / width) as isize)
+        let axial = |value: usize| {
+            isize::try_from(value).expect("a grid has fewer than isize::MAX columns and rows")
+        };
+
+        Self::new(axial(index % width), axial(index / width))
     }
 }

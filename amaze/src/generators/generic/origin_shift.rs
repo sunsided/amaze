@@ -11,7 +11,7 @@ use rand::seq::IndexedRandom;
 /// Default number of origin shifts per cell, enough to forget the initial tree.
 const DEFAULT_SHIFTS_PER_CELL: usize = 10;
 
-/// Origin Shift (CaptainLuma, 2024): keep the maze as a tree whose edges point towards a
+/// Origin Shift (`CaptainLuma`, 2024): keep the maze as a tree whose edges point towards a
 /// root, the origin. Each shift moves the origin to a random neighbour: the old origin points
 /// at the new one, and the new one drops its own outgoing passage. One passage opens and one
 /// closes, and the maze is perfect after every shift; many shifts approach a uniform maze.

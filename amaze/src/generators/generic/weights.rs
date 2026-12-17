@@ -95,8 +95,11 @@ fn value_noise(x: f32, y: f32, seed: u64) -> f32 {
 }
 
 /// Converts a floored noise coordinate to a lattice index.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "noise coordinates are cell positions times a small frequency, far inside i64"
+)]
 fn lattice_index(floored: f32) -> i64 {
-    // Noise coordinates are cell positions times a small frequency, far inside i64.
     floored as i64
 }
 
@@ -106,6 +109,14 @@ fn smoothstep(t: f32) -> f32 {
 }
 
 /// Returns a pseudo-random value in `0..1` for the lattice point `(x, y)`.
+#[expect(
+    clippy::cast_sign_loss,
+    reason = "the hash mixes the two's-complement bits of x and y; the sign carries no meaning"
+)]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "both operands are below 2^24 and fit an f32 mantissa exactly"
+)]
 fn lattice_value(x: i64, y: i64, seed: u64) -> f32 {
     let mut z = seed
         ^ (x as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)

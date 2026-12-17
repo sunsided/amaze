@@ -1,3 +1,5 @@
+//! Grids of walkable and blocked cells, built from mazes, dungeons and cities.
+
 use crate::city::CityGrid;
 use crate::dungeon::DungeonGrid;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
@@ -5,21 +7,36 @@ use crate::prelude_alloc::*;
 use crate::wall4_grid::Wall4Grid;
 use core::ops::Index;
 
+/// A grid of cells that are either passable or blocked, with an entrance and an exit.
+///
+/// A [`Wall4Grid`] maze of `w × h` cells becomes a grid of `(2w + 1) × (2h + 1)` cells: maze
+/// cells sit at odd coordinates and walls and passages between them. Dungeons and cities
+/// map tile for tile.
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PassabilityGrid {
+    /// The number of cells in a row.
     pub width: usize,
+    /// The number of rows.
     pub height: usize,
+    /// `true` for each passable cell, row by row. The length is `width × height`.
     pub cells: Vec<bool>,
+    /// The `(x, y)` start position. Passable unless the grid has no passable cell.
     entrance: (usize, usize),
+    /// The `(x, y)` goal position. Passable unless the grid has no passable cell.
     exit: (usize, usize),
 }
 
 impl PassabilityGrid {
+    /// Returns `true` when the cell at `(x, y)` is passable. Cells outside the grid are not.
+    #[must_use]
     pub fn is_passable(&self, x: usize, y: usize) -> bool {
         self.get(x, y).unwrap_or(false)
     }
 
+    /// Returns whether the cell at `(x, y)` is passable, or `None` when it is outside the
+    /// grid.
+    #[must_use]
     pub fn get(&self, x: usize, y: usize) -> Option<bool> {
         if x >= self.width || y >= self.height {
             return None;
@@ -28,14 +45,22 @@ impl PassabilityGrid {
         Some(self.cells[self.linearize_coords(GridCoord2D::new(x, y))])
     }
 
+    /// Returns the `(x, y)` start position.
+    #[must_use]
     pub fn entrance_position(&self) -> (usize, usize) {
         self.entrance
     }
 
+    /// Returns the `(x, y)` goal position.
+    #[must_use]
     pub fn exit_position(&self) -> (usize, usize) {
         self.exit
     }
 
+    /// Moves the entrance to `(x, y)` when that cell is passable.
+    ///
+    /// Returns `false` and keeps the old entrance when the cell is blocked or outside the
+    /// grid.
     pub fn set_entrance(&mut self, x: usize, y: usize) -> bool {
         if self.is_passable(x, y) {
             self.entrance = (x, y);
@@ -45,6 +70,9 @@ impl PassabilityGrid {
         }
     }
 
+    /// Moves the exit to `(x, y)` when that cell is passable.
+    ///
+    /// Returns `false` and keeps the old exit when the cell is blocked or outside the grid.
     pub fn set_exit(&mut self, x: usize, y: usize) -> bool {
         if self.is_passable(x, y) {
             self.exit = (x, y);
@@ -54,11 +82,16 @@ impl PassabilityGrid {
         }
     }
 
+    /// Returns the `(x, y)` position in the passability grid of the maze cell `coord`.
     #[inline]
+    #[must_use]
     pub fn maze_to_passability(coord: GridCoord2D) -> (usize, usize) {
         (coord.x * 2 + 1, coord.y * 2 + 1)
     }
 
+    /// Returns the maze cell at the passability position `(x, y)`, or `None` when the
+    /// position is a wall or passage position (one coordinate even).
+    #[must_use]
     pub fn passability_to_maze(x: usize, y: usize) -> Option<GridCoord2D> {
         if x % 2 == 1 && y % 2 == 1 {
             Some(GridCoord2D::new(x / 2, y / 2))
@@ -67,6 +100,7 @@ impl PassabilityGrid {
         }
     }
 
+    /// Marks the cell at `(x, y)` as passable or blocked. The cell must be inside the grid.
     fn set_cell(&mut self, x: usize, y: usize, is_passable: bool) {
         let index = self.linearize_coords(GridCoord2D::new(x, y));
         self.cells[index] = is_passable;
@@ -137,7 +171,7 @@ impl From<&Wall4Grid> for PassabilityGrid {
 }
 
 impl From<&DungeonGrid> for PassabilityGrid {
-    /// Convert a DungeonGrid to a PassabilityGrid.
+    /// Convert a `DungeonGrid` to a `PassabilityGrid`.
     /// Floor tiles map directly to passable cells (1:1 mapping, no inflation).
     /// Entrance defaults to the first floor tile in row-major order (deterministic),
     /// exit to dungeon's explicit exit position (or last floor tile as fallback).
@@ -173,18 +207,21 @@ impl From<&DungeonGrid> for PassabilityGrid {
         };
 
         // Use dungeon's exit position, or last floor tile in row-major order, or fallback to (0,0)
-        let exit = dungeon.exit().map(|c| (c.x, c.y)).unwrap_or_else(|| {
-            let mut result = (0, 0);
-            for y in 0..height {
-                for x in 0..width {
-                    let coord = GridCoord2D::new(x, y);
-                    if dungeon.is_floor(coord) {
-                        result = (x, y);
+        let exit = dungeon.exit().map_or_else(
+            || {
+                let mut result = (0, 0);
+                for y in 0..height {
+                    for x in 0..width {
+                        let coord = GridCoord2D::new(x, y);
+                        if dungeon.is_floor(coord) {
+                            result = (x, y);
+                        }
                     }
                 }
-            }
-            result
-        });
+                result
+            },
+            |c| (c.x, c.y),
+        );
 
         Self {
             width,
@@ -206,7 +243,7 @@ impl From<&CityGrid> for PassabilityGrid {
         let cells: Vec<bool> = (0..width * height)
             .map(|i| {
                 city.get(GridCoord2D::new(i % width, i / width))
-                    .is_some_and(|tile| tile.is_walkable())
+                    .is_some_and(crate::city::CityTile::is_walkable)
             })
             .collect();
         let at = |i: usize| (i % width, i / width);

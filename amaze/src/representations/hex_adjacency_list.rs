@@ -13,6 +13,7 @@ mod tests {
     use super::*;
     use crate::generators::RecursiveBacktracker6;
 
+    /// Returns a seeded 5 × 5 hex maze, the same for every call.
     fn make_hex_maze() -> Wall6Grid {
         RecursiveBacktracker6::new_from_seed(42).generate(5, 5)
     }
@@ -35,12 +36,12 @@ mod tests {
 
         assert!(
             adjacency
-                .get_neighbors(HexCoord::new(adjacency.width as isize, 0))
+                .get_neighbors(HexCoord::new(isize::try_from(adjacency.width).unwrap(), 0))
                 .is_none()
         );
         assert!(
             adjacency
-                .get_neighbors(HexCoord::new(0, adjacency.height as isize))
+                .get_neighbors(HexCoord::new(0, isize::try_from(adjacency.height).unwrap()))
                 .is_none()
         );
         assert!(adjacency.get_neighbors(HexCoord::new(-1, 0)).is_none());
@@ -65,6 +66,6 @@ mod tests {
 
         assert_eq!(adjacency.width, 0);
         assert_eq!(adjacency.height, 0);
-        assert!(adjacency.neighbors.is_empty());
+        assert_eq!(adjacency.neighbors, [] as [Vec<HexCoord>; 0]);
     }
 }

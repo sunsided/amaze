@@ -17,6 +17,7 @@ macro_rules! direction_set {
         [$($direction:ident => $label:literal),+ $(,)?]
     ) => {
         impl $name {
+            /// Creates a set from a stored byte and drops the bits that name no direction.
             #[cfg(any(feature = "binary-format", feature = "json-format"))]
             #[inline]
             pub(crate) fn from_bits(byte: u8) -> Self {
@@ -111,6 +112,7 @@ macro_rules! direction_set {
             /// assert_eq!(direction, Direction::ALL);
             /// ```
             #[inline]
+            #[must_use]
             pub const fn join(self, rhs: Self) -> Self {
                 Self(self.0 | rhs.0)
             }
@@ -135,7 +137,10 @@ macro_rules! direction_set {
             /// assert_eq!(direction, Direction::ALL);
             /// ```
             #[inline]
-            #[allow(clippy::suspicious_arithmetic_impl)]
+            #[expect(
+                clippy::suspicious_arithmetic_impl,
+                reason = "the sum of two direction sets is their union, a bitwise or"
+            )]
             fn add(self, rhs: Self) -> Self::Output {
                 Self(self.0 | rhs.0)
             }
@@ -154,7 +159,10 @@ macro_rules! direction_set {
             /// assert_eq!(direction, Direction::ALL);
             /// ```
             #[inline]
-            #[allow(clippy::suspicious_op_assign_impl)]
+            #[expect(
+                clippy::suspicious_op_assign_impl,
+                reason = "adding a direction set is a union, a bitwise or"
+            )]
             fn add_assign(&mut self, rhs: Self) {
                 self.0 |= rhs.0;
             }
@@ -230,7 +238,9 @@ macro_rules! direction_set {
 
         /// The single directions of a set, in bit order.
         pub struct $iter {
+            /// The set to enumerate.
             direction: $name,
+            /// The bit index to test next; the iterator ends at `$bits`.
             step: u8,
         }
 

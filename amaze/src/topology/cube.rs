@@ -193,17 +193,16 @@ fn step(size: usize, face: usize, x: usize, y: usize, slot: usize) -> CellId {
         ),
     );
     let ahead = add(centre, scale(direction, 2));
-    let (target, point) = match locate(size, face, ahead) {
-        Some(_) => (face, ahead),
+    let (target, point) = if locate(size, face, ahead).is_some() {
+        (face, ahead)
+    } else {
         // Off the edge: one half-step to the edge, then one down the adjacent face.
-        None => {
-            let folded = add(add(centre, direction), scale(here.normal, -1));
-            let next = FACES
-                .iter()
-                .position(|f| f.normal == direction)
-                .expect("every axis direction is some face's normal");
-            (next, folded)
-        }
+        let folded = add(add(centre, direction), scale(here.normal, -1));
+        let next = FACES
+            .iter()
+            .position(|f| f.normal == direction)
+            .expect("every axis direction is some face's normal");
+        (next, folded)
     };
     let (tx, ty) = locate(size, target, point).expect("the folded centre lies on the face");
 

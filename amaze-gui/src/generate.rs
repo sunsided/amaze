@@ -9,7 +9,7 @@ use amaze::generators::{
 use amaze::generators::{
     BinaryTree4, Eller4, GenerationStep, GrowingTree4, MazeGenerator2D, Sidewinder4,
 };
-use amaze::preamble::*;
+use amaze::preamble::{Wall4Grid, Wall6Grid};
 use amaze::registry::{Map, Settings};
 
 #[cfg(feature = "generators-hex")]

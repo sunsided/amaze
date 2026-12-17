@@ -2,7 +2,7 @@
 //!
 //! Run with `cargo run -p amaze --example zones --release [zones]`.
 
-use amaze::dungeon::BspDungeon;
+use amaze::dungeon::{BspDungeon, TileType};
 use amaze::preamble::GridCoord2D;
 use amaze::topology::{Masked, SquareTopology};
 use amaze::zones::partition;
@@ -26,7 +26,7 @@ fn main() {
                 Some(cell) => char::from(b'a' + u8::try_from(zones[cell]).unwrap_or(25)),
                 None if dungeon
                     .get(GridCoord2D::new(x, y))
-                    .is_some_and(|t| t.is_wall()) =>
+                    .is_some_and(TileType::is_wall) =>
                 {
                     '#'
                 }

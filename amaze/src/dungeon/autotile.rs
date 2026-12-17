@@ -83,6 +83,10 @@ pub const fn blob_tile(mask8: u8) -> usize {
 const BLOB_TILE_OF_MASK: [u8; 256] = blob_tile_table();
 
 /// Collects the distinct reduced masks in ascending order.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the loop keeps `mask` below 256, so it fits u8; `TryFrom` is not const"
+)]
 const fn blob_masks() -> [u8; BLOB_TILE_COUNT] {
     let mut masks = [0; BLOB_TILE_COUNT];
     let mut count = 0;
@@ -101,6 +105,10 @@ const fn blob_masks() -> [u8; BLOB_TILE_COUNT] {
 }
 
 /// Maps every 8-mask to the index of its reduced mask in [`BLOB_MASKS`].
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "`mask` stays below 256 and `tile` below 47, so both fit u8; `TryFrom` is not const"
+)]
 const fn blob_tile_table() -> [u8; 256] {
     let mut table = [0; 256];
     let mut mask: u16 = 0;

@@ -1,36 +1,59 @@
+//! Column and row coordinates on a rectangular grid, and the traits that map them to
+//! linear cell indices.
+
 #[cfg(feature = "alloc")]
 use crate::prelude_alloc::*;
 use core::ops::{Add, Sub};
 
+/// A cell position on a rectangular grid.
+///
+/// The origin `(0, 0)` is the top-left cell. `x` grows to the right and `y` grows
+/// down.
 #[derive(Debug, Default, Eq, PartialEq, Copy, Clone, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct GridCoord2D {
+    /// The column, counted from the left edge.
     pub x: usize,
+    /// The row, counted from the top edge.
     pub y: usize,
 }
 
 impl GridCoord2D {
+    /// Creates a coordinate from column `x` and row `y`.
     #[inline]
+    #[must_use]
     pub fn new(x: usize, y: usize) -> Self {
         Self { x, y }
     }
 
+    /// Returns the cell one row above, or `None` in the top row.
     #[inline]
+    #[must_use]
     pub fn up(&self) -> Option<Self> {
         self.y.checked_sub(1).map(|y| Self::new(self.x, y))
     }
 
+    /// Returns the cell one row below, or `None` if the row index overflows.
+    ///
+    /// This does not check the grid height.
     #[inline]
+    #[must_use]
     pub fn down(&self) -> Option<Self> {
         self.y.checked_add(1).map(|y| Self::new(self.x, y))
     }
 
+    /// Returns the cell one column to the left, or `None` in the left column.
     #[inline]
+    #[must_use]
     pub fn left(&self) -> Option<Self> {
         self.x.checked_sub(1).map(|x| Self::new(x, self.y))
     }
 
+    /// Returns the cell one column to the right, or `None` if the column index overflows.
+    ///
+    /// This does not check the grid width.
     #[inline]
+    #[must_use]
     pub fn right(&self) -> Option<Self> {
         self.x.checked_add(1).map(|x| Self::new(x, self.y))
     }
@@ -52,12 +75,22 @@ impl Sub<GridCoord2D> for GridCoord2D {
     }
 }
 
+/// Maps a grid coordinate to the index of its cell in row-major order.
 pub trait LinearizeCoords2D {
+    /// Returns the row-major index `y * width + x` of `coords`.
+    ///
+    /// # Panics
+    ///
+    /// The blanket implementation panics if the index is not inside the grid.
     fn linearize_coords(&self, coords: GridCoord2D) -> usize;
 }
 
+/// Gives the size of a rectangular grid, in cells.
 pub trait GetCoordinateBounds2D {
+    /// Returns the number of columns.
     fn width(&self) -> usize;
+
+    /// Returns the number of rows.
     fn height(&self) -> usize;
 }
 

@@ -252,9 +252,9 @@ fn add_sidewalks(city: &mut CityGrid) {
         })
         .collect();
 
-    edges
-        .into_iter()
-        .for_each(|coord| city.set(coord, CityTile::Sidewalk));
+    for coord in edges {
+        city.set(coord, CityTile::Sidewalk);
+    }
 }
 
 /// Converts a tile index to a coordinate.

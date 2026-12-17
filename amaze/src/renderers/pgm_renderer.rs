@@ -1,9 +1,13 @@
+//! Netpbm images of square mazes: plain-text PPM in colour and PBM in black and white.
+
 use crate::grid_coord_2d::GridCoord2D;
 use crate::prelude_alloc::*;
 use crate::room4::Wall4;
 use crate::wall4_grid::Wall4Grid;
+use core::fmt::Write as _;
 use core::ops::Index;
 
+/// The Netpbm image format that [`ImageRenderer`] writes.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum ImageFormat {
     /// Portable pixmap (colors)
@@ -14,14 +18,17 @@ pub enum ImageFormat {
 
 /// Renderer for generating PPM or PBM images from a maze.
 pub struct ImageRenderer {
+    /// The image format that [`ImageRenderer::render`] writes.
     format: ImageFormat,
     // Optional: Customize colors for PPM
+    /// The RGB colour of wall pixels. Only PPM output uses it.
     wall_color: (u8, u8, u8), // RGB for walls
+    /// The RGB colour of cell and passage pixels. Only PPM output uses it.
     path_color: (u8, u8, u8), // RGB for paths
 }
 
 impl ImageRenderer {
-    /// Creates a new ImageRenderer with the specified format.
+    /// Creates a new `ImageRenderer` with the specified format.
     ///
     /// For PPM, you can optionally specify wall and path colors.
     ///
@@ -31,6 +38,7 @@ impl ImageRenderer {
     ///
     /// let renderer = ImageRenderer::new(ImageFormat::PPM);
     /// ```
+    #[must_use]
     pub fn new(format: ImageFormat) -> Self {
         Self {
             format,
@@ -67,10 +75,11 @@ impl ImageRenderer {
     /// let image_data = renderer.render(&grid);
     /// assert!(!image_data.is_empty());
     /// ```
+    #[must_use]
     pub fn render(&self, grid: &Wall4Grid) -> String {
         match self.format {
             ImageFormat::PPM => self.render_ppm(grid),
-            ImageFormat::PBM => self.render_pbm(grid),
+            ImageFormat::PBM => Self::render_pbm(grid),
         }
     }
 
@@ -81,7 +90,7 @@ impl ImageRenderer {
 
         for row in pixels {
             for (i, pixel) in row.iter().enumerate() {
-                ppm.push_str(&format!("{} {} {} ", pixel.0, pixel.1, pixel.2));
+                let _ = write!(ppm, "{} {} {} ", pixel.0, pixel.1, pixel.2);
                 // Optional: Add line breaks every 5 pixels for readability
                 if i % 5 == 4 {
                     ppm.push('\n');
@@ -94,13 +103,13 @@ impl ImageRenderer {
     }
 
     /// Renders the maze as a PBM image.
-    fn render_pbm(&self, grid: &Wall4Grid) -> String {
+    fn render_pbm(grid: &Wall4Grid) -> String {
         let pixels = carve(grid, 1, 0);
         let mut pbm = format!("P1\n{} {}\n", pixels[0].len(), pixels.len());
 
         for row in pixels {
             for pixel in row {
-                pbm.push_str(&format!("{} ", pixel));
+                let _ = write!(pbm, "{pixel} ");
             }
             pbm.push('\n');
         }

@@ -120,6 +120,6 @@ fn arms_may_leave_through_an_open_edge() {
     let cut: Vec<String> = owned(&PINWHEEL)[3..].to_vec();
     let dungeon = parse(&cut);
 
-    assert!(pinwheels(&dungeon, Edge::Closed).is_empty());
+    assert_eq!(pinwheels(&dungeon, Edge::Closed), Vec::<GridCoord2D>::new());
     assert_eq!(pinwheels(&dungeon, Edge::Open), [GridCoord2D::new(4, 1)]);
 }

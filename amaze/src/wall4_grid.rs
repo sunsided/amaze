@@ -1,3 +1,5 @@
+//! The square maze grid: each cell stores which of its four walls are open.
+
 use crate::collections::VecDeque;
 use crate::direction4::Direction4;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
@@ -13,9 +15,17 @@ use core::ops::{Index, IndexMut};
     derive(serde::Serialize, serde::Deserialize),
     serde(try_from = "RawWall4Grid")
 )]
+/// A square maze as a grid of cells, each with up to four walls.
+///
+/// A new grid has every wall closed; generators open passages with
+/// [`Wall4Grid::remove_wall_between`]. That method keeps the walls of two neighbours in
+/// agreement.
 pub struct Wall4Grid {
+    /// The number of columns.
     width: usize,
+    /// The number of rows.
     height: usize,
+    /// The walls of each cell, row by row. Always `width × height` entries.
     walls: Vec<Wall4>,
 }
 
@@ -42,6 +52,12 @@ impl TryFrom<RawWall4Grid> for Wall4Grid {
 }
 
 impl Wall4Grid {
+    /// Creates a grid of `width` × `height` cells with every wall closed.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `width × height` overflows `usize`.
+    #[must_use]
     pub fn new(width: usize, height: usize) -> Self {
         let cells = width.checked_mul(height).expect("the grid size overflows");
         Self {
@@ -62,6 +78,8 @@ impl Wall4Grid {
         })
     }
 
+    /// Returns the walls of the cell at `coords`, or `None` if `coords` is outside the grid.
+    #[must_use]
     pub fn get(&self, coords: GridCoord2D) -> Option<&Wall4> {
         if coords.x >= self.width || coords.y >= self.height {
             return None;
@@ -69,6 +87,11 @@ impl Wall4Grid {
         Some(&self[coords])
     }
 
+    /// Returns the walls of the cell at `coords` for change, or `None` if `coords` is outside
+    /// the grid.
+    ///
+    /// A change here does not update the neighbour, so the walls of two neighbours can stop
+    /// to agree.
     pub fn get_mut(&mut self, coords: GridCoord2D) -> Option<&mut Wall4> {
         if coords.x >= self.width || coords.y >= self.height {
             return None;
@@ -76,15 +99,18 @@ impl Wall4Grid {
         Some(&mut self[coords])
     }
 
+    /// Opens the passage between the neighbours `current` and `selected`, on both sides.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the two cells are not orthogonal neighbours, or if one of them is outside
+    /// the grid.
     pub fn remove_wall_between(&mut self, current: GridCoord2D, selected: GridCoord2D) {
-        // Check adjacency
-        let dx = current.x as isize - selected.x as isize;
-        let dy = current.y as isize - selected.y as isize;
+        let dx = current.x.abs_diff(selected.x);
+        let dy = current.y.abs_diff(selected.y);
         assert!(
-            (dx.abs() == 1 && dy == 0) || (dy.abs() == 1 && dx == 0),
-            "Cells are not adjacent: {:?}, {:?}",
-            current,
-            selected
+            (dx == 1 && dy == 0) || (dy == 1 && dx == 0),
+            "Cells are not adjacent: {current:?}, {selected:?}"
         );
 
         let cur = self.linearize_coords(current);
@@ -107,18 +133,26 @@ impl Wall4Grid {
         }
     }
 
+    /// Returns the number of columns.
+    #[must_use]
     pub fn width(&self) -> usize {
         self.width
     }
 
+    /// Returns the number of rows.
+    #[must_use]
     pub fn height(&self) -> usize {
         self.height
     }
 
+    /// Returns every cell coordinate of the grid, row by row.
     pub fn coords(&self) -> impl Iterator<Item = GridCoord2D> + '_ {
         (0..self.height).flat_map(move |y| (0..self.width).map(move |x| GridCoord2D::new(x, y)))
     }
 
+    /// Returns the neighbours of `cell` that lie in the grid, walls or not.
+    ///
+    /// The order is north, east, south, west.
     pub fn neighbors(&self, cell: GridCoord2D) -> impl Iterator<Item = GridCoord2D> + '_ {
         let mut out = [None, None, None, None];
         let mut n = 0;
@@ -140,6 +174,9 @@ impl Wall4Grid {
         out.into_iter().flatten()
     }
 
+    /// Returns the neighbours of `cell` that no wall separates from it.
+    ///
+    /// The order is north, east, south, west. Returns nothing if `cell` is outside the grid.
     pub fn open_neighbors(&self, cell: GridCoord2D) -> impl Iterator<Item = GridCoord2D> + '_ {
         let mut out = [None, None, None, None];
         let mut n = 0;
@@ -171,6 +208,15 @@ impl Wall4Grid {
         out.into_iter().flatten()
     }
 
+    /// Converts the grid to a [`Room4List`] with one room per cell, row by row.
+    ///
+    /// Each open side of a cell becomes a link to the room of the neighbour. `tag_fn` gives
+    /// the tag of the room of each cell.
+    ///
+    /// # Panics
+    ///
+    /// Does not panic: room index `0` is always valid, and every room that the method
+    /// looks up was pushed before.
     pub fn to_room_list<Tag, F>(&self, tag_fn: F) -> Room4List<Tag>
     where
         F: Fn(GridCoord2D) -> Tag,
@@ -213,10 +259,16 @@ impl Wall4Grid {
         list
     }
 
+    /// Computes the statistics of this maze.
+    #[must_use]
     pub fn stats(&self) -> MazeStats {
         MazeStats::from_grid(self)
     }
 
+    /// Returns the passage distance from `start` to every cell, row by row.
+    ///
+    /// A cell that no passage connects to `start` gets `None`. If `start` is outside the
+    /// grid, every cell gets `None`.
     pub(crate) fn bfs_distances(&self, start: GridCoord2D) -> Vec<Option<usize>> {
         let mut dist = vec![None; self.width * self.height];
         if self.get(start).is_none() {

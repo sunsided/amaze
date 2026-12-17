@@ -26,8 +26,9 @@ fn assert_fully_connected(dungeon: &DungeonGrid) {
     while let Some((x, y)) = queue.pop_front() {
         // Check 4 neighbors
         for (dx, dy) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
-            let nx = (x as isize + dx) as usize;
-            let ny = (y as isize + dy) as usize;
+            let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) else {
+                continue;
+            };
 
             if nx < passability.width()
                 && ny < passability.height()
@@ -115,7 +116,7 @@ fn test_chambers_graph_matches_doors() {
 
     // Every linked neighbour is reciprocated in the opposite direction, and
     // every non-isolated room exposes at least one door.
-    for room in graph.iter() {
+    for room in &graph {
         let mut has_door = false;
         for dir in [
             Direction4::NORTH,

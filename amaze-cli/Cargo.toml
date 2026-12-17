@@ -1,8 +1,13 @@
 [package]
 name = "amaze-cli"
+description = "Command-line front end for amaze: generate, solve and render mazes and dungeons"
 publish = false
 version = "0.6.0"
-edition = "2024"
+edition.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+license.workspace = true
 rust-version = "1.86.0"
 
 [features]
@@ -14,3 +19,6 @@ generators-hex= ["amaze/generators-hex"]
 [dependencies]
 amaze = { workspace = true, features = ["renderers", "moving-ai"] }
 clap.workspace = true
+
+[lints]
+workspace = true

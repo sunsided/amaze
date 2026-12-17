@@ -2,7 +2,7 @@
 //!
 //! - [`unicursal`] doubles a perfect square maze and walks along both sides of every
 //!   passage, which turns the maze into one closed path (Pullen).
-//! - [`classical`] lays out the classical seven-circuit (Cretan) labyrinth on a polar grid.
+//! - [`classical()`] lays out the classical seven-circuit (Cretan) labyrinth on a polar grid.
 
 mod classical;
 #[cfg(test)]

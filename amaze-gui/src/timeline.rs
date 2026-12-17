@@ -15,7 +15,7 @@ use amaze::dungeon::{DungeonGenerationStep, DungeonGrid, TileType};
 #[cfg(feature = "generators-hex")]
 use amaze::generators::HexGenerationStep;
 use amaze::generators::{CellStep, GenerationStep};
-use amaze::preamble::*;
+use amaze::preamble::{GetCoordinateBounds2D, GridCoord2D, HexCoord, Wall4Grid, Wall6Grid};
 use amaze::registry::Map;
 
 use crate::MyApp;

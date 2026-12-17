@@ -1,3 +1,5 @@
+//! The walk modes of [`DungeonWalkGenerator`](crate::dungeon::DungeonWalkGenerator).
+
 /// Dungeon generation algorithm type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -14,6 +16,7 @@ pub enum DungeonType {
 
 impl DungeonType {
     /// Returns a human-readable name for this dungeon type.
+    #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             DungeonType::Caverns => "Caverns",
@@ -24,6 +27,7 @@ impl DungeonType {
     }
 
     /// Returns a description of this dungeon type.
+    #[must_use]
     pub fn description(self) -> &'static str {
         match self {
             DungeonType::Caverns => "Unconstrained random walk creating organic caverns",

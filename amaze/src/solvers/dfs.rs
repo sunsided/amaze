@@ -1,7 +1,12 @@
+//! Depth-first search on a [`Wall4Grid`].
+
 use crate::grid_coord_2d::{GridCoord2D, LinearizeCoords2D};
 use crate::solvers::{MazeSolver, rebuild_path};
 use crate::wall4_grid::Wall4Grid;
 
+/// Finds a path with depth-first search.
+///
+/// The path is not always the shortest one in a maze with loops.
 #[derive(Debug, Copy, Clone, Default)]
 pub struct DfsSolver;
 

@@ -74,6 +74,11 @@ impl<G: MazeGenerator, F: Fn(u64) -> G> FractalMaze<F> {
     /// Returns the finest maze and reports the steps that build it from the level above:
     /// each sub-maze as its generator carves it, then the passages between sub-mazes, then
     /// [`CellStep::Complete`].
+    ///
+    /// # Panics
+    ///
+    /// Does not panic: [`FractalMaze::new`] rejects zero levels, so at least one level
+    /// exists.
     pub fn generate_with<V: CellVisitor>(&self, visitor: &mut V) -> PassageGrid<SquareTopology> {
         let mut levels = self.build(visitor);
         visitor.on_step(CellStep::Complete);

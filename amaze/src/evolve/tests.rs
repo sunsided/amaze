@@ -4,6 +4,11 @@ use super::{Explorer, Measure, OpenTiles};
 use crate::registry::find;
 
 #[test]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "measures lie in 0..=1, so the bin is 0..=8"
+)]
 fn elites_spread_over_the_measures_and_rebuild() {
     let caves = find("caves").unwrap();
     let elites = Explorer::new(caves, [Measure::Open, Measure::DeadEnds])

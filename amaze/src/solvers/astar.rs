@@ -1,12 +1,19 @@
+//! A\* search on a [`Wall4Grid`].
+
 use crate::collections::BinaryHeap;
 use crate::grid_coord_2d::{GridCoord2D, LinearizeCoords2D};
 use crate::solvers::{MazeSolver, rebuild_path};
 use crate::wall4_grid::Wall4Grid;
 use core::cmp::Reverse;
 
+/// Finds a shortest path with A\* search and the Manhattan distance as the estimate.
+///
+/// The estimate never exceeds the true cost on a 4-connected grid, so the path is
+/// optimal.
 #[derive(Debug, Copy, Clone, Default)]
 pub struct AStarSolver;
 
+/// Returns the Manhattan distance between `a` and `b`, in cells.
 fn heuristic(a: GridCoord2D, b: GridCoord2D) -> usize {
     a.x.abs_diff(b.x) + a.y.abs_diff(b.y)
 }

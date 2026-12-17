@@ -10,8 +10,12 @@ use core::ops::Index;
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct WeightedAdjacencyListOf<C> {
+    /// The number of cells in a row of the source grid.
     pub width: usize,
+    /// The number of rows of the source grid.
     pub height: usize,
+    /// The open neighbours of each cell with the cost to reach them, at the cell's row-major
+    /// index. The length is `width × height`.
     pub neighbors: Vec<Vec<(C, f32)>>,
 }
 
@@ -20,6 +24,10 @@ pub struct WeightedAdjacencyListOf<C> {
 pub type WeightedAdjacencyList = WeightedAdjacencyListOf<GridCoord2D>;
 
 impl<C: WallCell> WeightedAdjacencyListOf<C> {
+    /// Builds the list from the wall grid `value`. `weight_fn(from, to)` gives the cost of
+    /// each step from a cell to an open neighbour.
+    ///
+    /// `weight_fn` is called once for each direction of each open passage.
     pub fn from_wall_grid_with<F>(value: &C::Grid, mut weight_fn: F) -> Self
     where
         F: FnMut(C, C) -> f32,
@@ -42,10 +50,17 @@ impl<C: WallCell> WeightedAdjacencyListOf<C> {
         }
     }
 
+    /// Returns the cells that `coord` has an open passage to, with the cost of each step.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `coord` is outside the grid. Use [`Self::get_neighbors`] to check first.
     pub fn neighbors(&self, coord: C) -> &[(C, f32)] {
         &self.neighbors[coord.index(self.width, self.height)]
     }
 
+    /// Returns the weighted neighbours of `coord`, or `None` when `coord` is outside the
+    /// grid.
     pub fn get_neighbors(&self, coord: C) -> Option<&[(C, f32)]> {
         if !coord.within(self.width, self.height) {
             return None;
@@ -86,6 +101,18 @@ mod tests {
     use crate::generators::RecursiveBacktracker4;
     use crate::representations::AdjacencyList;
 
+    /// Returns the test cost of the passage from `from` to `to`: the sum of the coordinates
+    /// plus 0.5.
+    ///
+    /// The sum is small, so it converts to `f32` without loss.
+    fn coord_weight(from: GridCoord2D, to: GridCoord2D) -> f32 {
+        f32::from(u16::try_from(from.x + from.y + to.x + to.y).unwrap()) + 0.5
+    }
+
+    #[expect(
+        clippy::float_cmp,
+        reason = "the default weight is the literal 1.0, stored without arithmetic"
+    )]
     #[test]
     fn default_weights_are_one() {
         let maze = RecursiveBacktracker4::new_from_seed(7).generate(8, 8);
@@ -101,13 +128,11 @@ mod tests {
     #[test]
     fn custom_weight_fn_applied() {
         let maze = RecursiveBacktracker4::new_from_seed(7).generate(8, 8);
-        let list = WeightedAdjacencyList::from_wall_grid_with(&maze, |from, to| {
-            (from.x + from.y + to.x + to.y) as f32 + 0.5
-        });
+        let list = WeightedAdjacencyList::from_wall_grid_with(&maze, coord_weight);
 
         for from in maze.coords() {
             for (to, weight) in list.neighbors(from) {
-                assert_eq!(*weight, (from.x + from.y + to.x + to.y) as f32 + 0.5);
+                assert_eq!(*weight, coord_weight(from, *to));
             }
         }
     }

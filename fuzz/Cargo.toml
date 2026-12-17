@@ -1,0 +1,66 @@
+[package]
+name = "amaze-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+# A separate workspace: cargo-fuzz needs nightly and its own lockfile.
+[workspace]
+
+[package.metadata]
+cargo-fuzz = true
+
+# The lint table of the main workspace. `fuzz_target!` expands to `#[no_mangle]`, which
+# counts as unsafe code, so unsafe code is denied here instead of forbidden.
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+mod_module_files = "deny"
+missing_docs_in_private_items = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+cognitive_complexity = "warn"
+
+[lints.rustdoc]
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "allow"
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.amaze]
+path = "../amaze"
+features = ["file-io", "moving-ai"]
+
+[[bin]]
+name = "storage_binary"
+path = "fuzz_targets/storage_binary.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "storage_json"
+path = "fuzz_targets/storage_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "moving_ai"
+path = "fuzz_targets/moving_ai.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_formats"
+path = "fuzz_targets/text_formats.rs"
+test = false
+doc = false
+bench = false

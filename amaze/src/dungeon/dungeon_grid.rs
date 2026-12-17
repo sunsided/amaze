@@ -1,3 +1,5 @@
+//! The fixed-size tile grid that every dungeon generator produces.
+
 use crate::collections::BTreeSet;
 use crate::dungeon::TileType;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
@@ -11,8 +13,11 @@ use core::ops::Index;
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct DungeonGrid {
+    /// Number of columns.
     width: usize,
+    /// Number of rows.
     height: usize,
+    /// Tiles in row-major order. Holds `width * height` entries.
     tiles: Vec<TileType>,
     /// Floor tiles, ordered so iteration and serialization repeat for a fixed seed
     floor_positions: BTreeSet<GridCoord2D>,
@@ -26,6 +31,11 @@ pub struct DungeonGrid {
 
 impl DungeonGrid {
     /// Create a new dungeon grid with all tiles initialized to Empty.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `width * height` overflows `usize`.
+    #[must_use]
     pub fn new(width: usize, height: usize) -> Self {
         let size = width
             .checked_mul(height)
@@ -40,7 +50,8 @@ impl DungeonGrid {
         }
     }
 
-    /// Get the tile type at the given coordinate.
+    /// Get the tile type at the given coordinate, or `None` outside the grid.
+    #[must_use]
     pub fn get(&self, coord: GridCoord2D) -> Option<TileType> {
         if coord.x >= self.width || coord.y >= self.height {
             None
@@ -67,6 +78,7 @@ impl DungeonGrid {
 
     /// Returns true if the coordinate contains a floor tile.
     #[inline]
+    #[must_use]
     pub fn is_floor(&self, coord: GridCoord2D) -> bool {
         self.floor_positions.contains(&coord)
     }
@@ -78,12 +90,14 @@ impl DungeonGrid {
 
     /// Returns the number of floor tiles.
     #[inline]
+    #[must_use]
     pub fn floor_count(&self) -> usize {
         self.floor_positions.len()
     }
 
     /// Get the exit position if set.
     #[inline]
+    #[must_use]
     pub fn exit(&self) -> Option<GridCoord2D> {
         self.exit
     }
@@ -94,6 +108,9 @@ impl DungeonGrid {
     }
 
     /// Get the edge mask for a wall tile (used for rendering).
+    ///
+    /// Returns `0` outside the grid. See [`Self::compute_edge_masks`] for the bits.
+    #[must_use]
     pub fn edge_mask(&self, coord: GridCoord2D) -> u8 {
         if coord.x < self.width && coord.y < self.height {
             self.edge_masks[self.linearize_coords(coord)]
@@ -118,30 +135,29 @@ impl DungeonGrid {
         for y in 0..self.height {
             for x in 0..self.width {
                 let coord = GridCoord2D::new(x, y);
-                if !self.get(coord).unwrap().is_wall() {
+                if !self.is_wall_at(coord) {
                     continue;
                 }
 
                 let mut mask = 0u8;
 
                 // Top (y-1)
-                if y == 0 || !self.get(GridCoord2D::new(x, y - 1)).unwrap().is_wall() {
+                if y == 0 || !self.is_wall_at(GridCoord2D::new(x, y - 1)) {
                     mask |= 1;
                 }
 
                 // Right (x+1)
-                if x + 1 >= self.width || !self.get(GridCoord2D::new(x + 1, y)).unwrap().is_wall() {
+                if x + 1 >= self.width || !self.is_wall_at(GridCoord2D::new(x + 1, y)) {
                     mask |= 2;
                 }
 
                 // Bottom (y+1)
-                if y + 1 >= self.height || !self.get(GridCoord2D::new(x, y + 1)).unwrap().is_wall()
-                {
+                if y + 1 >= self.height || !self.is_wall_at(GridCoord2D::new(x, y + 1)) {
                     mask |= 4;
                 }
 
                 // Left (x-1)
-                if x == 0 || !self.get(GridCoord2D::new(x - 1, y)).unwrap().is_wall() {
+                if x == 0 || !self.is_wall_at(GridCoord2D::new(x - 1, y)) {
                     mask |= 8;
                 }
 
@@ -150,8 +166,13 @@ impl DungeonGrid {
         }
     }
 
+    /// Returns `true` if the coordinate is inside the grid and holds a wall.
+    fn is_wall_at(&self, coord: GridCoord2D) -> bool {
+        self.get(coord).is_some_and(TileType::is_wall)
+    }
+
     /// Place walls around all floor tiles (and at map boundaries if floor extends there).
-    /// This implements the Unity TileSpawner logic.
+    /// This implements the Unity `TileSpawner` logic.
     pub fn place_walls(&mut self) {
         let floor_coords: Vec<GridCoord2D> = self.floor_positions.iter().copied().collect();
 
@@ -167,7 +188,7 @@ impl DungeonGrid {
             for (nx, ny) in neighbors {
                 if nx < self.width && ny < self.height {
                     let neighbor = GridCoord2D::new(nx, ny);
-                    if self.get(neighbor).unwrap().is_empty() {
+                    if self.get(neighbor).is_some_and(TileType::is_empty) {
                         self.set(neighbor, TileType::Wall);
                     }
                 }
@@ -176,9 +197,10 @@ impl DungeonGrid {
     }
 
     /// Trim the grid to the bounding box of all non-Empty tiles, plus padding.
-    /// Returns a new, tightly-cropped DungeonGrid.
+    /// Returns a new, tightly-cropped [`DungeonGrid`].
     ///
     /// If no non-Empty tiles exist, returns a minimal 1x1 Empty grid.
+    #[must_use]
     pub fn trim(&self, padding: usize) -> Self {
         self.trim_with_offset(padding).0
     }
@@ -188,6 +210,7 @@ impl DungeonGrid {
     ///
     /// Subtracting this offset from any original coordinate maps it into the
     /// trimmed grid's coordinate space. For an empty grid the offset is `(0, 0)`.
+    #[must_use]
     pub fn trim_with_offset(&self, padding: usize) -> (Self, GridCoord2D) {
         // Find bounding box of all non-Empty tiles
         let mut min_x = usize::MAX;
@@ -246,12 +269,14 @@ impl DungeonGrid {
 
         // Adjust exit position
         if let Some(exit_coord) = self.exit {
-            let exit_x = (exit_coord.x as isize - content_min_x as isize)
-                .max(0)
-                .min(final_width as isize - 1) as usize;
-            let exit_y = (exit_coord.y as isize - content_min_y as isize)
-                .max(0)
-                .min(final_height as isize - 1) as usize;
+            let exit_x = exit_coord
+                .x
+                .saturating_sub(content_min_x)
+                .min(final_width - 1);
+            let exit_y = exit_coord
+                .y
+                .saturating_sub(content_min_y)
+                .min(final_height - 1);
             final_grid.set_exit(GridCoord2D::new(exit_x, exit_y));
         }
 

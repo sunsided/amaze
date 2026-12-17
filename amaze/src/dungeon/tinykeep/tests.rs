@@ -1,4 +1,4 @@
-//! Tests of TinyKeep dungeons.
+//! Tests of `TinyKeep` dungeons.
 
 use super::delaunay::delaunay_edges;
 use super::{Area, TinyKeep, separate};

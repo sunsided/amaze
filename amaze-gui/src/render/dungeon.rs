@@ -1,10 +1,10 @@
 //! Rendering tile dungeons, with start, goal and the route between them.
 
 use amaze::dungeon::{TileType, solve_bfs};
-use amaze::preamble::*;
+use amaze::preamble::{DungeonGrid, GetCoordinateBounds2D, GridCoord2D, PassabilityGrid};
 use eframe::egui::{self, Color32, ColorImage, Painter, Pos2, Response};
 
-use super::{Thumbnail, cell_at, cell_rect};
+use super::{RouteCache, Thumbnail, cell_at, cell_rect};
 use crate::MyApp;
 use crate::map_theme::MapPalette;
 
@@ -38,22 +38,9 @@ pub(crate) fn render_dungeon(painter: &Painter, response: &Response, app: &mut M
     );
 
     let route = match (app.start_cell, app.end_cell) {
-        (Some(start), Some(end)) => app
-            .route
-            .get(
-                (
-                    app.map_version,
-                    start.y * width + start.x,
-                    end.y * width + end.x,
-                ),
-                width * height,
-                || {
-                    solve_bfs(&PassabilityGrid::from(&*dungeon), start, end)
-                        .map(|path| path.cells().iter().map(|c| c.y * width + c.x).collect())
-                        .unwrap_or_default()
-                },
-            )
-            .cells(),
+        (Some(start), Some(end)) => {
+            route_between(&mut app.route, app.map_version, &dungeon, start, end)
+        }
         _ => &[],
     };
     let marks = route
@@ -75,6 +62,29 @@ pub(crate) fn render_dungeon(painter: &Painter, response: &Response, app: &mut M
         texture,
         world: egui::Rect::from_min_max(Pos2::ZERO, app.camera.extent().to_pos2()),
     }
+}
+
+/// Returns the floor route from `start` to `end` as row-major tile indices, solved once
+/// per map `version` and pair of picks; empty if the goal is unreachable.
+fn route_between<'a>(
+    cache: &'a mut RouteCache,
+    version: u64,
+    dungeon: &DungeonGrid,
+    start: GridCoord2D,
+    end: GridCoord2D,
+) -> &'a [usize] {
+    let (width, height) = (dungeon.width(), dungeon.height());
+    cache
+        .get(
+            (version, start.y * width + start.x, end.y * width + end.x),
+            width * height,
+            || {
+                solve_bfs(&PassabilityGrid::from(dungeon), start, end)
+                    .map(|path| path.cells().iter().map(|c| c.y * width + c.x).collect())
+                    .unwrap_or_default()
+            },
+        )
+        .cells()
 }
 
 /// Draws the dungeon with one texel per tile.

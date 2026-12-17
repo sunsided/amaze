@@ -109,6 +109,10 @@ impl InfiniteMaze {
 
     /// Generates the `width × height` tiles whose top-left corner is world tile
     /// `(x, y)`, from the chunks it overlaps.
+    ///
+    /// # Panics
+    ///
+    /// Does not panic in practice: the chunk side always fits an `i64`.
     #[must_use]
     pub fn window(&self, x: i64, y: i64, width: usize, height: usize) -> DungeonGrid {
         let side = i64::try_from(self.chunk_tiles()).expect("chunk sides are small");
@@ -147,7 +151,7 @@ impl InfiniteMaze {
         usize::try_from(self.hash(cx, cy, side) % cells).expect("below the cell count")
     }
 
-    /// Mixes the seed, a chunk's coordinates and a tag into well-spread bits (SplitMix64).
+    /// Mixes the seed, a chunk's coordinates and a tag into well-spread bits (`SplitMix64`).
     #[expect(clippy::cast_sign_loss, reason = "the bits are hashed, not the value")]
     fn hash(&self, cx: i64, cy: i64, tag: u64) -> u64 {
         let mut z = self.seed;

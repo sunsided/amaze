@@ -15,10 +15,23 @@ mod tests {
     use crate::generators::RecursiveBacktracker6;
     use crate::representations::HexAdjacencyList;
 
+    /// Returns a seeded 5 × 5 hex maze, the same for every call.
     fn make_hex_maze() -> Wall6Grid {
         RecursiveBacktracker6::new_from_seed(42).generate(5, 5)
     }
 
+    /// Returns the test cost of the passage from `from` to `to`: the sum of the coordinates
+    /// plus 0.5.
+    ///
+    /// The sum is small, so it converts to `f32` without loss.
+    fn coord_weight(from: HexCoord, to: HexCoord) -> f32 {
+        f32::from(i16::try_from(from.q + from.r + to.q + to.r).unwrap()) + 0.5
+    }
+
+    #[expect(
+        clippy::float_cmp,
+        reason = "the default weight is the literal 1.0, stored without arithmetic"
+    )]
     #[test]
     fn default_weights_are_one() {
         let list = WeightedHexAdjacencyList::from(&make_hex_maze());
@@ -33,13 +46,11 @@ mod tests {
     #[test]
     fn custom_weight_fn_applied() {
         let maze = make_hex_maze();
-        let list = WeightedHexAdjacencyList::from_wall_grid_with(&maze, |from, to| {
-            (from.q + from.r + to.q + to.r) as f32 + 0.5
-        });
+        let list = WeightedHexAdjacencyList::from_wall_grid_with(&maze, coord_weight);
 
         for from in maze.coords() {
             for (to, weight) in list.neighbors(from) {
-                assert_eq!(*weight, (from.q + from.r + to.q + to.r) as f32 + 0.5);
+                assert_eq!(*weight, coord_weight(from, *to));
             }
         }
     }
@@ -50,11 +61,11 @@ mod tests {
         let list = WeightedHexAdjacencyList::from(&maze);
 
         assert!(
-            list.get_neighbors(HexCoord::new(list.width as isize, 0))
+            list.get_neighbors(HexCoord::new(isize::try_from(list.width).unwrap(), 0))
                 .is_none()
         );
         assert!(
-            list.get_neighbors(HexCoord::new(0, list.height as isize))
+            list.get_neighbors(HexCoord::new(0, isize::try_from(list.height).unwrap()))
                 .is_none()
         );
     }

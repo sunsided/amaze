@@ -1,3 +1,7 @@
+//! Discrete rooms joined by corridors, with a room connectivity graph.
+//!
+//! A port of the room and corridor placement of dungen-unity.
+
 use crate::direction4::Direction4;
 use crate::dungeon::generators::{
     DungeonGenerationStep, DungeonGenerationSteps, DungeonGenerationVisitor, DungeonGenerator,
@@ -28,7 +32,9 @@ pub struct RoomTag {
 
 /// The internal placement result: discrete rooms joined by corridors.
 struct Layout {
+    /// Placed rooms in placement order. The first is the start, the last the exit.
     rooms: Vec<GridRect>,
+    /// `corridors[i]` joins `rooms[i]` to `rooms[i + 1]`.
     corridors: Vec<GridRect>,
     /// `dirs[i]` is the cardinal direction leading from `rooms[i]` to `rooms[i + 1]`.
     dirs: Vec<Direction4>,
@@ -47,31 +53,44 @@ struct Layout {
 /// Corridors run in the four cardinal directions, mapping naturally onto
 /// [`Room4`](crate::room4::Room4)'s `Direction4` neighbour links.
 pub struct RoomCorridorGenerator {
+    /// Seed of the random number generator. The same seed gives the same dungeon.
     rng_seed: u64,
+    /// Smallest number of rooms to attempt. At least 1.
     room_count_min: usize,
+    /// Largest number of rooms to attempt, inclusive. At least `room_count_min`.
     room_count_max: usize,
+    /// Smallest room side in tiles. At least 1.
     room_size_min: usize,
+    /// Largest room side in tiles, inclusive. At least `room_size_min`.
     room_size_max: usize,
+    /// Shortest corridor in tiles. At least 1.
     corridor_length_min: usize,
+    /// Longest corridor in tiles, inclusive. At least `corridor_length_min`.
     corridor_length_max: usize,
+    /// Narrowest corridor in tiles. At most `corridor_width_max`.
     corridor_width_min: usize,
+    /// Widest corridor in tiles, inclusive. At most `room_size_min`.
     corridor_width_max: usize,
+    /// Empty tiles kept around the content when the grid is trimmed.
     trim_padding: usize,
 }
 
 impl RoomCorridorGenerator {
     #[cfg(feature = "std")]
     /// Create a generator with a random seed and sensible defaults.
+    #[must_use]
     pub fn new_random() -> Self {
         Self::with_seed(rand::random())
     }
 
     /// Create a generator with a specific seed; the same seed, including `0`, gives the
     /// same dungeon.
+    #[must_use]
     pub fn new_from_seed(seed: u64) -> Self {
         Self::with_seed(seed)
     }
 
+    /// Creates a generator with the given seed and the default ranges.
     fn with_seed(rng_seed: u64) -> Self {
         // Defaults mirror dungen-unity's room/corridor ranges. The invariant
         // `corridor_width_max <= room_size_min` keeps every corridor mouth
@@ -91,6 +110,7 @@ impl RoomCorridorGenerator {
     }
 
     /// Set the inclusive range for the number of rooms to attempt.
+    #[must_use]
     pub fn with_room_count_range(mut self, min: usize, max: usize) -> Self {
         let min = min.max(1);
         self.room_count_min = min;
@@ -102,6 +122,7 @@ impl RoomCorridorGenerator {
     ///
     /// To keep corridors coverable, the corridor-width range is clamped so that
     /// `corridor_width_max <= room_size_min`.
+    #[must_use]
     pub fn with_room_size_range(mut self, min: usize, max: usize) -> Self {
         let min = min.max(1);
         self.room_size_min = min;
@@ -111,6 +132,7 @@ impl RoomCorridorGenerator {
     }
 
     /// Set the inclusive range for corridor lengths.
+    #[must_use]
     pub fn with_corridor_length_range(mut self, min: usize, max: usize) -> Self {
         let min = min.max(1);
         self.corridor_length_min = min;
@@ -122,6 +144,7 @@ impl RoomCorridorGenerator {
     ///
     /// Values are clamped so that `corridor_width_max <= room_size_min`,
     /// guaranteeing a corridor never opens onto a wall.
+    #[must_use]
     pub fn with_corridor_width_range(mut self, min: usize, max: usize) -> Self {
         let min = min.max(1);
         self.corridor_width_min = min;
@@ -131,11 +154,13 @@ impl RoomCorridorGenerator {
     }
 
     /// Set the padding around the final trimmed dungeon.
+    #[must_use]
     pub fn with_trim_padding(mut self, padding: usize) -> Self {
         self.trim_padding = padding;
         self
     }
 
+    /// Restores `corridor_width_min <= corridor_width_max <= room_size_min`.
     fn clamp_corridor_width(&mut self) {
         if self.corridor_width_max > self.room_size_min {
             self.corridor_width_max = self.room_size_min;
@@ -146,6 +171,7 @@ impl RoomCorridorGenerator {
     }
 
     /// Generate a dungeon of discrete rooms joined by corridors.
+    #[must_use]
     pub fn generate(&self, width: usize, height: usize) -> DungeonGrid {
         let (grid, _layout, _offset) = self.build(width, height);
         grid
@@ -156,6 +182,7 @@ impl RoomCorridorGenerator {
     /// The returned [`Room4List`] has one node per placed room, linked through
     /// the cardinal directions of the corridors joining them. Rooms are pushed
     /// in placement order; the first room is the start and the last is the exit.
+    #[must_use]
     pub fn generate_with_graph(
         &self,
         width: usize,
@@ -172,6 +199,7 @@ impl RoomCorridorGenerator {
     /// [`generate`](Self::generate): rooms, corridors and the exit are rebased
     /// onto the trimmed grid, so replaying the steps lines up with the final
     /// dungeon even when `trim_padding` is non-zero.
+    #[must_use]
     pub fn generate_steps(&self, width: usize, height: usize) -> DungeonGenerationSteps {
         let mut visitor = VecDungeonGenerationVisitor::default();
         let (grid, layout, offset) = self.build(width, height);
@@ -276,7 +304,7 @@ impl RoomCorridorGenerator {
             for _ in 0..4 {
                 if let Some(c) = self.try_corridor(rng, &source, cardinals[dir_idx], width, height)
                 {
-                    if self.collision_free(&c, &rooms, &corridors, Some(source_idx)) {
+                    if Self::collision_free(&c, &rooms, &corridors, Some(source_idx)) {
                         corridor = Some((c, cardinals[dir_idx]));
                         break;
                     }
@@ -284,15 +312,14 @@ impl RoomCorridorGenerator {
                 dir_idx = (dir_idx + 1) % 4;
             }
 
-            let (corridor_rect, dir) = match corridor {
-                Some(v) => v,
-                // No corridor fits in any direction: the layout is boxed in.
-                None => break,
+            // No corridor fits in any direction: the layout is boxed in.
+            let Some((corridor_rect, dir)) = corridor else {
+                break;
             };
 
             // Try to place the next room at the far end of the corridor.
             if let Some(room) = self.try_room(rng, &corridor_rect, dir, width, height) {
-                if self.collision_free(&room, &rooms, &corridors, None) {
+                if Self::collision_free(&room, &rooms, &corridors, None) {
                     corridors.push(corridor_rect);
                     rooms.push(room);
                     dirs.push(dir);
@@ -317,6 +344,7 @@ impl RoomCorridorGenerator {
         }
     }
 
+    /// Draws a room width and height, each clamped to `1..=` the grid side.
     fn sample_room_size(&self, rng: &mut StdRng, width: usize, height: usize) -> (usize, usize) {
         let rw = sample(rng, self.room_size_min, self.room_size_max)
             .min(width)
@@ -426,7 +454,6 @@ impl RoomCorridorGenerator {
 
     /// True if `rect` collides with no placed room (except `skip_room`) or corridor.
     fn collision_free(
-        &self,
         rect: &GridRect,
         rooms: &[GridRect],
         corridors: &[GridRect],
@@ -630,7 +657,7 @@ mod tests {
         assert!(!graph.is_empty(), "graph should have rooms");
 
         // Every room except endpoints has at least one door; reciprocal links hold.
-        for room in graph.iter() {
+        for room in &graph {
             for dir in [
                 Direction4::NORTH,
                 Direction4::SOUTH,

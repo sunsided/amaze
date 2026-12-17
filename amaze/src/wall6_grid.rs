@@ -1,9 +1,12 @@
+//! The hexagonal maze grid: each cell stores which of its six walls are open.
+
 use crate::collections::VecDeque;
 use crate::direction6::Direction6;
 use crate::hex_coord::HexCoord;
 use crate::prelude_alloc::*;
 use core::ops::{Index, IndexMut};
 
+/// Encodes the walls of a six-sided cell.
 pub type Wall6 = Direction6;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -12,9 +15,17 @@ pub type Wall6 = Direction6;
     derive(serde::Serialize, serde::Deserialize),
     serde(try_from = "RawWall6Grid")
 )]
+/// A hexagonal maze as a grid of cells, each with up to six walls.
+///
+/// Cells use axial [`HexCoord`]s: `q` in `0..width` and `r` in `0..height`. A new grid has
+/// every wall closed; generators open passages with [`Wall6Grid::remove_wall_between`].
+/// The walls of two neighbours always agree.
 pub struct Wall6Grid {
+    /// The number of cells along the `q` axis.
     width: usize,
+    /// The number of cells along the `r` axis.
     height: usize,
+    /// The walls of each cell, row by row. Always `width × height` entries.
     walls: Vec<Wall6>,
 }
 
@@ -41,6 +52,12 @@ impl TryFrom<RawWall6Grid> for Wall6Grid {
 }
 
 impl Wall6Grid {
+    /// Creates a grid of `width` × `height` cells with every wall closed.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `width × height` overflows `usize`.
+    #[must_use]
     pub fn new(width: usize, height: usize) -> Self {
         let cells = width.checked_mul(height).expect("the grid size overflows");
         Self {
@@ -61,28 +78,32 @@ impl Wall6Grid {
         })
     }
 
+    /// Returns the walls of the cell at `coord`, or `None` if `coord` is outside the grid.
+    #[must_use]
     pub fn get(&self, coord: HexCoord) -> Option<&Wall6> {
-        if coord.q < 0
-            || coord.q >= self.width as isize
-            || coord.r < 0
-            || coord.r >= self.height as isize
-        {
+        if !self.contains(coord) {
             return None;
         }
         Some(&self[coord])
     }
 
+    /// Returns the walls of the cell at `coord` for change, or `None` if `coord` is outside
+    /// the grid.
+    ///
+    /// A change here does not update the neighbour, so the walls of two neighbours can stop
+    /// to agree.
     pub fn get_mut(&mut self, coord: HexCoord) -> Option<&mut Wall6> {
-        if coord.q < 0
-            || coord.q >= self.width as isize
-            || coord.r < 0
-            || coord.r >= self.height as isize
-        {
+        if !self.contains(coord) {
             return None;
         }
         Some(&mut self[coord])
     }
 
+    /// Opens the passage between the neighbours `a` and `b`, on both sides.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `a` and `b` are not hex neighbours, or if one of them is outside the grid.
     pub fn remove_wall_between(&mut self, a: HexCoord, b: HexCoord) {
         let dq = b.q - a.q;
         let dr = b.r - a.r;
@@ -96,19 +117,25 @@ impl Wall6Grid {
         self.walls[b_idx] -= opposite;
     }
 
+    /// Returns the number of cells along the `q` axis.
+    #[must_use]
     pub fn width(&self) -> usize {
         self.width
     }
 
+    /// Returns the number of cells along the `r` axis.
+    #[must_use]
     pub fn height(&self) -> usize {
         self.height
     }
 
+    /// Returns every cell coordinate of the grid, row by row.
     pub fn coords(&self) -> impl Iterator<Item = HexCoord> + '_ {
         (0..self.height)
-            .flat_map(move |r| (0..self.width).map(move |q| HexCoord::new(q as isize, r as isize)))
+            .flat_map(move |r| (0..self.width).map(move |q| HexCoord::new(axial(q), axial(r))))
     }
 
+    /// Returns the neighbours of `cell` that lie in the grid, walls or not.
     pub fn neighbors(&self, cell: HexCoord) -> impl Iterator<Item = HexCoord> + '_ {
         let mut out = [None, None, None, None, None, None];
         let mut n = 0;
@@ -123,6 +150,9 @@ impl Wall6Grid {
         out.into_iter().flatten()
     }
 
+    /// Returns the neighbours of `cell` that no wall separates from it.
+    ///
+    /// Returns nothing if `cell` is outside the grid.
     pub fn open_neighbors(&self, cell: HexCoord) -> impl Iterator<Item = HexCoord> + '_ {
         let mut out = [None, None, None, None, None, None];
         let mut n = 0;
@@ -142,10 +172,16 @@ impl Wall6Grid {
         out.into_iter().flatten()
     }
 
+    /// Computes the statistics of this maze.
+    #[must_use]
     pub fn stats(&self) -> crate::stats::MazeStats {
         crate::stats::MazeStats::from_grid_hex(self)
     }
 
+    /// Returns the passage distance from `start` to every cell, row by row.
+    ///
+    /// A cell that no passage connects to `start` gets `None`. If `start` is outside the
+    /// grid, every cell gets `None`.
     pub(crate) fn bfs_distances(&self, start: HexCoord) -> Vec<Option<usize>> {
         let mut dist = vec![None; self.width * self.height];
         if self.get(start).is_none() {
@@ -170,13 +206,31 @@ impl Wall6Grid {
         dist
     }
 
+    /// Returns `true` if `coord` lies in the grid.
+    fn contains(&self, coord: HexCoord) -> bool {
+        usize::try_from(coord.q).is_ok_and(|q| q < self.width)
+            && usize::try_from(coord.r).is_ok_and(|r| r < self.height)
+    }
+
+    /// Returns the row-major index of `coord` in [`Wall6Grid::walls`].
+    ///
+    /// Panics if `coord` has a negative component. Other coordinates outside the grid fail
+    /// a debug assertion.
     #[inline]
     fn linearize_coord(&self, coord: HexCoord) -> usize {
-        let q = coord.q as usize;
-        let r = coord.r as usize;
+        let q = usize::try_from(coord.q).expect("HexCoord out of bounds");
+        let r = usize::try_from(coord.r).expect("HexCoord out of bounds");
         debug_assert!(q < self.width && r < self.height, "HexCoord out of bounds");
         r * self.width + q
     }
+}
+
+/// Converts a column or row number of a grid to an axial coordinate component.
+///
+/// The cells of a grid live in one allocation, so no column or row number exceeds
+/// `isize::MAX`.
+fn axial(value: usize) -> isize {
+    isize::try_from(value).expect("a grid has fewer than isize::MAX columns and rows")
 }
 
 impl Index<HexCoord> for Wall6Grid {
@@ -233,7 +287,7 @@ mod tests {
         let grid = Wall6Grid::new(3, 3);
         let center = HexCoord::new(1, 1);
         let open: Vec<_> = grid.open_neighbors(center).collect();
-        assert!(open.is_empty());
+        assert_eq!(open, Vec::<HexCoord>::new());
     }
 
     #[test]
@@ -256,7 +310,7 @@ mod tests {
             grid.remove_wall_between(center, n);
         }
         let dists = grid.bfs_distances(center);
-        let center_idx = (center.r as usize) * grid.width() + center.q as usize;
+        let center_idx = grid.linearize_coord(center);
         assert_eq!(dists[center_idx], Some(0));
     }
 

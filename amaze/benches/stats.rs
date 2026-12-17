@@ -1,7 +1,10 @@
+//! Benchmarks of the maze statistics.
+
 use amaze::generators::RecursiveBacktracker4;
 use amaze::stats::MazeStats;
-use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
+use criterion::{BenchmarkId, Criterion};
 
+/// Measures [`MazeStats::from_grid`] on mazes of three sizes, ten samples each.
 fn bench_stats(c: &mut Criterion) {
     let sizes = [(16, "16x16"), (64, "64x64"), (128, "128x128")];
 
@@ -19,5 +22,9 @@ fn bench_stats(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, bench_stats);
-criterion_main!(benches);
+/// Runs the benchmarks with the command-line options of criterion.
+fn main() {
+    let mut criterion = Criterion::default().configure_from_args();
+    bench_stats(&mut criterion);
+    criterion.final_summary();
+}

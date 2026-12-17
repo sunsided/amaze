@@ -117,7 +117,7 @@ fn parallel_links_are_no_bridges() {
     grid.set_slot(0, 3, true);
     let found = grid.chokepoints();
 
-    assert!(found.bridges.is_empty());
+    assert_eq!(found.bridges, Vec::<(usize, usize)>::new());
     assert_matches_brute_force(&[vec![1, 1], vec![0, 0]]);
 }
 

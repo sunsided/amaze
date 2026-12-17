@@ -164,10 +164,9 @@ fn articulation_points_of_a_corridor() {
 
 #[test]
 fn empty_dungeons_get_nothing() {
-    assert!(
-        Furnisher::new(1)
-            .furnish(&DungeonGrid::new(5, 5))
-            .is_empty()
+    assert_eq!(
+        Furnisher::new(1).furnish(&DungeonGrid::new(5, 5)),
+        Vec::<Placement>::new()
     );
 }
 

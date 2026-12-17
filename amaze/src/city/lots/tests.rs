@@ -73,6 +73,10 @@ fn big_lots_get_courtyards() {
 }
 
 #[test]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a map holds far fewer than 2^52 tiles"
+)]
 fn heights_rise_towards_the_centre() {
     let mut city = BlockCity::new(3).generate(96, 64);
     Lots::new(3).apply(&mut city);

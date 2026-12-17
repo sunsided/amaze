@@ -61,18 +61,18 @@ impl<'a, T: Topology> PassageGraph<'a, T> {
     }
 
     /// Returns the cost of the edge between neighbouring cells `a` and `b`.
-    fn cost(&self, a: CellId, b: CellId) -> u32 {
+    fn cost(self, a: CellId, b: CellId) -> u32 {
         scaled(distance(self.centre(a), self.centre(b)), f32::ceil)
     }
 
     /// Returns the straight-line estimate from `cell` to `goal`; never more than the cost
     /// of any path between them.
-    fn estimate(&self, cell: CellId, goal: CellId) -> u32 {
+    fn estimate(self, cell: CellId, goal: CellId) -> u32 {
         scaled(distance(self.centre(cell), self.centre(goal)), f32::floor)
     }
 
     /// Returns the centre of `cell`.
-    fn centre(&self, cell: CellId) -> Point2 {
+    fn centre(self, cell: CellId) -> Point2 {
         self.grid.topology().cell_centre(cell)
     }
 }

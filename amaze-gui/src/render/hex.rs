@@ -1,12 +1,16 @@
 //! Rendering hexagonal mazes, with start, end and solution.
 
-use amaze::preamble::*;
+use amaze::preamble::{Direction6, HexCoord, Wall6Grid};
 use eframe::egui::{self, Color32, Mesh, Painter, Response};
 
 use super::MazeMesh;
 use crate::MyApp;
 use crate::camera::Camera;
 
+/// Returns the cells on a shortest passage route from `start` to `end`, both included,
+/// as an unordered set.
+///
+/// Returns `None` if a cell is outside the maze or `end` is unreachable.
 pub(crate) fn bfs_hex_solve(
     maze: &Wall6Grid,
     start: HexCoord,
@@ -164,7 +168,7 @@ pub(crate) fn render_hex_maze(painter: &Painter, response: &Response, app: &mut 
         super::pick(&mut app.hex_start_cell, &mut app.hex_end_cell, clicked);
     }
 
-    let index = |hex: HexCoord| usize::try_from(hex.r * width as isize + hex.q).unwrap_or(0);
+    let index = |hex: HexCoord| usize::try_from(hex.r * width.cast_signed() + hex.q).unwrap_or(0);
     let route = match (app.hex_start_cell, app.hex_end_cell) {
         (Some(start), Some(end)) => Some(app.route.get(
             (app.map_version, index(start), index(end)),
@@ -194,7 +198,6 @@ pub(crate) fn render_hex_maze(painter: &Painter, response: &Response, app: &mut 
     };
 
     let corners = corners();
-    let thickness = (app.camera.scale() * 0.07).clamp(1.0, 3.0);
     let visible = visible_hexes(&app.camera, width, height);
     let mut mesh = MazeMesh::default();
     for (r, columns) in &visible {
@@ -210,14 +213,30 @@ pub(crate) fn render_hex_maze(painter: &Painter, response: &Response, app: &mut 
         }
     }
 
-    for (r, columns) in &visible {
+    add_walls(&mut mesh, &app.camera, maze, &visible, palette);
+    mesh.paint(painter);
+}
+
+/// Adds the walls of the `visible` cells of `maze` to `mesh`, about 7 % of a cell wide
+/// and between 1 and 3 points thick.
+#[cfg(feature = "generators-hex")]
+fn add_walls(
+    mesh: &mut MazeMesh,
+    camera: &Camera,
+    maze: &Wall6Grid,
+    visible: &[(isize, std::ops::Range<isize>)],
+    palette: &crate::map_theme::MapPalette,
+) {
+    let corners = corners();
+    let thickness = (camera.scale() * 0.07).clamp(1.0, 3.0);
+    for (r, columns) in visible {
         for q in columns.clone() {
             let hex = HexCoord::new(q, *r);
             let Some(walls) = maze.get(hex) else {
                 continue;
             };
 
-            let at = |i: usize| app.camera.to_screen(centre(q, *r) + corners[i]);
+            let at = |i: usize| camera.to_screen(centre(q, *r) + corners[i]);
             for (side, a, b) in EDGES {
                 if walls.contains(side) {
                     mesh.wall(at(a), at(b), thickness, palette);
@@ -225,8 +244,6 @@ pub(crate) fn render_hex_maze(painter: &Painter, response: &Response, app: &mut 
             }
         }
     }
-
-    mesh.paint(painter);
 }
 
 /// Returns the corners of a pointy-top hex one unit across, relative to its centre.

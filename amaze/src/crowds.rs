@@ -86,7 +86,7 @@ impl Crowd {
         Self::plan(
             city.width(),
             city.height(),
-            |c| city.get(c).and_then(|tile| tile.road()).is_some(),
+            |c| city.get(c).and_then(crate::city::CityTile::road).is_some(),
             agents,
             seed,
             planner,

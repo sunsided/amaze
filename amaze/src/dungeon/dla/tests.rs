@@ -48,8 +48,7 @@ fn aggregation_branches_more_than_it_fills() {
         .filter(|&c| {
             dungeon
                 .neighbour_mask4(c, |t| t == Some(TileType::Floor))
-                .count_ones()
-                == 1
+                .is_power_of_two()
         })
         .count();
 

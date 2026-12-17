@@ -156,9 +156,9 @@ impl NoiseCaves {
             .filter(|&cell| !automaton.is_alive(cell))
             .map(|cell| GridCoord2D::new(cell % width, cell / width))
             .collect();
-        floors
-            .iter()
-            .for_each(|&coord| dungeon.set(coord, TileType::Floor));
+        for &coord in &floors {
+            dungeon.set(coord, TileType::Floor);
+        }
 
         let exit = floors
             .first()

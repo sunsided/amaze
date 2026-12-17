@@ -85,14 +85,17 @@ impl Mission {
             rng.random_range(0..=cols - width),
             rng.random_range(0..=rows - height),
         );
-        let mut ring: Vec<(usize, usize)> = (x0..x0 + width).map(|x| (x, y0)).collect();
-        ring.extend((y0 + 1..y0 + height).map(|y| (x0 + width - 1, y)));
-        ring.extend((x0..x0 + width - 1).rev().map(|x| (x, y0 + height - 1)));
-        ring.extend((y0 + 1..y0 + height - 1).rev().map(|y| (x0, y)));
-        let cells: Vec<usize> = ring.iter().map(|&(x, y)| y * cols + x).collect();
+        let mut border: Vec<(usize, usize)> = (x0..x0 + width).map(|x| (x, y0)).collect();
+        border.extend((y0 + 1..y0 + height).map(|y| (x0 + width - 1, y)));
+        border.extend((x0..x0 + width - 1).rev().map(|x| (x, y0 + height - 1)));
+        border.extend((y0 + 1..y0 + height - 1).rev().map(|y| (x0, y)));
+        let cells: Vec<usize> = border.iter().map(|&(x, y)| y * cols + x).collect();
 
         let mut occupied = vec![false; cols * rows];
-        cells.iter().for_each(|&cell| occupied[cell] = true);
+        for &cell in &cells {
+            occupied[cell] = true;
+        }
+
         let links = (0..cells.len())
             .map(|i| Link {
                 a: cells[i],

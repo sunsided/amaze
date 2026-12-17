@@ -40,7 +40,7 @@ fn road_components(city: &CityGrid) -> usize {
 fn has_road_square(city: &CityGrid) -> bool {
     let road = |x, y| {
         city.get(GridCoord2D::new(x, y))
-            .and_then(|t| t.road())
+            .and_then(crate::city::CityTile::road)
             .is_some()
     };
 

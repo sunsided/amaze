@@ -80,7 +80,7 @@ fn replaying_the_steps_rebuilds_the_floors() {
     for step in &steps {
         match *step {
             crate::dungeon::DungeonGenerationStep::PlaceRoom { rect } => {
-                floors.extend(rect.coords())
+                floors.extend(rect.coords());
             }
             crate::dungeon::DungeonGenerationStep::PlaceFloor { coord } => {
                 floors.insert(coord);

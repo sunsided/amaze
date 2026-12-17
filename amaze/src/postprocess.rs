@@ -1,6 +1,6 @@
 //! Post-processing passes that reshape a generated maze on any topology.
 //!
-//! - [`braid`] opens dead ends into loops (braid mazes).
+//! - [`braid()`] opens dead ends into loops (braid mazes).
 //! - [`sparsify`] fills dead ends until a share of the cells is solid (sparse corridors).
 //! - [`add_loops`] reopens walls, at random or only where they make a real shortcut
 //!   (Brogue's rule).

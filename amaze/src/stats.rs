@@ -1,3 +1,5 @@
+//! Structural statistics of a maze: cell degrees and path lengths.
+
 use crate::prelude_alloc::*;
 mod range;
 mod texture;
@@ -11,21 +13,39 @@ use crate::wall_cell::WallCell;
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;
 
+/// Counts of cell kinds and path lengths of one maze.
 #[derive(Debug, Clone, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MazeStats {
+    /// The number of cells with at most one open side; isolated cells count too.
     pub dead_ends: usize,
+    /// The number of cells with exactly two open sides.
     pub corridors: usize,
+    /// The number of cells with three or more open sides.
     pub junctions: usize,
+    /// The maze diameter: the longest shortest-path distance in steps, found by two
+    /// sweeps from the origin cell.
     pub longest_path: usize,
+    /// The mean shortest-path distance in steps over all pairs of connected cells.
+    ///
+    /// This is `0.0` if no two cells connect.
     pub average_path_length: f64,
 }
 
 impl MazeStats {
+    /// Measures a square-cell maze.
+    ///
+    /// The average path length runs a search from every cell, so the cost grows
+    /// with the square of the cell count.
+    #[must_use]
     pub fn from_grid(grid: &Wall4Grid) -> Self {
         Self::of::<GridCoord2D>(grid)
     }
 
+    /// Measures a hexagonal maze.
+    ///
+    /// The cost grows with the square of the cell count, as for [`Self::from_grid`].
+    #[must_use]
     pub fn from_grid_hex(grid: &Wall6Grid) -> Self {
         Self::of::<HexCoord>(grid)
     }
@@ -84,6 +104,10 @@ fn farthest_from<C: WallCell>(grid: &C::Grid, start: C) -> (C, usize) {
 }
 
 /// The mean passage distance over every pair of connected cells.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "distance sums and pair counts stay far below 2^52"
+)]
 fn average_shortest_path_length<C: WallCell>(grid: &C::Grid) -> f64 {
     let (width, height) = C::size(grid);
     if width == 0 || height == 0 {

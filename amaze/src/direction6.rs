@@ -1,29 +1,35 @@
+//! Sets of the six grid directions of a hexagonal cell.
+
+/// A set of 6-connected (hexagonal) neighborhood directions in axial coordinates.
+///
+/// Each bit stands for one direction. A value can hold zero, one or several
+/// directions. Only the lower six bits are used.
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Direction6(u8);
 
-/// A 6-connected (hexagonal) neighborhood direction using axial coordinates.
 impl Direction6 {
     /// The east direction.
-    pub const EAST: Self = Self(0b000001);
+    pub const EAST: Self = Self(0b00_0001);
     /// The west direction.
-    pub const WEST: Self = Self(0b000010);
+    pub const WEST: Self = Self(0b00_0010);
     /// The northeast direction.
-    pub const NE: Self = Self(0b000100);
+    pub const NE: Self = Self(0b00_0100);
     /// The northwest direction.
-    pub const NW: Self = Self(0b001000);
+    pub const NW: Self = Self(0b00_1000);
     /// The southeast direction.
-    pub const SE: Self = Self(0b010000);
+    pub const SE: Self = Self(0b01_0000);
     /// The southwest direction.
-    pub const SW: Self = Self(0b100000);
+    pub const SW: Self = Self(0b10_0000);
     /// All directions.
-    pub const ALL: Self = Self(0b111111);
+    pub const ALL: Self = Self(0b11_1111);
     /// No direction.
-    pub const NONE: Self = Self(0b000000);
+    pub const NONE: Self = Self(0b00_0000);
     /// A bit mask used for obtaining valid values from arbitrary inputs.
     const MASK: u8 = Self::ALL.0;
 
     /// Tests whether this direction encodes a trivial (single) direction.
+    #[must_use]
     pub fn is_trivial(&self) -> bool {
         matches!(
             *self,
@@ -31,7 +37,12 @@ impl Direction6 {
         )
     }
 
+    /// Returns the direction that points the other way.
+    ///
+    /// Only a single direction has an opposite. For [`Self::NONE`] and for a
+    /// combination of directions this returns [`Self::NONE`].
     #[inline]
+    #[must_use]
     pub fn opposite(self) -> Self {
         match self {
             Self::EAST => Self::WEST,
@@ -44,7 +55,12 @@ impl Direction6 {
         }
     }
 
+    /// Converts a unit step in axial coordinates to its direction.
+    ///
+    /// `dq` is the step along the q axis and `dr` the step along the r axis.
+    /// Returns `None` if the step does not reach a direct neighbor.
     #[inline]
+    #[must_use]
     pub fn from_delta(dq: isize, dr: isize) -> Option<Self> {
         match (dq, dr) {
             (1, 0) => Some(Self::EAST),
@@ -57,6 +73,7 @@ impl Direction6 {
         }
     }
 
+    /// The six single directions, in bit order.
     pub const CARDINALS: [Self; 6] = [
         Self::EAST,
         Self::WEST,
@@ -99,7 +116,7 @@ mod tests {
         assert!(Direction6::ALL.contains(Direction6::ALL));
         assert!(Direction6::ALL.is_all());
 
-        assert_eq!(*Direction6::ALL, 0b111111);
+        assert_eq!(*Direction6::ALL, 0b11_1111);
     }
 
     #[test]
