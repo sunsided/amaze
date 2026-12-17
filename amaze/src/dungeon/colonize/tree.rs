@@ -120,14 +120,14 @@ impl Tree {
             .filter_map(|(node, &(x, y, _))| self.step(node, x, y).map(|to| (node, to)))
             .collect();
 
-        if pulls.is_empty() {
-            if let Some((_, node, attractor)) = closest {
-                let from = self.nodes[node];
-                pulls.extend(
-                    self.step(node, attractor.x - from.x, attractor.y - from.y)
-                        .map(|to| (node, to)),
-                );
-            }
+        if pulls.is_empty()
+            && let Some((_, node, attractor)) = closest
+        {
+            let from = self.nodes[node];
+            pulls.extend(
+                self.step(node, attractor.x - from.x, attractor.y - from.y)
+                    .map(|to| (node, to)),
+            );
         }
 
         pulls

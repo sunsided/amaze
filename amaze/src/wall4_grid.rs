@@ -181,28 +181,28 @@ impl Wall4Grid {
         let mut out = [None, None, None, None];
         let mut n = 0;
         if let Some(walls) = self.get(cell) {
-            if !walls.contains(Direction4::NORTH) {
-                if let Some(c) = cell.up().filter(|c| c.y < self.height) {
-                    out[n] = Some(c);
-                    n += 1;
-                }
+            if !walls.contains(Direction4::NORTH)
+                && let Some(c) = cell.up().filter(|c| c.y < self.height)
+            {
+                out[n] = Some(c);
+                n += 1;
             }
-            if !walls.contains(Direction4::EAST) {
-                if let Some(c) = cell.right().filter(|c| c.x < self.width) {
-                    out[n] = Some(c);
-                    n += 1;
-                }
+            if !walls.contains(Direction4::EAST)
+                && let Some(c) = cell.right().filter(|c| c.x < self.width)
+            {
+                out[n] = Some(c);
+                n += 1;
             }
-            if !walls.contains(Direction4::SOUTH) {
-                if let Some(c) = cell.down().filter(|c| c.y < self.height) {
-                    out[n] = Some(c);
-                    n += 1;
-                }
+            if !walls.contains(Direction4::SOUTH)
+                && let Some(c) = cell.down().filter(|c| c.y < self.height)
+            {
+                out[n] = Some(c);
+                n += 1;
             }
-            if !walls.contains(Direction4::WEST) {
-                if let Some(c) = cell.left().filter(|c| c.x < self.width) {
-                    out[n] = Some(c);
-                }
+            if !walls.contains(Direction4::WEST)
+                && let Some(c) = cell.left().filter(|c| c.x < self.width)
+            {
+                out[n] = Some(c);
             }
         }
         out.into_iter().flatten()
@@ -234,25 +234,25 @@ impl Wall4Grid {
             let idx = index_of_cell[self.linearize_coords(cell)];
             let doors = !self[cell];
             let room = list.get_mut(idx).expect("new room index must exist");
-            if doors.contains(Direction4::NORTH) {
-                if let Some(n) = cell.up().filter(|c| c.y < self.height) {
-                    room.set_north(index_of_cell[self.linearize_coords(n)]);
-                }
+            if doors.contains(Direction4::NORTH)
+                && let Some(n) = cell.up().filter(|c| c.y < self.height)
+            {
+                room.set_north(index_of_cell[self.linearize_coords(n)]);
             }
-            if doors.contains(Direction4::EAST) {
-                if let Some(e) = cell.right().filter(|c| c.x < self.width) {
-                    room.set_east(index_of_cell[self.linearize_coords(e)]);
-                }
+            if doors.contains(Direction4::EAST)
+                && let Some(e) = cell.right().filter(|c| c.x < self.width)
+            {
+                room.set_east(index_of_cell[self.linearize_coords(e)]);
             }
-            if doors.contains(Direction4::SOUTH) {
-                if let Some(s) = cell.down().filter(|c| c.y < self.height) {
-                    room.set_south(index_of_cell[self.linearize_coords(s)]);
-                }
+            if doors.contains(Direction4::SOUTH)
+                && let Some(s) = cell.down().filter(|c| c.y < self.height)
+            {
+                room.set_south(index_of_cell[self.linearize_coords(s)]);
             }
-            if doors.contains(Direction4::WEST) {
-                if let Some(w) = cell.left().filter(|c| c.x < self.width) {
-                    room.set_west(index_of_cell[self.linearize_coords(w)]);
-                }
+            if doors.contains(Direction4::WEST)
+                && let Some(w) = cell.left().filter(|c| c.x < self.width)
+            {
+                room.set_west(index_of_cell[self.linearize_coords(w)]);
             }
         }
 

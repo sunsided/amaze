@@ -303,11 +303,10 @@ impl RoomCorridorGenerator {
             let mut corridor = None;
             for _ in 0..4 {
                 if let Some(c) = self.try_corridor(rng, &source, cardinals[dir_idx], width, height)
+                    && Self::collision_free(&c, &rooms, &corridors, Some(source_idx))
                 {
-                    if Self::collision_free(&c, &rooms, &corridors, Some(source_idx)) {
-                        corridor = Some((c, cardinals[dir_idx]));
-                        break;
-                    }
+                    corridor = Some((c, cardinals[dir_idx]));
+                    break;
                 }
                 dir_idx = (dir_idx + 1) % 4;
             }
@@ -318,15 +317,15 @@ impl RoomCorridorGenerator {
             };
 
             // Try to place the next room at the far end of the corridor.
-            if let Some(room) = self.try_room(rng, &corridor_rect, dir, width, height) {
-                if Self::collision_free(&room, &rooms, &corridors, None) {
-                    corridors.push(corridor_rect);
-                    rooms.push(room);
-                    dirs.push(dir);
-                    room_retry = 0;
-                    placed += 1;
-                    continue;
-                }
+            if let Some(room) = self.try_room(rng, &corridor_rect, dir, width, height)
+                && Self::collision_free(&room, &rooms, &corridors, None)
+            {
+                corridors.push(corridor_rect);
+                rooms.push(room);
+                dirs.push(dir);
+                room_retry = 0;
+                placed += 1;
+                continue;
             }
 
             // Room did not fit: drop the corridor (backtrack) and retry.

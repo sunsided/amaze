@@ -197,5 +197,5 @@ fn starts(size: usize, block: usize, step: usize) -> impl Iterator<Item = usize>
     let last = size.saturating_sub(block);
     (0..=last)
         .step_by(step)
-        .chain((last % step != 0).then_some(last))
+        .chain((!last.is_multiple_of(step)).then_some(last))
 }

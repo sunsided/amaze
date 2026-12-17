@@ -67,7 +67,7 @@ impl WeaveTopology {
         is_open: &dyn Fn(CellId, usize) -> bool,
     ) -> bool {
         // Look from the cell before `cell` on that axis, tunnelling forwards.
-        let forward = if slot % 2 == 0 {
+        let forward = if slot.is_multiple_of(2) {
             SquareTopology::SOUTH
         } else {
             SquareTopology::EAST

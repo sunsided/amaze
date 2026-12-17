@@ -23,10 +23,10 @@ fn road_components(city: &CityGrid) -> usize {
         let mut queue = VecDeque::from([start]);
         while let Some(at) = queue.pop_front() {
             for slot in 0..4 {
-                if let Some(next) = city.neighbour(at, slot).filter(|n| roads.contains(n)) {
-                    if seen.insert(next) {
-                        queue.push_back(next);
-                    }
+                if let Some(next) = city.neighbour(at, slot).filter(|n| roads.contains(n))
+                    && seen.insert(next)
+                {
+                    queue.push_back(next);
                 }
             }
         }
@@ -55,10 +55,11 @@ fn inside_without_gates(city: &CityGrid) -> HashSet<GridCoord2D> {
     let mut queue: VecDeque<GridCoord2D> = seen.iter().copied().collect();
     while let Some(at) = queue.pop_front() {
         for slot in 0..4 {
-            if let Some(next) = city.neighbour(at, slot) {
-                if city.get(next).is_some_and(passable) && seen.insert(next) {
-                    queue.push_back(next);
-                }
+            if let Some(next) = city.neighbour(at, slot)
+                && city.get(next).is_some_and(passable)
+                && seen.insert(next)
+            {
+                queue.push_back(next);
             }
         }
     }
@@ -118,10 +119,10 @@ fn gates(city: &CityGrid) -> usize {
         let mut queue = VecDeque::from([start]);
         while let Some(at) = queue.pop_front() {
             for slot in 0..4 {
-                if let Some(next) = city.neighbour(at, slot).filter(|n| crossing.contains(n)) {
-                    if seen.insert(next) {
-                        queue.push_back(next);
-                    }
+                if let Some(next) = city.neighbour(at, slot).filter(|n| crossing.contains(n))
+                    && seen.insert(next)
+                {
+                    queue.push_back(next);
                 }
             }
         }

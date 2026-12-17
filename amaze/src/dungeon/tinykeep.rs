@@ -46,7 +46,10 @@ impl Area {
 
     /// Returns the centre tile.
     const fn centre(self) -> (i64, i64) {
-        ((self.x0 + self.x1) / 2, (self.y0 + self.y1) / 2)
+        (
+            i64::midpoint(self.x0, self.x1),
+            i64::midpoint(self.y0, self.y1),
+        )
     }
 
     /// Returns how far `self` and `other`, each grown by `gap`, overlap along x and y; both
@@ -327,13 +330,13 @@ fn minimum_spanning_tree(points: &[(i64, i64)]) -> Vec<(usize, usize)> {
 fn corridor(a: Area, b: Area, horizontal_first: bool) -> Vec<Area> {
     let (overlap_left, overlap_right) = (a.x0.max(b.x0), a.x1.min(b.x1));
     if overlap_left <= overlap_right {
-        let x = (overlap_left + overlap_right) / 2;
+        let x = i64::midpoint(overlap_left, overlap_right);
         return vec![span((x, a.centre().1), (x, b.centre().1))];
     }
 
     let (overlap_top, overlap_bottom) = (a.y0.max(b.y0), a.y1.min(b.y1));
     if overlap_top <= overlap_bottom {
-        let y = (overlap_top + overlap_bottom) / 2;
+        let y = i64::midpoint(overlap_top, overlap_bottom);
         return vec![span((a.centre().0, y), (b.centre().0, y))];
     }
 

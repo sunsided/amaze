@@ -160,11 +160,11 @@ impl Wall6Grid {
         if let Some(walls) = self.get(cell) {
             let dirs = *walls;
             for &dir in &Direction6::CARDINALS {
-                if !dirs.contains(dir) {
-                    if let Some(neighbor) = cell.try_neighbor(dir, self.width, self.height) {
-                        out[n] = Some(neighbor);
-                        n += 1;
-                    }
+                if !dirs.contains(dir)
+                    && let Some(neighbor) = cell.try_neighbor(dir, self.width, self.height)
+                {
+                    out[n] = Some(neighbor);
+                    n += 1;
                 }
             }
         }

@@ -119,7 +119,10 @@ fn unreachable_goals_end_the_search() {
 fn three_door_maze() -> (PassageGrid<SquareTopology>, Vec<usize>) {
     let (width, height) = (8, 8);
     let on_border = |c: usize| {
-        c % width == 0 || c / width == 0 || c % width == width - 1 || c / width == height - 1
+        c.is_multiple_of(width)
+            || c / width == 0
+            || c % width == width - 1
+            || c / width == height - 1
     };
     (0..200)
         .find_map(|seed| {
