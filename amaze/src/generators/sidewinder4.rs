@@ -1,3 +1,5 @@
+//! The sidewinder algorithm on the square wall grid.
+
 use crate::generators::{
     GenerationStep, GenerationSteps, GenerationVisitor, MazeGenerator2D, VecGenerationVisitor,
 };
@@ -7,7 +9,12 @@ use crate::wall4_grid::Wall4Grid;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 
+/// Sidewinder maze generator on a [`Wall4Grid`].
+///
+/// Each row is cut into horizontal runs. Each run opens one passage to the north from a
+/// random cell. The north row is one open corridor.
 pub struct Sidewinder4 {
+    /// Seed of the random number generator. Every value, `0` included, is valid.
     rng_seed: u64,
 }
 
@@ -19,6 +26,9 @@ impl Default for Sidewinder4 {
 }
 
 impl Sidewinder4 {
+    /// Generates a maze of `width` × `height` cells and records the steps of the run.
+    ///
+    /// A zero width or height gives an empty grid and only [`GenerationStep::Complete`].
     fn generate_with_steps(&self, width: usize, height: usize) -> (Wall4Grid, Vec<GenerationStep>) {
         let mut grid = Wall4Grid::new(width, height);
         let mut visitor = VecGenerationVisitor::default();
