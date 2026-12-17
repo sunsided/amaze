@@ -12,8 +12,12 @@ use core::ops::Index;
 #[derive(Debug, Clone, Eq, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct AdjacencyListOf<C> {
+    /// The number of cells in a row of the source grid.
     pub width: usize,
+    /// The number of rows of the source grid.
     pub height: usize,
+    /// The open neighbours of each cell, at the cell's row-major index.
+    /// The length is `width × height`.
     pub neighbors: Vec<Vec<C>>,
 }
 
@@ -21,10 +25,17 @@ pub struct AdjacencyListOf<C> {
 pub type AdjacencyList = AdjacencyListOf<GridCoord2D>;
 
 impl<C: WallCell> AdjacencyListOf<C> {
+    /// Returns the cells that `coord` has an open passage to.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `coord` is outside the grid. Use [`Self::get_neighbors`] to check first.
     pub fn neighbors(&self, coord: C) -> &[C] {
         &self.neighbors[coord.index(self.width, self.height)]
     }
 
+    /// Returns the cells that `coord` has an open passage to, or `None` when `coord` is
+    /// outside the grid.
     pub fn get_neighbors(&self, coord: C) -> Option<&[C]> {
         if !coord.within(self.width, self.height) {
             return None;
@@ -201,6 +212,6 @@ mod tests {
 
         assert_eq!(adjacency.width, 0);
         assert_eq!(adjacency.height, 0);
-        assert!(adjacency.neighbors.is_empty());
+        assert_eq!(adjacency.neighbors, [] as [Vec<GridCoord2D>; 0]);
     }
 }

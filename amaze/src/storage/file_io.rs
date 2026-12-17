@@ -1,3 +1,5 @@
+//! Saving mazes to files and loading them back, in the binary or the JSON format.
+
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;
 use std::fs;
@@ -9,14 +11,21 @@ use super::binary_format::{FromBinary, ToBinary};
 #[cfg(feature = "json-format")]
 use super::json_format::{FromJson, ToJson};
 
+/// The file format to save or load a maze in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MazeFormat {
+    /// Select the format from the file extension: `.bin` for binary, `.json` for JSON.
+    /// Other extensions give [`MazeIoError::UnsupportedFormat`].
     Auto,
+    /// The compact binary format. Needs the `binary-format` feature.
     Binary,
+    /// The JSON format. Needs the `json-format` feature.
     Json,
 }
 
 impl MazeFormat {
+    /// Returns the format for the extension of `path`, or [`MazeFormat::Auto`] when the
+    /// extension is missing or unknown.
     fn from_extension(path: &Path) -> Self {
         match path.extension().and_then(|e| e.to_str()) {
             Some("bin") => MazeFormat::Binary,
@@ -26,13 +35,19 @@ impl MazeFormat {
     }
 }
 
+/// Why a maze file cannot be saved or loaded.
 #[derive(Debug)]
 pub enum MazeIoError {
+    /// Reading or writing the file failed, or a JSON file is not valid UTF-8.
     Io(io::Error),
+    /// The binary encoder or decoder refused the maze.
     #[cfg(feature = "binary-format")]
     Binary(super::BinaryError),
+    /// The JSON encoder or decoder refused the maze.
     #[cfg(feature = "json-format")]
     Json(super::JsonError),
+    /// The format is not known from the extension, or its crate feature is off. The text
+    /// tells which format was requested.
     UnsupportedFormat(String),
 }
 
@@ -71,6 +86,15 @@ impl From<super::JsonError> for MazeIoError {
     }
 }
 
+/// Writes the square maze `maze` to the file at `path`.
+///
+/// When `format` is [`MazeFormat::Auto`], the extension of `path` selects the format.
+///
+/// # Errors
+///
+/// Returns [`MazeIoError::UnsupportedFormat`] when the format is not known or its feature is
+/// off, `MazeIoError::Binary` or `MazeIoError::Json` when the encoder refuses the maze,
+/// and [`MazeIoError::Io`] when the file cannot be written.
 pub fn save_wall4_grid(
     path: impl AsRef<Path>,
     maze: &Wall4Grid,
@@ -96,12 +120,20 @@ pub fn save_wall4_grid(
             Ok(())
         }
         other => Err(MazeIoError::UnsupportedFormat(format!(
-            "cannot save square maze as {:?} (enable binary-format or json-format feature)",
-            other
+            "cannot save square maze as {other:?} (enable binary-format or json-format feature)"
         ))),
     }
 }
 
+/// Reads a square maze from the file at `path`.
+///
+/// When `format` is [`MazeFormat::Auto`], the extension of `path` selects the format.
+///
+/// # Errors
+///
+/// Returns [`MazeIoError::Io`] when the file cannot be read or a JSON file is not valid UTF-8,
+/// [`MazeIoError::UnsupportedFormat`] when the format is not known or its feature is off, and
+/// `MazeIoError::Binary` or `MazeIoError::Json` when the decoder refuses the data.
 pub fn load_wall4_grid(
     path: impl AsRef<Path>,
     format: MazeFormat,
@@ -122,12 +154,20 @@ pub fn load_wall4_grid(
             |e| MazeIoError::Io(io::Error::new(io::ErrorKind::InvalidData, e)),
         )?)?),
         other => Err(MazeIoError::UnsupportedFormat(format!(
-            "cannot load square maze as {:?} (enable binary-format or json-format feature)",
-            other
+            "cannot load square maze as {other:?} (enable binary-format or json-format feature)"
         ))),
     }
 }
 
+/// Writes the hex maze `maze` to the file at `path`.
+///
+/// When `format` is [`MazeFormat::Auto`], the extension of `path` selects the format.
+///
+/// # Errors
+///
+/// Returns [`MazeIoError::UnsupportedFormat`] when the format is not known or its feature is
+/// off, `MazeIoError::Binary` or `MazeIoError::Json` when the encoder refuses the maze,
+/// and [`MazeIoError::Io`] when the file cannot be written.
 pub fn save_wall6_grid(
     path: impl AsRef<Path>,
     maze: &Wall6Grid,
@@ -153,12 +193,20 @@ pub fn save_wall6_grid(
             Ok(())
         }
         other => Err(MazeIoError::UnsupportedFormat(format!(
-            "cannot save hex maze as {:?} (enable binary-format or json-format feature)",
-            other
+            "cannot save hex maze as {other:?} (enable binary-format or json-format feature)"
         ))),
     }
 }
 
+/// Reads a hex maze from the file at `path`.
+///
+/// When `format` is [`MazeFormat::Auto`], the extension of `path` selects the format.
+///
+/// # Errors
+///
+/// Returns [`MazeIoError::Io`] when the file cannot be read or a JSON file is not valid UTF-8,
+/// [`MazeIoError::UnsupportedFormat`] when the format is not known or its feature is off, and
+/// `MazeIoError::Binary` or `MazeIoError::Json` when the decoder refuses the data.
 pub fn load_wall6_grid(
     path: impl AsRef<Path>,
     format: MazeFormat,
@@ -179,8 +227,7 @@ pub fn load_wall6_grid(
             |e| MazeIoError::Io(io::Error::new(io::ErrorKind::InvalidData, e)),
         )?)?),
         other => Err(MazeIoError::UnsupportedFormat(format!(
-            "cannot load hex maze as {:?} (enable binary-format or json-format feature)",
-            other
+            "cannot load hex maze as {other:?} (enable binary-format or json-format feature)"
         ))),
     }
 }
@@ -192,8 +239,10 @@ mod tests {
     use core::sync::atomic::{AtomicUsize, Ordering};
     use std::path::PathBuf;
 
+    /// Counts the temporary paths handed out, so that parallel tests never share a file.
     static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
+    /// Returns a new path in the temporary directory with the extension `ext`.
     fn temp_path(ext: &str) -> PathBuf {
         let id = COUNTER.fetch_add(1, Ordering::SeqCst);
         std::env::temp_dir().join(format!("amaze_test_{}_{}.{}", std::process::id(), id, ext))

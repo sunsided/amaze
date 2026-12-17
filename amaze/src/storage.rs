@@ -1,3 +1,6 @@
+//! Save and load mazes: a compact binary format, JSON, and helpers that read and write
+//! files.
+
 #[cfg(feature = "binary-format")]
 mod binary_format;
 #[cfg(any(feature = "binary-format", feature = "json-format"))]

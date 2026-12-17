@@ -1,10 +1,14 @@
+//! Text drawings of square mazes, one character per cell, in box-drawing or hexadecimal
+//! characters.
+
 use crate::grid_coord_2d::GridCoord2D;
 use crate::prelude_alloc::*;
 use crate::room4::Door4;
 use crate::wall4_grid::Wall4Grid;
 
-/// See [UnicodeRenderStyle::Thin] for a usage example.
-#[allow(dead_code)]
+/// The 16 characters of [`UnicodeRenderStyle::Thin`], indexed by the open-door bits (W = 8, E = 4, S = 2, N = 1).
+///
+/// See [`UnicodeRenderStyle::Thin`] for a usage example.
 const UNICODE_SET_THIN: &[char] = &[
     ' ',        //   0b0000 - none
     '\u{2575}', // ╵ 0b0001 -    N
@@ -24,8 +28,9 @@ const UNICODE_SET_THIN: &[char] = &[
     '\u{253C}', // ┼ 0b1111 - WESN
 ];
 
-/// See [UnicodeRenderStyle::Double] for a usage example.
-#[allow(dead_code)]
+/// The 16 characters of [`UnicodeRenderStyle::Double`], indexed by the open-door bits (W = 8, E = 4, S = 2, N = 1).
+///
+/// See [`UnicodeRenderStyle::Double`] for a usage example.
 const UNICODE_SET_DOUBLE: &[char] = &[
     ' ',        //   0b0000 - none
     '\u{2568}', // ╨ 0b0001 -    N
@@ -45,8 +50,9 @@ const UNICODE_SET_DOUBLE: &[char] = &[
     '\u{256C}', // ╬ 0b1111 - WESN
 ];
 
-/// See [UnicodeRenderStyle::Heavy] for a usage example.
-#[allow(dead_code)]
+/// The 16 characters of [`UnicodeRenderStyle::Heavy`], indexed by the open-door bits (W = 8, E = 4, S = 2, N = 1).
+///
+/// See [`UnicodeRenderStyle::Heavy`] for a usage example.
 const UNICODE_SET_HEAVY: &[char] = &[
     ' ',        //   0b0000 - none
     '\u{2579}', // ╹ 0b0001 -    N
@@ -66,8 +72,9 @@ const UNICODE_SET_HEAVY: &[char] = &[
     '\u{254B}', // ╋ 0b1111 - WESN
 ];
 
-/// See [UnicodeRenderStyle::Hexadecimal] for a usage example.
-#[allow(dead_code)]
+/// The 16 characters of [`UnicodeRenderStyle::Hexadecimal`], indexed by the open-door bits (W = 8, E = 4, S = 2, N = 1).
+///
+/// See [`UnicodeRenderStyle::Hexadecimal`] for a usage example.
 const ASCII_SET_HEX: &[char] = &[
     '0', //   0b0000 - none
     '1', // ╨ 0b0001 -    N
@@ -87,6 +94,7 @@ const ASCII_SET_HEX: &[char] = &[
     'F', // ╬ 0b1111 - WESN
 ];
 
+/// The character set that [`UnicodeRenderer`] draws with.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum UnicodeRenderStyle {
     /// Renders the grid as thin unicode lines.
@@ -95,7 +103,7 @@ pub enum UnicodeRenderStyle {
     /// ```rust
     /// use amaze::renderers::{UnicodeRenderStyle, UnicodeRenderer};
     ///
-    /// let generator = amaze::generators::RecursiveBacktracker4::new_from_seed(0xdeadbeef);
+    /// let generator = amaze::generators::RecursiveBacktracker4::new_from_seed(0xdead_beef);
     /// let grid = generator.generate(6, 6);
     ///
     /// let renderer = UnicodeRenderer::new(UnicodeRenderStyle::Thin, true);
@@ -109,7 +117,7 @@ pub enum UnicodeRenderStyle {
     /// ```rust
     /// use amaze::renderers::{UnicodeRenderStyle, UnicodeRenderer};
     ///
-    /// let generator = amaze::generators::RecursiveBacktracker4::new_from_seed(0xdeadbeef);
+    /// let generator = amaze::generators::RecursiveBacktracker4::new_from_seed(0xdead_beef);
     /// let grid = generator.generate(6, 6);
     ///
     /// let renderer = UnicodeRenderer::new(UnicodeRenderStyle::Double, true);
@@ -123,7 +131,7 @@ pub enum UnicodeRenderStyle {
     /// ```rust
     /// use amaze::renderers::{UnicodeRenderStyle, UnicodeRenderer};
     ///
-    /// let generator = amaze::generators::RecursiveBacktracker4::new_from_seed(0xdeadbeef);
+    /// let generator = amaze::generators::RecursiveBacktracker4::new_from_seed(0xdead_beef);
     /// let grid = generator.generate(6, 6);
     ///
     /// let renderer = UnicodeRenderer::new(UnicodeRenderStyle::Heavy, true);
@@ -137,7 +145,7 @@ pub enum UnicodeRenderStyle {
     /// ```rust
     /// use amaze::renderers::{UnicodeRenderStyle, UnicodeRenderer};
     ///
-    /// let generator = amaze::generators::RecursiveBacktracker4::new_from_seed(0xdeadbeef);
+    /// let generator = amaze::generators::RecursiveBacktracker4::new_from_seed(0xdead_beef);
     /// let grid = generator.generate(6, 6);
     ///
     /// // With line breaks:
@@ -148,9 +156,12 @@ pub enum UnicodeRenderStyle {
     Hexadecimal,
 }
 
+/// Draws a square maze as text, one character per cell that shows the cell's open doors.
 #[derive(Debug, Clone)]
 pub struct UnicodeRenderer {
+    /// The 16 characters of the style, indexed by the open-door bits of a cell.
     table: &'static [char],
+    /// When `true`, a newline ends every row.
     line_breaks: bool,
 }
 
@@ -161,7 +172,7 @@ impl UnicodeRenderer {
     /// ```rust
     /// use amaze::renderers::{UnicodeRenderStyle, UnicodeRenderer};
     ///
-    /// let generator = amaze::generators::RecursiveBacktracker4::new_from_seed(0xdeadbeef);
+    /// let generator = amaze::generators::RecursiveBacktracker4::new_from_seed(0xdead_beef);
     /// let grid = generator.generate(6, 6);
     ///
     /// let renderer = UnicodeRenderer::new(UnicodeRenderStyle::Heavy, true);
@@ -172,6 +183,7 @@ impl UnicodeRenderer {
     /// let renderer = UnicodeRenderer::new(UnicodeRenderStyle::Heavy, false);
     /// assert_eq!(renderer.render(&grid), "╻┏━━━┓┃┣━━┓╹┃┗━┓┗┓┗━┓╹┏┫┏╸┃┏┛┃┗━┻┛╺┛");
     /// ```
+    #[must_use]
     pub fn new(style: UnicodeRenderStyle, line_breaks: bool) -> Self {
         Self {
             table: match style {
@@ -184,6 +196,7 @@ impl UnicodeRenderer {
         }
     }
 
+    /// Returns the character for a cell with the open doors `doors`.
     fn lookup(&self, doors: Door4) -> char {
         self.table[*doors as usize]
     }
@@ -191,7 +204,8 @@ impl UnicodeRenderer {
     /// Renders the specified grid.
     ///
     /// ## Example
-    /// See [Self::new].
+    /// See [`Self::new`].
+    #[must_use]
     pub fn render(&self, grid: &Wall4Grid) -> String {
         let mut output = String::default();
         for y in 0..grid.height() {
@@ -217,7 +231,7 @@ mod tests {
 
     #[test]
     fn heavy_works() {
-        let generator = RecursiveBacktracker4::new_from_seed(0xdeadbeef);
+        let generator = RecursiveBacktracker4::new_from_seed(0xdead_beef);
         let grid = generator.generate(6, 6);
 
         let renderer = UnicodeRenderer::new(UnicodeRenderStyle::Heavy, true);
@@ -237,7 +251,7 @@ mod tests {
 
     #[test]
     fn double_works() {
-        let generator = RecursiveBacktracker4::new_from_seed(0xdeadbeef);
+        let generator = RecursiveBacktracker4::new_from_seed(0xdead_beef);
         let grid = generator.generate(6, 6);
 
         let renderer = UnicodeRenderer::new(UnicodeRenderStyle::Double, true);
@@ -257,7 +271,7 @@ mod tests {
 
     #[test]
     fn thin_works() {
-        let generator = RecursiveBacktracker4::new_from_seed(0xdeadbeef);
+        let generator = RecursiveBacktracker4::new_from_seed(0xdead_beef);
         let grid = generator.generate(6, 6);
 
         let renderer = UnicodeRenderer::new(UnicodeRenderStyle::Thin, true);
@@ -277,7 +291,7 @@ mod tests {
 
     #[test]
     fn hex_works() {
-        let generator = RecursiveBacktracker4::new_from_seed(0xdeadbeef);
+        let generator = RecursiveBacktracker4::new_from_seed(0xdead_beef);
         let grid = generator.generate(6, 6);
 
         let renderer = UnicodeRenderer::new(UnicodeRenderStyle::Hexadecimal, true);

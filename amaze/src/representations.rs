@@ -1,3 +1,8 @@
+//! Graph views of a carved maze: adjacency lists and edge lists, for square and hex
+//! grids, with optional edge weights.
+//!
+//! Use them to feed a maze into graph algorithms outside this crate.
+
 mod adjacency_list;
 mod edge_list;
 mod hex_adjacency_list;

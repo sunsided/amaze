@@ -1,17 +1,29 @@
+//! The compact binary maze format: a 10-byte header, then one wall byte per cell.
+//!
+//! The header holds the magic bytes `AMZE`, the format version, the maze type code and the
+//! width and height as little-endian `u16` values.
+
 use super::cells::{WallCells, decode_cells};
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;
 use std::io;
 
+/// The four bytes at the start of every binary maze.
 const MAGIC: [u8; 4] = *b"AMZE";
+/// The format version that this module writes and reads. Other versions are refused.
 const VERSION: u8 = 1;
 /// The magic bytes, the version, the maze type and the two `u16` sides.
 const HEADER_LEN: usize = 10;
 
+/// Why a maze cannot be written to or read from the binary format.
 #[derive(Debug)]
 pub enum BinaryError {
+    /// An I/O operation failed.
     Io(io::Error),
+    /// The header is too short, has wrong magic bytes, an unknown version or a different
+    /// maze type. The text tells which check failed.
     InvalidHeader(String),
+    /// The header is valid but the size or the cell bytes are not. The text tells why.
     InvalidData(String),
 }
 
@@ -40,11 +52,27 @@ impl From<io::Error> for BinaryError {
     }
 }
 
+/// Encodes a maze into the binary format.
 pub trait ToBinary {
+    /// Returns the header and the wall bytes of the maze.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BinaryError::InvalidData`] when the width or the height is larger than
+    /// [`u16::MAX`].
     fn to_binary(&self) -> Result<Vec<u8>, BinaryError>;
 }
 
+/// Decodes a maze from the binary format.
 pub trait FromBinary: Sized {
+    /// Reads a maze from `data`, which must hold exactly the header and one byte per cell.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BinaryError::InvalidHeader`] when `data` is shorter than the header, the
+    /// magic bytes or the version do not match, or the data stores a different maze type.
+    /// Returns [`BinaryError::InvalidData`] when the cell count does not match the size or
+    /// a wall byte sets bits outside the grid's directions.
     fn from_binary(data: &[u8]) -> Result<Self, BinaryError>;
 }
 

@@ -32,7 +32,12 @@ pub(crate) enum CellError {
     /// `width × height` does not fit in `usize`.
     Size,
     /// There are not `width × height` cell bytes.
-    Count { expected: usize, got: usize },
+    Count {
+        /// The number of cells that the size gives.
+        expected: usize,
+        /// The number of cell bytes that the data holds.
+        got: usize,
+    },
     /// A wall byte sets bits outside the grid's directions.
     Byte(u8),
 }

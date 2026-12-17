@@ -17,6 +17,7 @@ mod tests {
     use crate::collections::HashSet;
     use crate::generators::RecursiveBacktracker6;
 
+    /// Returns a seeded 5 × 5 hex maze, the same for every call.
     fn make_hex_maze() -> Wall6Grid {
         RecursiveBacktracker6::new_from_seed(42).generate(5, 5)
     }
@@ -53,7 +54,7 @@ mod tests {
 
         assert_eq!(list.width, 0);
         assert_eq!(list.height, 0);
-        assert!(list.edges.is_empty());
+        assert_eq!(list.edges, [] as [HexEdge; 0]);
     }
 
     #[test]
@@ -90,6 +91,7 @@ mod petgraph_tests {
         NodeCount, VisitMap, Visitable,
     };
 
+    /// Returns a seeded 5 × 5 hex maze, the same for every call.
     fn make_hex_maze() -> Wall6Grid {
         RecursiveBacktracker6::new_from_seed(42).generate(5, 5)
     }
@@ -139,7 +141,7 @@ mod petgraph_tests {
         for coord in maze.coords() {
             let expected: HashSet<_> = maze.open_neighbors(coord).collect();
             let incident: Vec<_> = (&list).edges(coord).collect();
-            let actual: HashSet<_> = incident.iter().map(|edge| edge.target()).collect();
+            let actual: HashSet<_> = incident.iter().map(EdgeRef::target).collect();
 
             assert_eq!(incident.len(), expected.len());
             assert_eq!(actual, expected);
@@ -197,7 +199,10 @@ mod petgraph_tests {
         let maze = make_hex_maze();
         let list = HexEdgeList::from(&maze);
         let start = HexCoord::new(0, 0);
-        let goal = HexCoord::new((maze.width() - 1) as isize, (maze.height() - 1) as isize);
+        let goal = HexCoord::new(
+            isize::try_from(maze.width() - 1).unwrap(),
+            isize::try_from(maze.height() - 1).unwrap(),
+        );
 
         let path = astar(&list, start, |node| node == goal, |_| 1usize, |_| 0usize);
         assert!(path.is_some());
