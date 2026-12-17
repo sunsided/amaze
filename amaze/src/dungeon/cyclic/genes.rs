@@ -1,7 +1,8 @@
 //! Missions decoded from a vector of genes, for evolutionary search.
 
 use super::mission::{Link, Mission};
-use std::collections::VecDeque;
+use crate::collections::VecDeque;
+use crate::prelude_alloc::*;
 
 /// Genes before the per-room ones: the entrance cell and the number of rooms.
 const HEAD: usize = 2;

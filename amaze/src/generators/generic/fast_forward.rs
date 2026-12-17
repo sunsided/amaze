@@ -3,6 +3,7 @@
 use super::forest::next_unvisited;
 use super::neighbours::random_neighbour;
 use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, Topology, component_labels};
 use rand::RngExt;
 use rand::rngs::StdRng;

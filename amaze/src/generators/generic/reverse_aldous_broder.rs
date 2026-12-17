@@ -3,6 +3,7 @@
 use super::aldous_broder::component_sizes;
 use super::forest::{join_leftovers, next_unvisited};
 use super::{CellStep, CellVisitor, MazeGenerator, rng_from, seeded_constructors};
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, Topology};
 use rand::RngExt;
 use rand::rngs::StdRng;

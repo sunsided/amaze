@@ -1,11 +1,12 @@
 //! Loop insertion: reopening walls.
 
+use crate::collections::hash_map::Entry;
+use crate::collections::{HashMap, VecDeque};
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, Topology};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use std::collections::hash_map::Entry;
-use std::collections::{HashMap, VecDeque};
 
 /// Which walls [`add_loops`] reopens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,11 +1,12 @@
 //! Finds and breaks pinwheels: corridor crossings that look like a swastika by accident.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::{DungeonGrid, TileType};
+use crate::collections::{HashSet, VecDeque};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
-use std::collections::{HashSet, VecDeque};
 
 /// North, east, south and west, clockwise.
 const DIRECTIONS: [(isize, isize); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];

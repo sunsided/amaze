@@ -1,8 +1,9 @@
 //! The road network of a city as a graph of intersections and the runs between them.
 
 use super::{CityGrid, RoadClass, RoadShape, SLOTS};
+use crate::collections::HashMap;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
-use std::collections::HashMap;
+use crate::prelude_alloc::*;
 
 /// A road run between two nodes of a [`RoadGraph`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,9 +152,9 @@ fn follow(
 /// Returns the slot (bit of the road mask) of the step from `a` to its neighbour `b`.
 fn slot_towards(a: GridCoord2D, b: GridCoord2D) -> usize {
     match (b.x.cmp(&a.x), b.y.cmp(&a.y)) {
-        (_, std::cmp::Ordering::Less) => 0,
-        (std::cmp::Ordering::Greater, _) => 1,
-        (_, std::cmp::Ordering::Greater) => 2,
+        (_, core::cmp::Ordering::Less) => 0,
+        (core::cmp::Ordering::Greater, _) => 1,
+        (_, core::cmp::Ordering::Greater) => 2,
         _ => 3,
     }
 }

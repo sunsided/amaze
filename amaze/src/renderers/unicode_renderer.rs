@@ -1,4 +1,5 @@
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 use crate::room4::Door4;
 use crate::wall4_grid::Wall4Grid;
 

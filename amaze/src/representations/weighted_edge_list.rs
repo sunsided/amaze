@@ -1,6 +1,7 @@
 //! Weighted passage lists of the square and hex wall grids.
 
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 use crate::wall_cell::WallCell;
 
 /// An open passage between two neighbouring cells with its cost, `from` sorting before

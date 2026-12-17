@@ -1,18 +1,19 @@
 //! Agent-based road growth after Parish and Müller: proposed road segments are checked
 //! against the network built so far, and accepted ones propose more.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::geometry::{Point, Segment, coordinate};
 use super::{CityGrid, CityTile, RoadClass};
+use crate::collections::BinaryHeap;
 use crate::grid_coord_2d::line4;
 use crate::noise::Noise;
+use core::cmp::Reverse;
+use core::f64::consts::{FRAC_PI_2, PI, TAU};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
-use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 /// Delay before a street proposed by a highway is considered, so highways grow first.
 const STREET_DELAY: u32 = 6;
@@ -254,6 +255,7 @@ impl RoadGrowth {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for RoadGrowth {
     fn default() -> Self {
         Self::new(rand::random())

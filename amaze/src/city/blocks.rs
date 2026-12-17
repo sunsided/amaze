@@ -1,5 +1,6 @@
 //! Block-subdivision cities: recursive splits become roads, the leaves become blocks.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -190,6 +191,7 @@ impl BlockCity {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for BlockCity {
     fn default() -> Self {
         Self::new(rand::random())

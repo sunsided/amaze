@@ -3,6 +3,7 @@
 use super::square::index_as_f32;
 use super::{CellId, Point2, Topology};
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 
 /// Height of an equilateral triangle with unit edges: `√3 / 2`.
 const TRIANGLE_HEIGHT: f32 = 0.866_025_4;

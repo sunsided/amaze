@@ -1,5 +1,6 @@
 //! Space colonization: branching networks grown towards scattered attractor points.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -188,6 +189,7 @@ impl SpaceColonization {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for SpaceColonization {
     fn default() -> Self {
         Self::new(rand::random())

@@ -1,9 +1,11 @@
 //! Evolutionary Wave Function Collapse: evolve the small input sample, not the output.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use crate::automaton::{CellularAutomaton, Rule};
+use crate::collections::HashMap;
 use crate::topology::SquareTopology;
 use crate::wfc::OverlappingModel;
 use evolutionary_planning::ga::{Config, Ga, Operators};
@@ -12,7 +14,6 @@ use evolutionary_planning::operators::discrete::{BitFlip, RandomBits};
 use evolutionary_planning::operators::selection::Tournament;
 use evolutionary_planning::operators::sequence::UniformCrossover;
 use evolutionary_planning::{Limits, SplitMix64};
-use std::collections::HashMap;
 
 /// Cost of a sample whose output could not be generated.
 const CONTRADICTION: f64 = 10.0;

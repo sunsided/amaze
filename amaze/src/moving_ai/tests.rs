@@ -21,7 +21,7 @@ fn diagonals_cost_root_two_and_never_cut_corners() {
     let open = map(&["...", "...", "..."]);
     let walled = map(&[".@.", "...", "..."]);
 
-    assert!((open.octile_distances(0)[8] - 2.0 * std::f64::consts::SQRT_2).abs() < 1e-9);
+    assert!((open.octile_distances(0)[8] - 2.0 * core::f64::consts::SQRT_2).abs() < 1e-9);
     // The wall at (1, 0) forbids the diagonal from (0, 0), which would give 1 + √2.
     assert!((walled.octile_distances(0)[5] - 3.0).abs() < 1e-9);
 }

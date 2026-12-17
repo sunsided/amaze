@@ -1,5 +1,6 @@
 //! The classical seven-circuit (Cretan) labyrinth on a polar grid.
 
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, PolarTopology};
 
 /// The order in which the path visits the circuits, numbered from the outside in; the

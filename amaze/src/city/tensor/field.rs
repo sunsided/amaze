@@ -1,6 +1,7 @@
 //! A tensor field blended from grid and radial basis fields.
 
 use crate::city::geometry::Point;
+use crate::prelude_alloc::*;
 
 /// Share of the summed weights below which the blended tensor counts as degenerate.
 const DEGENERATE: f64 = 0.05;
@@ -81,7 +82,7 @@ impl TensorField {
 
         let angle = b.atan2(a) / 2.0
             + if minor {
-                std::f64::consts::FRAC_PI_2
+                core::f64::consts::FRAC_PI_2
             } else {
                 0.0
             };

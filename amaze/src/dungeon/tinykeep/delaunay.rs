@@ -1,6 +1,7 @@
 //! Delaunay triangulation by Bowyer-Watson, for picking loop corridors.
 
-use std::collections::HashMap;
+use crate::collections::HashMap;
+use crate::prelude_alloc::*;
 
 /// Returns the edges `(a, b)`, `a < b`, of the Delaunay triangulation of `points`, sorted.
 ///

@@ -36,8 +36,8 @@ pub enum MazeIoError {
     UnsupportedFormat(String),
 }
 
-impl std::fmt::Display for MazeIoError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for MazeIoError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             MazeIoError::Io(e) => write!(f, "I/O error: {e}"),
             #[cfg(feature = "binary-format")]
@@ -49,7 +49,7 @@ impl std::fmt::Display for MazeIoError {
     }
 }
 
-impl std::error::Error for MazeIoError {}
+impl core::error::Error for MazeIoError {}
 
 impl From<io::Error> for MazeIoError {
     fn from(e: io::Error) -> Self {
@@ -118,7 +118,7 @@ pub fn load_wall4_grid(
         #[cfg(feature = "binary-format")]
         MazeFormat::Binary => Ok(Wall4Grid::from_binary(&data)?),
         #[cfg(feature = "json-format")]
-        MazeFormat::Json => Ok(Wall4Grid::from_json(std::str::from_utf8(&data).map_err(
+        MazeFormat::Json => Ok(Wall4Grid::from_json(core::str::from_utf8(&data).map_err(
             |e| MazeIoError::Io(io::Error::new(io::ErrorKind::InvalidData, e)),
         )?)?),
         other => Err(MazeIoError::UnsupportedFormat(format!(
@@ -175,7 +175,7 @@ pub fn load_wall6_grid(
         #[cfg(feature = "binary-format")]
         MazeFormat::Binary => Ok(Wall6Grid::from_binary(&data)?),
         #[cfg(feature = "json-format")]
-        MazeFormat::Json => Ok(Wall6Grid::from_json(std::str::from_utf8(&data).map_err(
+        MazeFormat::Json => Ok(Wall6Grid::from_json(core::str::from_utf8(&data).map_err(
             |e| MazeIoError::Io(io::Error::new(io::ErrorKind::InvalidData, e)),
         )?)?),
         other => Err(MazeIoError::UnsupportedFormat(format!(
@@ -189,8 +189,8 @@ pub fn load_wall6_grid(
 mod tests {
     use super::*;
     use crate::generators::RecursiveBacktracker4;
+    use core::sync::atomic::{AtomicUsize, Ordering};
     use std::path::PathBuf;
-    use std::sync::atomic::{AtomicUsize, Ordering};
 
     static COUNTER: AtomicUsize = AtomicUsize::new(0);
 

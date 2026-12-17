@@ -1,5 +1,6 @@
 //! Chokepoints: the cells and links whose removal splits a map apart.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

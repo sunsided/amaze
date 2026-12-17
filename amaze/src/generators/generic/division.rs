@@ -8,6 +8,7 @@
 use super::forest::join_leftovers;
 use super::{CellStep, CellVisitor};
 use crate::generators::helpers::union_find::UnionFind;
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, Point2, Topology};
 use rand::RngExt;
 use rand::rngs::StdRng;

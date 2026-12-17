@@ -2,6 +2,7 @@
 
 use super::{CellId, Point2, SquareTopology, Topology};
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 
 /// Keeps only some cells of the topology `T`; links to removed cells vanish.
 ///

@@ -3,6 +3,7 @@
 //! searches a registered generator's parameters and seed for maps that differ along two
 //! measures, keeping the best-connected map for every combination.
 
+use crate::prelude_alloc::*;
 mod missions;
 mod repair;
 mod roads;
@@ -15,6 +16,7 @@ pub use repair::{LevelRepair, RepairedLevel};
 pub use roads::{RoadElite, RoadExplorer};
 pub use wfc::{EvolvedSample, SampleEvolver};
 
+use crate::collections::VecDeque;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::registry::{Generator, Map, ParamKind, Settings, Value};
 use crate::topology::Topology;
@@ -22,7 +24,6 @@ use evolutionary_planning::map_elites::{Config, Grid, MapElites};
 use evolutionary_planning::operators::real::{Bounds, Clamp, Gaussian};
 use evolutionary_planning::operators::{NoCrossover, Variation};
 use evolutionary_planning::{Limits, SplitMix64};
-use std::collections::VecDeque;
 
 /// A property of a map, as a share between 0 and 1, that the archive spreads its maps
 /// along.

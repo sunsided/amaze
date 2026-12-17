@@ -10,6 +10,7 @@
 //!     C -->|yes| D[Done]
 //! ```
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -22,11 +23,11 @@ pub use blocks::{BlockSynthesis, SolvedBlock};
 pub use overlapping::{OverlappingModel, SampleError};
 pub use tileset::{Tile, Tileset, TilesetError};
 
+use crate::collections::{BinaryHeap, HashMap, VecDeque};
 use crate::topology::{CellId, Topology};
+use core::cmp::Ordering;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::cmp::Ordering;
-use std::collections::{BinaryHeap, HashMap, VecDeque};
 
 /// One event of a [`Wfc`] run, for animation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,8 +62,8 @@ pub enum WfcError {
     BudgetExhausted,
 }
 
-impl std::fmt::Display for WfcError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for WfcError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Unsatisfiable => write!(f, "no tiling satisfies the adjacency rules"),
             Self::BudgetExhausted => write!(f, "the backtrack budget ran out"),
@@ -70,7 +71,7 @@ impl std::fmt::Display for WfcError {
     }
 }
 
-impl std::error::Error for WfcError {}
+impl core::error::Error for WfcError {}
 
 /// Tiled Wave Function Collapse (Gumin; as constraint solving: Karth and Smith 2017) over
 /// any [`Topology`]. Every cell starts with every tile whose sockets fit its slot count;
@@ -95,7 +96,7 @@ impl std::error::Error for WfcError {}
 /// let grid = SquareTopology::new(12, 8);
 /// let tiles = Wfc::new(&grid, &tileset, 7).solve()?;
 /// assert_eq!(tiles.len(), grid.cell_count());
-/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// # Ok::<(), Box<dyn core::error::Error>>(())
 /// ```
 #[derive(Debug, Clone, Copy)]
 pub struct Wfc<'a, T> {

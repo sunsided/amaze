@@ -1,6 +1,7 @@
 //! Square grids whose passages may tunnel under straight corridors (weave mazes).
 
 use super::{CellId, Point2, SquareTopology, Topology};
+use crate::prelude_alloc::*;
 
 /// A rectangular grid where a passage may also run under a neighbouring cell to the cell
 /// beyond it, as in Jamis Buck's weave mazes.

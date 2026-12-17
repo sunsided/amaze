@@ -47,6 +47,7 @@
 //! assert!(!grid.is_connected());
 //! ```
 
+use crate::prelude_alloc::*;
 mod cairo;
 mod components;
 mod cube;
@@ -83,7 +84,7 @@ pub use triangle::TriangleTopology;
 pub use weave::WeaveTopology;
 pub use wrapped::{Wrap, WrappedSquareTopology};
 
-use std::ops::Range;
+use core::ops::Range;
 
 /// Dense identifier of a cell within one [`Topology`], in `0..cell_count()`.
 pub type CellId = usize;

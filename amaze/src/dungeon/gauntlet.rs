@@ -1,5 +1,6 @@
 //! Gauntlets: one run of wide rooms from start to end, or around a loop.
 
+use crate::prelude_alloc::*;
 mod route;
 #[cfg(test)]
 mod tests;

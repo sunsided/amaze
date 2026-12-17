@@ -3,6 +3,7 @@
 use crate::dungeon::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::grid_rect::GridRect;
+use crate::prelude_alloc::*;
 
 /// A fix-up pass; each keeps every floor reachable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

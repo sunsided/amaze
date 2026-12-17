@@ -3,10 +3,11 @@
 use super::forest::next_unvisited;
 use super::neighbours::weighted_neighbour_where;
 use super::{CellStep, CellVisitor, MazeGenerator, SlotWeights, rng_from};
+use crate::collections::VecDeque;
 use crate::generators::{CellSelector, NewestCell};
+use crate::prelude_alloc::*;
 use crate::topology::{PassageGrid, Topology};
 use rand::RngExt;
-use std::collections::VecDeque;
 
 /// Growing tree: keep a list of active cells, pick one with a [`CellSelector`], carve to a
 /// random unvisited neighbour or retire the cell when it has none.
@@ -42,6 +43,7 @@ impl<S: CellSelector> GrowingTree<S> {
         self
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed and the given selector.
     #[must_use]
     pub fn new_random(selector: S) -> Self {
@@ -61,6 +63,7 @@ impl<S: CellSelector> GrowingTree<S> {
     }
 }
 
+#[cfg(feature = "std")]
 impl<S: CellSelector + Default> Default for GrowingTree<S> {
     fn default() -> Self {
         Self::new_random(S::default())

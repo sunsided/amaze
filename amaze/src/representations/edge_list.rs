@@ -1,6 +1,7 @@
 //! Undirected passage lists of the square and hex wall grids, with `petgraph` traversal.
 
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 use crate::wall_cell::WallCell;
 
 /// An open passage between two neighbouring cells, `from` sorting before `to`.
@@ -97,7 +98,7 @@ pub struct NodeIdentifiers<C> {
     width: usize,
     next: usize,
     total: usize,
-    cell: std::marker::PhantomData<C>,
+    cell: core::marker::PhantomData<C>,
 }
 
 #[cfg(feature = "petgraph")]
@@ -108,7 +109,7 @@ impl<C: WallCell> NodeIdentifiers<C> {
             width,
             next: 0,
             total: width * height,
-            cell: std::marker::PhantomData,
+            cell: core::marker::PhantomData,
         }
     }
 }
@@ -130,7 +131,7 @@ impl<C: WallCell> Iterator for NodeIdentifiers<C> {
 
 #[cfg(feature = "petgraph")]
 pub struct EdgeReferences<'a, C> {
-    iter: std::iter::Enumerate<std::slice::Iter<'a, EdgeOf<C>>>,
+    iter: core::iter::Enumerate<core::slice::Iter<'a, EdgeOf<C>>>,
 }
 
 #[cfg(feature = "petgraph")]
@@ -188,7 +189,7 @@ impl<C: WallCell> petgraph::visit::IntoNodeIdentifiers for &EdgeListOf<C> {
 
 #[cfg(feature = "petgraph")]
 impl<C: WallCell> petgraph::visit::IntoNeighbors for &EdgeListOf<C> {
-    type Neighbors = std::vec::IntoIter<C>;
+    type Neighbors = alloc::vec::IntoIter<C>;
 
     fn neighbors(self, a: Self::NodeId) -> Self::Neighbors {
         self.edges
@@ -221,7 +222,7 @@ impl<'a, C: WallCell> petgraph::visit::IntoEdgeReferences for &'a EdgeListOf<C> 
 
 #[cfg(feature = "petgraph")]
 impl<C: WallCell> petgraph::visit::IntoEdges for &EdgeListOf<C> {
-    type Edges = std::vec::IntoIter<PetgraphEdgeRef<C>>;
+    type Edges = alloc::vec::IntoIter<PetgraphEdgeRef<C>>;
 
     fn edges(self, a: Self::NodeId) -> Self::Edges {
         self.edges
@@ -265,8 +266,8 @@ impl<C: WallCell> petgraph::visit::Visitable for EdgeListOf<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::collections::HashSet;
     use crate::generators::RecursiveBacktracker4;
-    use std::collections::HashSet;
 
     #[test]
     fn edge_count_matches_door_count() {
@@ -337,13 +338,13 @@ mod tests {
 #[cfg(all(test, feature = "petgraph"))]
 mod petgraph_tests {
     use super::*;
+    use crate::collections::HashSet;
     use crate::generators::RecursiveBacktracker4;
     use petgraph::algo::astar;
     use petgraph::visit::{
         Bfs, EdgeCount, EdgeRef, IntoEdgeReferences, IntoEdges, IntoNeighbors, IntoNodeIdentifiers,
         NodeCount, VisitMap, Visitable,
     };
-    use std::collections::HashSet;
 
     #[test]
     fn node_count_matches_grid_cells() {

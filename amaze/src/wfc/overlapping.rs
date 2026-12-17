@@ -1,15 +1,16 @@
 //! Overlapping Wave Function Collapse: learn N × N patterns from a sample, then generate
 //! outputs whose every N × N window is one of them.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 mod wave;
 
 use super::WfcError;
+use crate::collections::HashMap;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
-use std::collections::HashMap;
 use wave::Wave;
 
 /// Offsets of the four neighbouring pattern positions: east, south, west, north.
@@ -26,8 +27,8 @@ pub enum SampleError {
     BadPatternSize,
 }
 
-impl std::fmt::Display for SampleError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for SampleError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Empty => write!(f, "the sample is empty"),
             Self::Ragged => write!(f, "the sample's lines differ in length"),
@@ -36,7 +37,7 @@ impl std::fmt::Display for SampleError {
     }
 }
 
-impl std::error::Error for SampleError {}
+impl core::error::Error for SampleError {}
 
 /// The overlapping model of Wave Function Collapse (Gumin): every N × N window of an
 /// ASCII sample, with its rotations and reflections, is a pattern weighted by how often
@@ -55,7 +56,7 @@ impl std::error::Error for SampleError {}
 /// let rows = model.generate(40, 20, 1)?;
 /// assert_eq!(rows.len(), 20);
 /// assert!(rows.iter().all(|row| row.chars().count() == 40));
-/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// # Ok::<(), Box<dyn core::error::Error>>(())
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 pub struct OverlappingModel {

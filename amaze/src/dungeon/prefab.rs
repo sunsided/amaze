@@ -1,14 +1,15 @@
 //! Hand-made ASCII prefabs stamped into finished dungeons, with rotations and mirrors.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
+use core::fmt;
+use core::str::FromStr;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::fmt;
-use std::str::FromStr;
 
 /// A hand-made piece of dungeon: a rectangle of tiles, some of them wildcards that leave
 /// the dungeon as it is.
@@ -55,7 +56,7 @@ impl fmt::Display for PrefabError {
     }
 }
 
-impl std::error::Error for PrefabError {}
+impl core::error::Error for PrefabError {}
 
 impl FromStr for Prefab {
     type Err = PrefabError;
@@ -79,7 +80,7 @@ impl FromStr for Prefab {
                 });
             }
 
-            tiles.extend(std::iter::repeat_n(None, width - row.chars().count()));
+            tiles.extend(core::iter::repeat_n(None, width - row.chars().count()));
         }
 
         if tiles.iter().all(Option::is_none) {

@@ -19,6 +19,7 @@
 //! tiles of a blob tileset and [`blob_tile`] numbers those `0..47`
 //! (Boris the Brave, *Tileset roundup*).
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

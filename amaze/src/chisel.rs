@@ -1,15 +1,16 @@
 //! Chiseled paths: random paths found by removing cells a path does not need.
 
+use crate::prelude_alloc::*;
 mod sketch;
 #[cfg(test)]
 mod tests;
 
 pub use sketch::{SketchError, SketchPath, WINDING};
 
+use crate::collections::VecDeque;
 use crate::topology::{CellId, Topology};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::collections::VecDeque;
 
 /// Chiseled paths (Boris the Brave): start with every cell open, then visit the cells in a
 /// random order and close each one that start and goal stay connected without. A cell that

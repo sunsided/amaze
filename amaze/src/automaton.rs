@@ -28,6 +28,7 @@
 //! assert_eq!(maze.open_region_count(), 1);
 //! ```
 
+use crate::prelude_alloc::*;
 mod regions;
 mod rule;
 #[cfg(test)]

@@ -1,10 +1,11 @@
 //! Irregular grids given as polygon meshes, where faces are cells.
 
+use crate::prelude_alloc::*;
 mod penrose;
 mod townscaper;
 
 use super::{CellId, MAX_SLOTS, Point2, Topology};
-use std::collections::HashMap;
+use crate::collections::HashMap;
 
 /// A grid of arbitrary polygons: each face of a mesh is a cell, and two cells are
 /// neighbours when they share an edge.

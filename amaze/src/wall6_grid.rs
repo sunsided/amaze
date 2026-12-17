@@ -1,7 +1,8 @@
+use crate::collections::VecDeque;
 use crate::direction6::Direction6;
 use crate::hex_coord::HexCoord;
-use std::collections::VecDeque;
-use std::ops::{Index, IndexMut};
+use crate::prelude_alloc::*;
+use core::ops::{Index, IndexMut};
 
 pub type Wall6 = Direction6;
 

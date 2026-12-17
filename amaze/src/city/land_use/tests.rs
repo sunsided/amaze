@@ -2,8 +2,8 @@
 
 use super::{LandUseGrowth, Zone, ZonedCity};
 use crate::city::CityTile;
+use crate::collections::{HashSet, VecDeque};
 use crate::grid_coord_2d::GridCoord2D;
-use std::collections::{HashSet, VecDeque};
 
 /// Returns the number of road tiles 4-connected to the first one, and all road tiles.
 fn roads(town: &ZonedCity) -> (usize, usize) {

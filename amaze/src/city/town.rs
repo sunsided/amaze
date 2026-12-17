@@ -1,14 +1,15 @@
 //! Walled medieval towns: Voronoi wards inside a wall, roads from the gates to a market.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::geometry::{Point, coordinate};
 use super::{CityGrid, CityTile, RoadClass};
 use crate::grid_coord_2d::{GridCoord2D, line4};
+use core::f64::consts::TAU;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::f64::consts::TAU;
 
 /// A walled medieval town after Watabou's generator, on tiles: ward seeds scattered in a
 /// disc are relaxed with Lloyd's algorithm, every tile inside the town belongs to its
@@ -156,6 +157,7 @@ impl MedievalTown {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for MedievalTown {
     fn default() -> Self {
         Self::new(rand::random())
@@ -208,7 +210,7 @@ impl Town {
 
     /// Returns `count` ward seeds spread over the town in a sunflower pattern with jitter.
     fn scatter(&self, count: usize, rng: &mut StdRng) -> Vec<Point> {
-        let golden = std::f64::consts::PI * (3.0 - 5.0_f64.sqrt());
+        let golden = core::f64::consts::PI * (3.0 - 5.0_f64.sqrt());
         (0..count)
             .map(|i| {
                 let r = self.radius * 0.9 * ((coordinate(i) + 0.5) / coordinate(count)).sqrt();

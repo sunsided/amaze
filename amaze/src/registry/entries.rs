@@ -25,6 +25,7 @@ use crate::grid_coord_2d::GridCoord2D;
 use crate::infinite::InfiniteMaze;
 use crate::labyrinth::unicursal;
 use crate::postprocess::braid;
+use crate::prelude_alloc::*;
 use crate::rewrite::{Program, examples};
 #[cfg(feature = "rrt")]
 use crate::rrt::RrtNetwork;
@@ -1401,7 +1402,7 @@ fn elite_lanes(settings: &Settings) -> CityGrid {
         .min_by(|a, b| {
             key(a)
                 .partial_cmp(&key(b))
-                .unwrap_or(std::cmp::Ordering::Equal)
+                .unwrap_or(core::cmp::Ordering::Equal)
         })
         .map_or_else(
             || CityGrid::new(settings.width, settings.height),

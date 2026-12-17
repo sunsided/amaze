@@ -1,6 +1,7 @@
 //! Connected components of a topology's neighbour graph.
 
 use super::{CellId, Topology};
+use crate::prelude_alloc::*;
 
 /// Labels every cell of `topology` with the connected component it belongs to.
 ///

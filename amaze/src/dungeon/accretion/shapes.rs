@@ -2,6 +2,7 @@
 
 use crate::automaton::{CellularAutomaton, Rule};
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 use crate::topology::{Square8Topology, Topology};
 use rand::rngs::StdRng;
 use rand::{Rng, RngExt};

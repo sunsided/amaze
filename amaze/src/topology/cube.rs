@@ -1,5 +1,6 @@
 //! The surface of a cube: six square faces of `n × n` cells, unfolded into a cross.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

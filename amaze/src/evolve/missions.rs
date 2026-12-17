@@ -1,5 +1,6 @@
 //! MAP-Elites over lock-and-key dungeon missions.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

@@ -1,11 +1,12 @@
 //! Open and closed passages between the cells of any [`Topology`].
 
+use crate::prelude_alloc::*;
 mod conversions;
 #[cfg(test)]
 mod tests;
 
 use super::{CellId, MAX_SLOTS, Topology};
-use std::collections::VecDeque;
+use crate::collections::VecDeque;
 
 /// A maze on an arbitrary [`Topology`]: for every cell, which of its slots are open.
 ///
@@ -255,9 +256,9 @@ impl<T: Topology> PassageGrid<T> {
             let distances = self.distances(from);
             // The lowest cell wins ties, so the result is deterministic.
             (0..distances.len())
-                .filter_map(|c| distances[c].map(|d| (d, std::cmp::Reverse(c))))
+                .filter_map(|c| distances[c].map(|d| (d, core::cmp::Reverse(c))))
                 .max()
-                .map_or((from, 0), |(d, std::cmp::Reverse(c))| (c, d))
+                .map_or((from, 0), |(d, core::cmp::Reverse(c))| (c, d))
         };
         let (first, _) = farthest(cell);
         let (second, length) = farthest(first);

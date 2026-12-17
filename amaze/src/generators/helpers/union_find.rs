@@ -1,3 +1,4 @@
+use crate::prelude_alloc::*;
 #[derive(Debug, Clone)]
 pub struct UnionFind {
     parent: Vec<usize>,
@@ -29,9 +30,9 @@ impl UnionFind {
         }
 
         match self.rank[ra].cmp(&self.rank[rb]) {
-            std::cmp::Ordering::Less => self.parent[ra] = rb,
-            std::cmp::Ordering::Greater => self.parent[rb] = ra,
-            std::cmp::Ordering::Equal => {
+            core::cmp::Ordering::Less => self.parent[ra] = rb,
+            core::cmp::Ordering::Greater => self.parent[rb] = ra,
+            core::cmp::Ordering::Equal => {
                 self.parent[rb] = ra;
                 self.rank[ra] += 1;
             }

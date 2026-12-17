@@ -3,9 +3,10 @@
 
 use crate::grid_coord_2d::GridCoord2D;
 use crate::hex_coord::HexCoord;
+use crate::prelude_alloc::*;
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;
-use std::hash::Hash;
+use core::hash::Hash;
 
 /// A cell coordinate of a wall grid: [`GridCoord2D`] of [`Wall4Grid`] or [`HexCoord`] of
 /// [`Wall6Grid`].

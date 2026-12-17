@@ -1,9 +1,10 @@
 //! Joining the open regions of an automaton.
 
 use super::CellularAutomaton;
+use crate::collections::{BinaryHeap, VecDeque};
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, Topology};
-use std::cmp::Reverse;
-use std::collections::{BinaryHeap, VecDeque};
+use core::cmp::Reverse;
 
 /// Marks cells that belong to no open region (walls) in a label vector.
 const WALL: usize = usize::MAX;
@@ -40,11 +41,11 @@ impl<T: Topology> CellularAutomaton<T> {
                 .iter()
                 .max_by_key(|&&label| members[label].len())
                 .expect("the part holds regions");
-            let sources = std::mem::take(&mut members[main]);
+            let sources = core::mem::take(&mut members[main]);
             let mut search = CheapestPaths::new(labels.len(), sources);
             for _ in 1..regions.len() {
                 let end = search.next_region(self, &labels, main);
-                let mut joined = std::mem::take(&mut members[labels[end]]);
+                let mut joined = core::mem::take(&mut members[labels[end]]);
                 let mut cell = end;
                 while labels[cell] != main {
                     if self.alive[cell] {
@@ -73,7 +74,7 @@ impl<T: Topology> CellularAutomaton<T> {
             .iter()
             .filter(|&&l| l != WALL)
             .for_each(|&l| sizes[l] += 1);
-        let Some(largest) = (0..count).max_by_key(|&l| (sizes[l], std::cmp::Reverse(l))) else {
+        let Some(largest) = (0..count).max_by_key(|&l| (sizes[l], core::cmp::Reverse(l))) else {
             return;
         };
 

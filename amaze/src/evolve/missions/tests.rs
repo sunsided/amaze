@@ -1,8 +1,8 @@
 //! Tests of mission elites.
 
 use super::{MissionExplorer, MissionMeasure, measure};
+use crate::collections::HashSet;
 use crate::dungeon::Mission;
-use std::collections::HashSet;
 
 /// Returns whether the goal can be reached when the keys are picked up as rooms open.
 fn completable(mission: &Mission) -> bool {

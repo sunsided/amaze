@@ -1,9 +1,9 @@
 //! Tests of routed rooms.
 
 use super::RoutedRooms;
+use crate::collections::{HashSet, VecDeque};
 use crate::dungeon::DungeonGrid;
 use crate::grid_coord_2d::GridCoord2D;
-use std::collections::{HashSet, VecDeque};
 
 /// Returns how many floor tiles are 4-connected to `start`.
 fn reach(dungeon: &DungeonGrid, start: GridCoord2D) -> usize {

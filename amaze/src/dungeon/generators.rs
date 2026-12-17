@@ -1,6 +1,7 @@
 use crate::dungeon::{DungeonGrid, DungeonType, DynDungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::grid_rect::GridRect;
+use crate::prelude_alloc::*;
 use rand::prelude::IndexedRandom;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
@@ -84,7 +85,7 @@ impl DungeonGenerationVisitor for NoOpVisitor {
 
 /// Iterator over dungeon generation steps.
 pub struct DungeonGenerationSteps {
-    inner: std::vec::IntoIter<DungeonGenerationStep>,
+    inner: alloc::vec::IntoIter<DungeonGenerationStep>,
 }
 
 impl DungeonGenerationSteps {
@@ -105,6 +106,7 @@ impl Iterator for DungeonGenerationSteps {
 
 /// Trait for dungeon generators.
 pub trait DungeonGenerator {
+    #[cfg(feature = "std")]
     /// Create a new generator with a random seed.
     fn new_random() -> Self
     where
@@ -189,6 +191,7 @@ struct DynWalkContext<'a, V> {
 }
 
 impl DungeonWalkGenerator {
+    #[cfg(feature = "std")]
     /// Create a new generator of the specified type with a random seed.
     pub fn new_random(dungeon_type: DungeonType) -> Self {
         Self {
@@ -741,6 +744,7 @@ impl DungeonWalkGenerator {
 }
 
 impl DungeonGenerator for DungeonWalkGenerator {
+    #[cfg(feature = "std")]
     fn new_random() -> Self {
         Self::new_random(DungeonType::Caverns)
     }

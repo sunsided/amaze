@@ -1,7 +1,8 @@
 //! Settings as URL query strings: `seed=7&w=80&h=50&min-leaf=8`.
 
 use super::{Generator, ParamKind, Settings, Value};
-use std::fmt;
+use crate::prelude_alloc::*;
+use core::fmt;
 
 /// Why a query string could not be read.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,7 +22,7 @@ impl fmt::Display for QueryError {
     }
 }
 
-impl std::error::Error for QueryError {}
+impl core::error::Error for QueryError {}
 
 impl Generator {
     /// Returns `settings` as a query string: seed, width (`w`) and height (`h`), then one

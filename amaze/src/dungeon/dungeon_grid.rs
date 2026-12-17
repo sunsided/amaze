@@ -1,7 +1,8 @@
+use crate::collections::BTreeSet;
 use crate::dungeon::TileType;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
-use std::collections::BTreeSet;
-use std::ops::Index;
+use crate::prelude_alloc::*;
+use core::ops::Index;
 
 /// Grid representation for procedurally generated dungeons.
 ///

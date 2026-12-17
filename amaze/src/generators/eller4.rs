@@ -1,16 +1,18 @@
+use crate::collections::BTreeMap;
 use crate::generators::{
     GenerationStep, GenerationSteps, GenerationVisitor, MazeGenerator2D, VecGenerationVisitor,
 };
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 use crate::wall4_grid::Wall4Grid;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::collections::BTreeMap;
 
 pub struct Eller4 {
     rng_seed: u64,
 }
 
+#[cfg(feature = "std")]
 impl Default for Eller4 {
     fn default() -> Self {
         Self::new_random()
@@ -95,6 +97,7 @@ impl Eller4 {
 }
 
 impl MazeGenerator2D for Eller4 {
+    #[cfg(feature = "std")]
     fn new_random() -> Self {
         Self {
             rng_seed: rand::random(),

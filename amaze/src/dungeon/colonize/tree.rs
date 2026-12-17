@@ -1,5 +1,6 @@
 //! The growing tree of a space colonization.
 
+use crate::prelude_alloc::*;
 /// A point in tile units.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Point {

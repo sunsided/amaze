@@ -1,6 +1,7 @@
 //! Rooms joined by corridors that are routed all at once, so they keep apart instead of
 //! piling up.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -252,6 +253,7 @@ impl RoutedRooms {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for RoutedRooms {
     fn default() -> Self {
         Self::new(rand::random())

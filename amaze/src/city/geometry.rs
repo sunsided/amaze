@@ -1,6 +1,8 @@
 //! Plane geometry for road segments and streamlines.
 
 use crate::grid_coord_2d::GridCoord2D;
+#[cfg(not(feature = "std"))]
+use num_traits::Float;
 
 /// A point in tile units.
 #[derive(Debug, Clone, Copy, PartialEq)]

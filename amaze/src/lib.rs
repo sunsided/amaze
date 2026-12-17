@@ -100,6 +100,41 @@
 //!
 //! Licensed under EUPL-1.2 OR MIT OR Apache-2.0.
 
+#![cfg_attr(not(feature = "std"), no_std)]
+
+#[cfg(all(feature = "alloc", not(feature = "std")))]
+#[macro_use]
+extern crate alloc;
+#[cfg(feature = "std")]
+extern crate alloc;
+
+/// The collections the crate uses: `hashbrown`'s hash maps, the same with and without
+/// `std`, and `alloc`'s ordered ones and queues.
+#[cfg(feature = "alloc")]
+pub(crate) mod collections {
+    pub use alloc::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
+    pub use hashbrown::hash_map;
+
+    /// `hashbrown`'s map with its hasher and allocator pinned, as `std`'s has.
+    pub type HashMap<K, V> = hashbrown::HashMap<K, V>;
+
+    /// `hashbrown`'s set with its hasher and allocator pinned, as `std`'s has.
+    pub type HashSet<T> = hashbrown::HashSet<T>;
+}
+
+/// What the standard prelude gives a `std` build and a `no_std` build lacks: the
+/// `alloc` types and, through `libm`, the float methods.
+#[cfg(feature = "alloc")]
+#[allow(unused_imports)]
+pub(crate) mod prelude_alloc {
+    pub use alloc::borrow::ToOwned;
+    pub use alloc::boxed::Box;
+    pub use alloc::string::{String, ToString};
+    pub use alloc::vec::Vec;
+    #[cfg(not(feature = "std"))]
+    pub use num_traits::Float;
+}
+
 pub mod automaton;
 pub mod chisel;
 pub mod chokepoints;

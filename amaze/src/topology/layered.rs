@@ -1,6 +1,7 @@
 //! Stacks of another topology's grid: 3D mazes and multi-floor levels.
 
 use super::{CellId, Point2, Topology};
+use crate::prelude_alloc::*;
 
 /// Stacks `levels` copies of the topology `T` and links each cell to the same cell one level
 /// up and down, like stairs.

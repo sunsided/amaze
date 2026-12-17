@@ -1,5 +1,6 @@
 //! Pullen's texture measures of a maze on any topology.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

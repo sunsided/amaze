@@ -14,8 +14,8 @@ pub type HexEdgeList = EdgeListOf<HexCoord>;
 #[cfg(all(test, feature = "generator-hex-recursive-backtracker"))]
 mod tests {
     use super::*;
+    use crate::collections::HashSet;
     use crate::generators::RecursiveBacktracker6;
-    use std::collections::HashSet;
 
     fn make_hex_maze() -> Wall6Grid {
         RecursiveBacktracker6::new_from_seed(42).generate(5, 5)
@@ -82,13 +82,13 @@ mod tests {
 ))]
 mod petgraph_tests {
     use super::*;
+    use crate::collections::HashSet;
     use crate::generators::RecursiveBacktracker6;
     use petgraph::algo::astar;
     use petgraph::visit::{
         Bfs, EdgeCount, EdgeRef, IntoEdgeReferences, IntoEdges, IntoNeighbors, IntoNodeIdentifiers,
         NodeCount, VisitMap, Visitable,
     };
-    use std::collections::HashSet;
 
     fn make_hex_maze() -> Wall6Grid {
         RecursiveBacktracker6::new_from_seed(42).generate(5, 5)

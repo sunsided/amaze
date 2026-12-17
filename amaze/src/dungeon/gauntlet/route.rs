@@ -1,6 +1,7 @@
 //! Routes over a coarse grid that never cross or revisit a cell.
 
 use crate::dungeon::drunkard::share;
+use crate::prelude_alloc::*;
 use rand::RngExt;
 use rand::rngs::StdRng;
 
@@ -184,7 +185,7 @@ impl Route {
 
     /// Returns the cells in order, from the first one on.
     fn in_order(&self) -> Vec<usize> {
-        std::iter::successors(self.members.first().copied(), |&cell| self.next[cell])
+        core::iter::successors(self.members.first().copied(), |&cell| self.next[cell])
             .take(self.members.len())
             .collect()
     }

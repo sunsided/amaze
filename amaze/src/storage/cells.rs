@@ -4,7 +4,7 @@ use crate::direction4::Direction4;
 use crate::direction6::Direction6;
 use crate::wall4_grid::Wall4Grid;
 use crate::wall6_grid::Wall6Grid;
-use std::fmt;
+use core::fmt;
 
 /// A wall grid stored as one wall byte per cell, row by row.
 pub(crate) trait WallCells: Sized {

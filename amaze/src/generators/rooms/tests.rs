@@ -82,7 +82,7 @@ fn rooms_work_on_hex_grids_and_rooms_splitting_the_maze() {
     // A full-height room column splits the maze in two; doors must join both halves.
     let topology = HexTopology::new(9, 6);
     let column: Vec<usize> = (0..6).map(|row| row * 9 + 4).collect();
-    let maze = RoomMaze::new(std::slice::from_ref(&column), Wilson::new(3), 2).generate(topology);
+    let maze = RoomMaze::new(core::slice::from_ref(&column), Wilson::new(3), 2).generate(topology);
 
     assert!(maze.is_connected());
 }

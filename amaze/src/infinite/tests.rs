@@ -1,10 +1,10 @@
 //! Tests of chunk-local infinite worlds.
 
 use super::InfiniteMaze;
+use crate::collections::{HashSet, VecDeque};
 use crate::dungeon::DungeonGrid;
 use crate::dungeon::pinwheel::{Edge, pinwheels};
 use crate::grid_coord_2d::GridCoord2D;
-use std::collections::{HashSet, VecDeque};
 
 /// Returns the number of floor tiles 4-connected to the first one.
 fn reach(grid: &DungeonGrid, width: usize, height: usize) -> usize {

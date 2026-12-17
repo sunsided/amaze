@@ -76,7 +76,7 @@ fn same_seed_gives_same_dungeon() {
 fn replaying_the_steps_rebuilds_the_floors() {
     let mut steps = Vec::new();
     let dungeon = BspDungeon::new(5).generate_with(60, 40, &mut steps);
-    let mut floors = std::collections::HashSet::new();
+    let mut floors = crate::collections::HashSet::new();
     for step in &steps {
         match *step {
             crate::dungeon::DungeonGenerationStep::PlaceRoom { rect } => {

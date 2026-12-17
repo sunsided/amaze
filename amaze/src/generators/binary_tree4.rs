@@ -2,6 +2,7 @@ use crate::generators::{
     GenerationStep, GenerationSteps, GenerationVisitor, MazeGenerator2D, VecGenerationVisitor,
 };
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 use crate::wall4_grid::Wall4Grid;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
@@ -10,6 +11,7 @@ pub struct BinaryTree4 {
     rng_seed: u64,
 }
 
+#[cfg(feature = "std")]
 impl Default for BinaryTree4 {
     fn default() -> Self {
         Self::new_random()
@@ -62,6 +64,7 @@ impl BinaryTree4 {
 }
 
 impl MazeGenerator2D for BinaryTree4 {
+    #[cfg(feature = "std")]
     fn new_random() -> Self {
         Self {
             rng_seed: rand::random(),

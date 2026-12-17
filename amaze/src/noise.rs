@@ -1,5 +1,6 @@
 //! Small seeded coherent noise: Perlin, simplex and Worley, with fractal octaves.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -76,7 +77,7 @@ impl Noise {
             u,
         );
 
-        (lerp(bottom, top, v) * std::f64::consts::FRAC_1_SQRT_2 * 2.0).clamp(-1.0, 1.0)
+        (lerp(bottom, top, v) * core::f64::consts::FRAC_1_SQRT_2 * 2.0).clamp(-1.0, 1.0)
     }
 
     /// Returns simplex noise at `(x, y)`, in about `-1..=1` (Gustavson's formulation).

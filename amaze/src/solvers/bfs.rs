@@ -1,7 +1,7 @@
+use crate::collections::VecDeque;
 use crate::grid_coord_2d::{GridCoord2D, LinearizeCoords2D};
 use crate::solvers::{MazeSolver, rebuild_path};
 use crate::wall4_grid::Wall4Grid;
-use std::collections::VecDeque;
 
 #[derive(Debug, Copy, Clone, Default)]
 pub struct BfsSolver;

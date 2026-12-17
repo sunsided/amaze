@@ -1,12 +1,13 @@
 //! Tile carving shared by the room-and-corridor dungeons, and floor distances.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid, TileType};
+use crate::collections::{HashSet, VecDeque};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::grid_rect::GridRect;
-use std::collections::{HashSet, VecDeque};
 
 impl DungeonGrid {
     /// Returns the floor tiles reachable from `start` through edge neighbours, nearest first;

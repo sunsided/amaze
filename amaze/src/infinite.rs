@@ -5,11 +5,11 @@ mod rewire;
 #[cfg(test)]
 mod tests;
 
+use crate::collections::HashMap;
 use crate::dungeon::{DungeonGrid, TileType};
 use crate::generators::{MazeGenerator, Wilson};
 use crate::grid_coord_2d::GridCoord2D;
 use crate::topology::SquareTopology;
-use std::collections::HashMap;
 
 /// An endless maze made of square chunks, each a function of the seed and its own
 /// coordinates only, after the locality condition of Najafgholizadeh and Afsharchi,

@@ -1,12 +1,13 @@
 //! Penrose rhombus tilings (P3) built by deflating Robinson triangles.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::MeshTopology;
+use crate::collections::HashMap;
 use crate::topology::Point2;
-use std::collections::HashMap;
-use std::f64::consts::PI;
+use core::f64::consts::PI;
 
 /// The golden ratio.
 const PHI: f64 = 1.618_033_988_749_895;
@@ -75,7 +76,7 @@ fn wheel() -> Vec<Triangle> {
             );
             if i % 2 == 0 {
                 // Mirror every other triangle, so neighbours across a spoke match up.
-                std::mem::swap(&mut b, &mut c);
+                core::mem::swap(&mut b, &mut c);
             }
 
             Triangle {

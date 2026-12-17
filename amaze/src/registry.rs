@@ -17,6 +17,7 @@
 //! assert_eq!(bsp.parse_query(&query), Ok(settings));
 //! ```
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

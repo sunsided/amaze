@@ -1,7 +1,7 @@
 //! Tests of the rewrite engine.
 
 use super::{ParseError, Program, examples};
-use std::collections::{HashSet, VecDeque};
+use crate::collections::{HashSet, VecDeque};
 
 /// Returns how many 4-connected groups the cells holding one of `open` form.
 fn groups(rows: &[String], open: &[char]) -> usize {

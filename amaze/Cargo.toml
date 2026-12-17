@@ -13,7 +13,22 @@ rust-version = "1.86.0"
 
 [features]
 ## Enables all default features: renderers, generators, solvers, and representations
-default = ["renderers", "generators", "solvers", "representations"]
+default = ["std", "renderers", "generators", "solvers", "representations"]
+
+## Links the standard library: OS-seeded `new_random` constructors and file I/O.
+## Without it the crate is `no_std`.
+std = [
+    "alloc",
+    "rand/std",
+    "rand/thread_rng",
+    "serde?/std",
+    "serde_json?/std",
+    "sampling-planning?/std",
+    "num-traits?/std",
+]
+## Heap allocation through `alloc`: needed by every grid, generator and renderer.
+## Without `std`, float math falls back to `libm`.
+alloc = ["rand/alloc", "serde?/alloc", "serde_json?/alloc", "dep:hashbrown", "dep:num-traits"]
 
 ## Enables all 4-connected grid maze generation algorithms
 generators = [
@@ -82,13 +97,13 @@ hex-representations = ["representations"]
 ## Enables dungeon/cave representations
 dungeon-representations = ["representations"]
 ## Binary file format support for maze serialization
-binary-format = []
+binary-format = ["std"]
 ## JSON file format support for maze serialization
-json-format = ["dep:serde_json", "dep:serde"]
+json-format = ["std", "dep:serde_json", "dep:serde"]
 ## File I/O support combining binary and JSON formats
 file-io = ["binary-format", "json-format"]
 ## Petgraph integration for graph-based maze operations
-petgraph = ["dep:petgraph", "representations"]
+petgraph = ["std", "dep:petgraph", "representations"]
 ## Serde serialization support
 serde = ["dep:serde"]
 ## Circuit-board trace networks routed with `connector-routing`
@@ -110,7 +125,9 @@ evolve = ["dep:evolutionary-planning"]
 rrt = ["dep:sampling-planning"]
 
 [dependencies]
-rand.workspace = true
+rand = { workspace = true, features = ["std_rng"] }
+hashbrown = { version = "0.16", optional = true }
+num-traits = { version = "0.2.19", optional = true, default-features = false, features = ["libm"] }
 serde = { workspace = true, optional = true }
 petgraph = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }

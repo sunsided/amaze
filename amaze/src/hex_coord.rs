@@ -1,5 +1,5 @@
 use crate::direction6::Direction6;
-use std::ops::{Add, Sub};
+use core::ops::{Add, Sub};
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Ord, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]

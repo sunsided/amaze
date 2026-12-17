@@ -1,15 +1,16 @@
 //! Template-path levels: a guaranteed path through a grid of template rooms (Spelunky style).
 
+use crate::prelude_alloc::*;
 mod templates;
 #[cfg(test)]
 mod tests;
 
 use super::{DungeonGenerationStep, DungeonGenerationVisitor, DungeonGrid, TileType};
+use crate::collections::HashSet;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::grid_rect::GridRect;
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use std::collections::HashSet;
 use templates::{EAST, HEIGHT, NORTH, SOUTH, TEMPLATES, WEST, WIDTH};
 
 /// A template-path level (after Derek Yu's Spelunky, as explained by Darius Kazemi): a grid
@@ -51,6 +52,7 @@ impl TemplateLevel {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -230,6 +232,7 @@ impl TemplateLevel {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for TemplateLevel {
     fn default() -> Self {
         Self::new_random()

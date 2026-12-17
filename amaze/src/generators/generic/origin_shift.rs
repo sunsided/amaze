@@ -1,11 +1,12 @@
 //! Origin Shift: a perfect maze that keeps changing and stays perfect.
 
 use super::{CellStep, CellVisitor, MazeGenerator, rng_from};
+use crate::collections::VecDeque;
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, Topology};
 use rand::RngExt;
 use rand::rngs::StdRng;
 use rand::seq::IndexedRandom;
-use std::collections::VecDeque;
 
 /// Default number of origin shifts per cell, enough to forget the initial tree.
 const DEFAULT_SHIFTS_PER_CELL: usize = 10;
@@ -36,6 +37,7 @@ impl OriginShift {
         }
     }
 
+    #[cfg(feature = "std")]
     /// Creates a generator with a random seed.
     #[must_use]
     pub fn new_random() -> Self {
@@ -56,6 +58,7 @@ impl OriginShift {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for OriginShift {
     fn default() -> Self {
         Self::new_random()

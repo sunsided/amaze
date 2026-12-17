@@ -1,11 +1,12 @@
 //! Organic quad grids in the style of Oskar Stålberg's Townscaper.
 
 use super::{MeshTopology, polygon_edges};
+use crate::collections::{BTreeSet, HashMap};
+use crate::prelude_alloc::*;
 use crate::topology::Point2;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use std::collections::{BTreeSet, HashMap};
 
 /// Height of an equilateral triangle with unit edges: `√3 / 2`.
 const TRIANGLE_HEIGHT: f32 = 0.866_025_4;

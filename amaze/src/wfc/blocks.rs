@@ -1,5 +1,6 @@
 //! Block-wise model synthesis: large square maps solved in overlapping blocks.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -40,7 +41,7 @@ pub struct SolvedBlock {
 /// let tileset = Tileset::new(tiles)?;
 /// let map = BlockSynthesis::new(&tileset, 3).solve(64, 40)?;
 /// assert_eq!(map.len(), 64 * 40);
-/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// # Ok::<(), Box<dyn core::error::Error>>(())
 /// ```
 #[derive(Debug, Clone, Copy)]
 pub struct BlockSynthesis<'a> {

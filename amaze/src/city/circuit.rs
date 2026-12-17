@@ -1,5 +1,6 @@
 //! Circuit-board trace networks: nets between chip pins routed around the chips.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -195,6 +196,7 @@ impl CircuitBoard {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for CircuitBoard {
     fn default() -> Self {
         Self::new(rand::random())

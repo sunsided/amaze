@@ -1,6 +1,7 @@
 //! Braiding: opening dead ends into loops.
 
 use super::dead_ends;
+use crate::prelude_alloc::*;
 use crate::topology::{PassageGrid, Topology};
 use rand::rngs::StdRng;
 use rand::seq::{IndexedRandom, SliceRandom};

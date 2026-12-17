@@ -1,9 +1,9 @@
 //! Tests of the generator registry.
 
 use super::{Category, Generator, Map, ParamKind, QueryError, Value, all, find};
+use crate::collections::HashSet;
 use crate::dungeon::pinwheel::{Edge, pinwheels};
 use crate::topology::Topology;
-use std::collections::HashSet;
 
 #[test]
 fn ids_are_unique_kebab_case() {

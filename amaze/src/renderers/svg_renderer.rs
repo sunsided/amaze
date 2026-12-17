@@ -4,7 +4,8 @@
 //! square, hex, triangle, polar and every other planar grid draw the same way. Tile maps
 //! become one rectangle per run of equal tiles in a row.
 
-use std::fmt::Write;
+use crate::prelude_alloc::*;
+use core::fmt::Write;
 
 use crate::topology::{PassageGrid, Point2, Topology};
 

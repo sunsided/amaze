@@ -1,8 +1,9 @@
 //! Per-cell neighbour lists of the square and hex wall grids, with `petgraph` traversal.
 
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
+use crate::prelude_alloc::*;
 use crate::wall_cell::WallCell;
-use std::ops::Index;
+use core::ops::Index;
 
 /// The open neighbours of every cell of a wall grid, row by row.
 ///
@@ -94,7 +95,7 @@ impl<C: WallCell> petgraph::visit::IntoNodeIdentifiers for &AdjacencyListOf<C> {
 
 #[cfg(feature = "petgraph")]
 impl<'a, C: WallCell> petgraph::visit::IntoNeighbors for &'a AdjacencyListOf<C> {
-    type Neighbors = std::iter::Copied<std::slice::Iter<'a, C>>;
+    type Neighbors = core::iter::Copied<core::slice::Iter<'a, C>>;
 
     fn neighbors(self, a: Self::NodeId) -> Self::Neighbors {
         AdjacencyListOf::neighbors(self, a).iter().copied()

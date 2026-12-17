@@ -4,6 +4,7 @@ use super::square::index_as_f32;
 use super::{CellId, Point2, Topology};
 use crate::direction6::Direction6;
 use crate::hex_coord::HexCoord;
+use crate::prelude_alloc::*;
 
 /// `√3`, the width of a pointy-top hexagon with circumradius 1.
 const SQRT_3: f32 = 1.732_050_8;

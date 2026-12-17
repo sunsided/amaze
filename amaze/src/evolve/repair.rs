@@ -1,5 +1,6 @@
 //! Evolutionary level repair: the fewest tile edits that make a map's floor one region.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 

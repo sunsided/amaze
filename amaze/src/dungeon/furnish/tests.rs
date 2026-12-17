@@ -2,9 +2,9 @@
 
 use super::graph::FloorGraph;
 use super::{Entity, Furnisher, Placement};
+use crate::collections::{HashMap, HashSet};
 use crate::dungeon::{BspDungeon, DungeonGrid, RoomAccretion, TileType, Tunnelers};
 use crate::grid_coord_2d::GridCoord2D;
-use std::collections::{HashMap, HashSet};
 
 /// Returns the dungeons the tests furnish.
 fn dungeons() -> Vec<DungeonGrid> {

@@ -1,15 +1,16 @@
 //! Maze walkers for any topology: solvers that only see the cell they stand in, so their
 //! walk can be animated step by step.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
+use crate::collections::{HashMap, HashSet, VecDeque};
 use crate::topology::{CellId, PassageGrid, Topology};
+use core::f32::consts::TAU;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 use rand::{RngExt, SeedableRng};
-use std::collections::{HashMap, HashSet, VecDeque};
-use std::f32::consts::TAU;
 
 /// The route a walker took and the path it found.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -79,7 +80,7 @@ impl WallFollower {
         let (mut at, mut from) = (start, None);
         while at != goal {
             // Before the first step, pretend to have come from the west.
-            let back = from.map_or(std::f32::consts::PI, |previous| {
+            let back = from.map_or(core::f32::consts::PI, |previous| {
                 angle(topology, at, previous)
             });
             let next = grid.open_neighbours(at).min_by(|&a, &b| {
@@ -275,13 +276,23 @@ impl RandomDepthFirst {
 /// downwards, so angles grow clockwise on screen.
 fn angle<T: Topology>(topology: &T, from: CellId, to: CellId) -> f32 {
     let (a, b) = (topology.cell_centre(from), topology.cell_centre(to));
-    (b.y - a.y).atan2(b.x - a.x).rem_euclid(TAU)
+    wrap_angle((b.y - a.y).atan2(b.x - a.x))
+}
+
+/// Wraps `angle` into `0..TAU`, as `f32::rem_euclid` would; `core` lacks that.
+fn wrap_angle(angle: f32) -> f32 {
+    let wrapped = angle % TAU;
+    if wrapped < 0.0 {
+        wrapped + TAU
+    } else {
+        wrapped
+    }
 }
 
 /// Returns how far to sweep from angle `from` back to angle `to`, in `(0, TAU]`: going
 /// back the way one came is the full turn.
 fn sweep(from: f32, to: f32) -> f32 {
-    let turn = (from - to).rem_euclid(TAU);
+    let turn = wrap_angle(from - to);
     if turn < 1e-4 { TAU } else { turn }
 }
 
@@ -313,7 +324,7 @@ fn path_over(links: &[(CellId, CellId)], start: CellId, goal: CellId) -> Vec<Cel
     let mut queue = VecDeque::from([start]);
     while let Some(at) = queue.pop_front() {
         for &next in adjacency.get(&at).into_iter().flatten() {
-            if let std::collections::hash_map::Entry::Vacant(entry) = parent.entry(next) {
+            if let crate::collections::hash_map::Entry::Vacant(entry) = parent.entry(next) {
                 entry.insert(at);
                 queue.push_back(next);
             }

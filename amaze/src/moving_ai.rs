@@ -18,6 +18,7 @@
 //! assert_eq!(Scenario::parse_all(&Scenario::write_all(&scenarios)), Ok(scenarios));
 //! ```
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -30,7 +31,7 @@ use crate::dungeon::DungeonGrid;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 #[cfg(feature = "representations")]
 use crate::representations::PassabilityGrid;
-use std::fmt;
+use core::fmt;
 
 /// Why a `.map` or `.scen` text could not be read.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,7 +54,7 @@ impl fmt::Display for MovingAiError {
     }
 }
 
-impl std::error::Error for MovingAiError {}
+impl core::error::Error for MovingAiError {}
 
 /// A Moving AI `.map` grid: `.` and `G` are passable ground, `S` is passable swamp, and
 /// everything else (`@`, `O`, `T`, `W`) blocks movement.

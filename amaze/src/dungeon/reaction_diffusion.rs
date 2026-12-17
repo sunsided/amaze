@@ -1,5 +1,6 @@
 //! Labyrinths grown by the Gray-Scott reaction-diffusion system.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -146,14 +147,15 @@ impl ReactionDiffusion {
                     v[cell] + DIFFUSE_V * lv + reaction - (self.kill + self.feed) * v[cell];
             }
 
-            std::mem::swap(&mut u, &mut next_u);
-            std::mem::swap(&mut v, &mut next_v);
+            core::mem::swap(&mut u, &mut next_u);
+            core::mem::swap(&mut v, &mut next_v);
         }
 
         v
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for ReactionDiffusion {
     fn default() -> Self {
         Self::new(rand::random())

@@ -1,6 +1,7 @@
 //! Top-down city maps: roads with classes, sidewalks, buildings on lots, parks, water and
 //! plazas, plus road autotiling and road-graph extraction.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -28,7 +29,7 @@ pub use tensor::TensorStreets;
 pub use town::MedievalTown;
 
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
-use std::fmt::Write as _;
+use core::fmt::Write as _;
 
 /// The class of a road tile, from widest and fastest to narrowest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

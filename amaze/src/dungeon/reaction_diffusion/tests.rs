@@ -1,9 +1,9 @@
 //! Tests of reaction-diffusion labyrinths.
 
 use super::ReactionDiffusion;
+use crate::collections::{HashSet, VecDeque};
 use crate::dungeon::DungeonGrid;
 use crate::grid_coord_2d::GridCoord2D;
-use std::collections::{HashSet, VecDeque};
 
 /// Returns how many floor tiles are 4-connected to the first floor tile.
 fn reach(dungeon: &DungeonGrid) -> usize {

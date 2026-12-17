@@ -3,6 +3,7 @@
 
 use super::{CellStep, CellVisitor};
 use crate::generators::helpers::union_find::UnionFind;
+use crate::prelude_alloc::*;
 use crate::topology::{CellId, PassageGrid, Topology};
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;

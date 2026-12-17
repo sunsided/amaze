@@ -3,6 +3,7 @@
 use super::{CellId, Point2, Topology};
 use crate::direction4::Direction4;
 use crate::grid_coord_2d::GridCoord2D;
+use crate::prelude_alloc::*;
 
 /// A `width` × `height` grid of unit squares with four neighbours per cell.
 ///

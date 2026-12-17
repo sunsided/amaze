@@ -1,8 +1,8 @@
+use crate::collections::BinaryHeap;
 use crate::grid_coord_2d::{GridCoord2D, LinearizeCoords2D};
 use crate::solvers::{MazeSolver, rebuild_path};
 use crate::wall4_grid::Wall4Grid;
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use core::cmp::Reverse;
 
 #[derive(Debug, Copy, Clone, Default)]
 pub struct AStarSolver;

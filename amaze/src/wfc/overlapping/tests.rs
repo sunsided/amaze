@@ -1,8 +1,8 @@
 //! Tests of the overlapping model.
 
 use super::OverlappingModel;
+use crate::collections::HashSet;
 use crate::wfc::{SampleError, WfcError, samples};
-use std::collections::HashSet;
 
 /// Returns every `n × n` window of `rows`.
 fn windows(rows: &[String], n: usize) -> HashSet<Vec<char>> {

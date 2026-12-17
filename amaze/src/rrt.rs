@@ -2,21 +2,22 @@
 //! the [`sampling-planning`](https://sunsided.github.io/planning-and-search/crates/sampling-planning/)
 //! crate and rasterised onto tiles.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use crate::city::{CityGrid, CityTile, RoadClass};
+use crate::collections::HashMap;
 use crate::dungeon::{DungeonGrid, TileType};
 use crate::grid_coord_2d::GridCoord2D;
+use alloc::rc::Rc;
+use core::cell::RefCell;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use sampling_planning::trees::{Rrt, RrtConfig};
 use sampling_planning::{
     Euclidean, GoalRegion, Problem, StraightLine, UniformBox, Validity, ValidityChecker,
 };
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::rc::Rc;
 
 /// A point of the continuous plane the tree grows in; tile `(x, y)` covers
 /// `[x, x + 1) × [y, y + 1)`.

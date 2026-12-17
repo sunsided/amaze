@@ -1,13 +1,14 @@
 //! Lots and building footprints inside city blocks.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
 use super::geometry::{Point, coordinate};
 use super::{CityGrid, CityTile, SLOTS};
+use crate::collections::{BTreeMap, VecDeque};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::noise::Noise;
-use std::collections::{BTreeMap, VecDeque};
 
 /// Splits the blocks of a [`CityGrid`] into building lots: every 4-connected group of
 /// building or empty tiles is a block. Its *frontage*, the tiles beside a road or sidewalk,
@@ -142,7 +143,7 @@ impl Lots {
 fn renumber_split_runs(city: &CityGrid, lots: &mut [Option<u32>]) {
     let width = city.width();
     let mut next = lots.iter().flatten().max().copied().unwrap_or(0) + 1;
-    let mut kept = std::collections::BTreeSet::new();
+    let mut kept = crate::collections::BTreeSet::new();
     let mut done = vec![false; lots.len()];
     for start in 0..lots.len() {
         let Some(lot) = lots[start].filter(|_| !done[start]) else {

@@ -1,5 +1,6 @@
 //! Drunkard's-walk caves with Wolverson's variants: spawn modes, brush size, symmetry.
 
+use crate::prelude_alloc::*;
 #[cfg(test)]
 mod tests;
 
@@ -213,6 +214,7 @@ impl DrunkardsWalk {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for DrunkardsWalk {
     fn default() -> Self {
         Self::new(rand::random())
@@ -253,9 +255,9 @@ pub(super) fn keep_reachable<V: DungeonGenerationVisitor>(
 ) -> Option<GridCoord2D> {
     let kept = dungeon.reachable_floors(start);
     if kept.len() < dug.len() {
-        let keep: std::collections::HashSet<GridCoord2D> = kept.iter().copied().collect();
+        let keep: crate::collections::HashSet<GridCoord2D> = kept.iter().copied().collect();
         dug.iter()
-            .filter(|c| !keep.contains(c))
+            .filter(|c| !keep.contains(*c))
             .for_each(|&c| dungeon.set(c, TileType::Empty));
     }
 

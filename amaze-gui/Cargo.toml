@@ -22,8 +22,8 @@ eframe = "0.35.0"
 egui = "0.35.0"
 ## PNG export; the version eframe already pulls in
 png = "0.18"
-rand.workspace = true
-serde_json.workspace = true
+rand = { workspace = true, features = ["std", "std_rng", "sys_rng", "thread_rng"] }
+serde_json = { workspace = true, features = ["std"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4", features = ["wasm_js"] }
