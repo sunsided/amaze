@@ -1,0 +1,121 @@
+# Code scanning (CodeQL, clippy and zizmor as SARIF) and dependency submission (SPDX SBOM).
+# docs/ci.md, docs/supply-chain.md. Action refs are tags here; pin with scripts/pin-actions.py.
+# Reporting only: ci.yml and actions-lint.yml stay the blocking checks, so none of these jobs is
+# a required status check.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    # Code scanning needs a public repo or GitHub Code Security; fork PRs get no upload token.
+    # With Code Security on a private repo, drop the first condition.
+    if: ${{ !github.event.repository.private && !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [rust, actions]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  clippy-sarif:
+    name: clippy (SARIF)
+    if: ${{ !github.event.repository.private && !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: clippy-sarif,sarif-fmt
+      # No -D warnings: findings become alerts here; the blocking clippy job lives in ci.yml.
+      - name: Run clippy
+        shell: bash
+        run: >
+          cargo clippy --workspace --all-targets --all-features --message-format=json
+          | clippy-sarif | tee clippy.sarif | sarif-fmt
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: clippy.sarif
+          category: clippy
+
+  zizmor-sarif:
+    name: zizmor (SARIF)
+    if: ${{ !github.event.repository.private && !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # advanced-security (the default) uploads SARIF under category "zizmor" and does not fail
+      # the job; the blocking zizmor run lives in actions-lint.yml.
+      - uses: zizmorcore/zizmor-action@v0.9
+
+  dependencies:
+    name: SBOM and dependency submission
+    # Submissions describe the default branch; PRs get no write token.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-sbom
+      - name: Write the SPDX SBOM from Cargo metadata
+        run: |
+          mkdir -p sbom
+          cargo sbom --output-format spdx_json_2_3 > sbom/amaze.spdx.json
+      # Adds the transitive Cargo graph, which static Cargo.lock parsing does not provide.
+      - uses: advanced-security/spdx-dependency-submission-action@v0.4
+        with:
+          filePath: sbom
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: sbom/
+          if-no-files-found: error
