@@ -93,10 +93,10 @@ fn farthest_from<C: WallCell>(grid: &C::Grid, start: C) -> (C, usize) {
     let mut farthest = (start, 0usize);
 
     for cell in C::cells(grid) {
-        if let Some(d) = dist[cell.index(width, height)] {
-            if d > farthest.1 {
-                farthest = (cell, d);
-            }
+        if let Some(d) = dist[cell.index(width, height)]
+            && d > farthest.1
+        {
+            farthest = (cell, d);
         }
     }
 

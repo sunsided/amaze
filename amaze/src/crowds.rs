@@ -220,7 +220,9 @@ fn plan_draw(
     planner: Planner,
 ) -> Option<(Vec<Vec<GridCoord2D>>, usize)> {
     let agents: Vec<Agent> = tiles
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|pair| Agent {
             start: grid.vertex(pair[0].x, pair[0].y),
             goal: grid.vertex(pair[1].x, pair[1].y),

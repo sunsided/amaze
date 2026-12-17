@@ -181,10 +181,10 @@ impl DungeonGrid {
         let floors: Vec<GridCoord2D> = self.floor_iter().collect();
         for coord in floors {
             for offset in OFFSETS8 {
-                if let Some(neighbour) = self.offset(coord, offset) {
-                    if self.get(neighbour) == Some(TileType::Empty) {
-                        self.set(neighbour, TileType::Wall);
-                    }
+                if let Some(neighbour) = self.offset(coord, offset)
+                    && self.get(neighbour) == Some(TileType::Empty)
+                {
+                    self.set(neighbour, TileType::Wall);
                 }
             }
         }

@@ -8,7 +8,7 @@ authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
 license.workspace = true
-rust-version = "1.86.0"
+rust-version = "1.88.0"
 
 [features]
 ## Enables hexagonal maze generation in the CLI

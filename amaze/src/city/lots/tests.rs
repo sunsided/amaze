@@ -23,10 +23,10 @@ fn is_connected(city: &CityGrid, tiles: &[crate::grid_coord_2d::GridCoord2D]) ->
     let mut queue = VecDeque::from([tiles[0]]);
     while let Some(at) = queue.pop_front() {
         for slot in 0..4 {
-            if let Some(next) = city.neighbour(at, slot).filter(|n| set.contains(n)) {
-                if seen.insert(next) {
-                    queue.push_back(next);
-                }
+            if let Some(next) = city.neighbour(at, slot).filter(|n| set.contains(n))
+                && seen.insert(next)
+            {
+                queue.push_back(next);
             }
         }
     }

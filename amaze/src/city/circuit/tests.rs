@@ -15,10 +15,9 @@ fn trace_from(city: &CityGrid, start: GridCoord2D) -> HashSet<GridCoord2D> {
             if let Some(next) = city
                 .neighbour(at, slot)
                 .filter(|&n| city.get(n).is_some_and(wire))
+                && seen.insert(next)
             {
-                if seen.insert(next) {
-                    queue.push_back(next);
-                }
+                queue.push_back(next);
             }
         }
     }

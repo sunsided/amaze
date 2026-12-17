@@ -23,10 +23,10 @@ fn road_components(city: &CityGrid) -> usize {
         let mut queue = VecDeque::from([start]);
         while let Some(at) = queue.pop_front() {
             for slot in 0..4 {
-                if let Some(next) = city.neighbour(at, slot).filter(|n| roads.contains(n)) {
-                    if seen.insert(next) {
-                        queue.push_back(next);
-                    }
+                if let Some(next) = city.neighbour(at, slot).filter(|n| roads.contains(n))
+                    && seen.insert(next)
+                {
+                    queue.push_back(next);
                 }
             }
         }

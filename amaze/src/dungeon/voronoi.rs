@@ -288,10 +288,10 @@ fn door_sites(
             let [left, right, up, down] =
                 [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)].map(|(x, y)| floor_label(x, y));
             for (a, b) in [(left, right), (up, down)] {
-                if let (Some(a), Some(b)) = (a, b) {
-                    if a != b {
-                        straight.entry((a.min(b), a.max(b))).or_default().push(wall);
-                    }
+                if let (Some(a), Some(b)) = (a, b)
+                    && a != b
+                {
+                    straight.entry((a.min(b), a.max(b))).or_default().push(wall);
                 }
             }
 
