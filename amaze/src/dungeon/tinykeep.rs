@@ -69,7 +69,7 @@ impl Area {
     }
 }
 
-/// A TinyKeep-style dungeon (Phi Dinh's TinyKeep, as described on Reddit and many blogs):
+/// A TinyKeep-style dungeon (Phi Dinh's `TinyKeep`, as described on Reddit and many blogs):
 /// scatter rooms of random size in a disc, push overlapping rooms apart, pick the larger
 /// ones as main rooms, join them along the minimum spanning tree of their centres plus a
 /// share of the remaining Delaunay edges for loops, and keep the smaller rooms the corridors
@@ -173,6 +173,10 @@ impl TinyKeep {
     }
 
     /// Scatters the rooms in a disc that grows with their number.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "room counts stay far below 2^52, so the cast to f64 is exact"
+    )]
     fn scatter(&self, rng: &mut StdRng) -> Vec<Area> {
         let radius = (self.rooms as f64).sqrt() * 4.0;
         let max = i64::try_from(self.max_room).expect("room sizes fit in i64");
@@ -191,6 +195,13 @@ impl TinyKeep {
 
     /// Returns the room pairs to join: the minimum spanning tree of the main rooms' centres,
     /// plus `loop_share` of the other Delaunay edges.
+    #[expect(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "centres and edge counts stay far below 2^52, so the casts to f64 are exact; \
+                  the rounded edge share is in 0..=extra.len(), so the cast back fits usize"
+    )]
     fn links(&self, rooms: &[Area], main: &[usize], rng: &mut StdRng) -> Vec<(usize, usize)> {
         let centres: Vec<(i64, i64)> = main.iter().map(|&m| rooms[m].centre()).collect();
         let mut tree = minimum_spanning_tree(&centres);
@@ -314,15 +325,15 @@ fn minimum_spanning_tree(points: &[(i64, i64)]) -> Vec<(usize, usize)> {
 /// Returns the one-tile-wide segments joining rooms `a` and `b`: straight where they share
 /// columns or rows, L-shaped between their centres otherwise.
 fn corridor(a: Area, b: Area, horizontal_first: bool) -> Vec<Area> {
-    let (shared_x0, shared_x1) = (a.x0.max(b.x0), a.x1.min(b.x1));
-    if shared_x0 <= shared_x1 {
-        let x = (shared_x0 + shared_x1) / 2;
+    let (overlap_left, overlap_right) = (a.x0.max(b.x0), a.x1.min(b.x1));
+    if overlap_left <= overlap_right {
+        let x = (overlap_left + overlap_right) / 2;
         return vec![span((x, a.centre().1), (x, b.centre().1))];
     }
 
-    let (shared_y0, shared_y1) = (a.y0.max(b.y0), a.y1.min(b.y1));
-    if shared_y0 <= shared_y1 {
-        let y = (shared_y0 + shared_y1) / 2;
+    let (overlap_top, overlap_bottom) = (a.y0.max(b.y0), a.y1.min(b.y1));
+    if overlap_top <= overlap_bottom {
+        let y = (overlap_top + overlap_bottom) / 2;
         return vec![span((a.centre().0, y), (b.centre().0, y))];
     }
 

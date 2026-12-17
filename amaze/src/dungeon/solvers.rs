@@ -1,14 +1,18 @@
 //! Solver adapters for dungeons.
 //!
-//! Provides BFS and A* solvers that work with PassabilityGrid directly,
-//! adapted from the Wall4Grid-based solvers.
+//! Provides BFS and A* solvers that work with [`PassabilityGrid`] directly,
+//! adapted from the `Wall4Grid`-based solvers.
 
 use crate::collections::VecDeque;
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
 use crate::path::Path;
 use crate::representations::PassabilityGrid;
 
-/// Breadth-first search solver for PassabilityGrid.
+/// Breadth-first search solver for [`PassabilityGrid`].
+///
+/// Returns a shortest 4-connected path from `start` to `end`, both included, or
+/// `None` if either end is blocked or no path exists.
+#[must_use]
 pub fn solve_bfs(grid: &PassabilityGrid, start: GridCoord2D, end: GridCoord2D) -> Option<Path> {
     let start_pos = (start.x, start.y);
     let end_pos = (end.x, end.y);
@@ -31,8 +35,8 @@ pub fn solve_bfs(grid: &PassabilityGrid, start: GridCoord2D, end: GridCoord2D) -
 
         // Check 4-connected neighbors
         for (dx, dy) in [(0isize, -1isize), (1, 0), (0, 1), (-1, 0)] {
-            let nx = (x as isize + dx) as usize;
-            let ny = (y as isize + dy) as usize;
+            let nx = x.wrapping_add_signed(dx);
+            let ny = y.wrapping_add_signed(dy);
 
             if nx < grid.width() && ny < grid.height() && grid.is_passable(nx, ny) {
                 let next = GridCoord2D::new(nx, ny);
@@ -49,7 +53,11 @@ pub fn solve_bfs(grid: &PassabilityGrid, start: GridCoord2D, end: GridCoord2D) -
     None
 }
 
-/// A* search solver for PassabilityGrid using Manhattan distance heuristic.
+/// A* search solver for [`PassabilityGrid`] using Manhattan distance heuristic.
+///
+/// Returns a shortest 4-connected path from `start` to `end`, both included, or
+/// `None` if either end is blocked or no path exists.
+#[must_use]
 pub fn solve_astar(grid: &PassabilityGrid, start: GridCoord2D, end: GridCoord2D) -> Option<Path> {
     use crate::collections::BinaryHeap;
     use core::cmp::Reverse;
@@ -83,8 +91,8 @@ pub fn solve_astar(grid: &PassabilityGrid, start: GridCoord2D, end: GridCoord2D)
 
         // Check 4-connected neighbors
         for (dx, dy) in [(0isize, -1isize), (1, 0), (0, 1), (-1, 0)] {
-            let nx = (x as isize + dx) as usize;
-            let ny = (y as isize + dy) as usize;
+            let nx = x.wrapping_add_signed(dx);
+            let ny = y.wrapping_add_signed(dy);
 
             if nx < grid.width() && ny < grid.height() && grid.is_passable(nx, ny) {
                 let next = GridCoord2D::new(nx, ny);
@@ -104,6 +112,10 @@ pub fn solve_astar(grid: &PassabilityGrid, start: GridCoord2D, end: GridCoord2D)
     None
 }
 
+/// Follows the `parent` links back from `end` to `start` and returns the path in walk order.
+///
+/// `parent` holds, per linear cell index, the cell the search came from.
+/// Returns `None` if the chain breaks before it reaches `start`.
 fn rebuild_path_from_coords(
     parent: &[Option<(usize, usize)>],
     grid: &PassabilityGrid,

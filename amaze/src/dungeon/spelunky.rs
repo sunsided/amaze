@@ -80,11 +80,19 @@ impl TemplateLevel {
 
     /// Generates the level and reports each room with its floors (path rooms first), the
     /// walls, the exit and completion to `visitor`.
+    ///
+    /// # Panics
+    ///
+    /// Does not panic in practice: the solution path always holds at least its
+    /// first room, so taking its last room cannot fail.
     pub fn generate_with<V: DungeonGenerationVisitor>(&self, visitor: &mut V) -> DungeonGrid {
         let mut rng = StdRng::seed_from_u64(self.seed);
         let (path, mut exits) = self.walk(&mut rng);
         let mut on_path = vec![false; self.cols * self.rows];
-        path.iter().for_each(|&cell| on_path[cell] = true);
+        for &cell in &path {
+            on_path[cell] = true;
+        }
+
         let mut order = path.clone();
         order.extend((0..self.cols * self.rows).filter(|&cell| !on_path[cell]));
 

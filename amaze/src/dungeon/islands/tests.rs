@@ -22,6 +22,10 @@ fn islands(map: &DungeonGrid) -> Vec<Vec<GridCoord2D>> {
 }
 
 /// Returns the share of its bounding box that `island` covers.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "tile counts of a test map stay far below 2^52, so the casts to f64 are exact"
+)]
 fn fill(island: &[GridCoord2D]) -> f64 {
     let span = |axis: fn(&GridCoord2D) -> usize| {
         let (min, max) = island
@@ -59,6 +63,10 @@ fn maps_are_separate_islands_in_enough_water() {
 /// Islands are about as compact as the hand-made ones of Unknown Horizons, which cover 0.61
 /// to 0.79 of their bounding boxes.
 #[test]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "20 samples convert to f64 exactly"
+)]
 fn islands_are_compact_at_every_size() {
     for size in [8, 20, 40, 70] {
         let fills: Vec<f64> = (0..20)

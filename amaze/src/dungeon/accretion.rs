@@ -17,7 +17,7 @@ use rand::{RngExt, SeedableRng};
 /// The four edge directions as `(dx, dy)`, y growing downwards.
 const DIRECTIONS: [(isize, isize); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
-/// Room accretion (RogueBasin's dungeon-building algorithm, with Brogue's shapes): start
+/// Room accretion (`RogueBasin`'s dungeon-building algorithm, with Brogue's shapes): start
 /// with one room in the middle, then again and again pick a random [`RoomShape`] and try to
 /// attach it through a one-tile door on the wall of the dungeon, keeping it only where it
 /// fits with a wall all round. Afterwards, Brogue-style loops open walls between floors that
@@ -100,6 +100,11 @@ impl RoomAccretion {
 
     /// Generates a dungeon and reports every floor as it is carved (room by room, each
     /// with its door), the loops, the lakes, walls, the exit and completion.
+    ///
+    /// # Panics
+    ///
+    /// Does not panic in practice: the only `expect` picks from
+    /// [`RoomShape::ALL`], which is never empty.
     pub fn generate_with<V: DungeonGenerationVisitor>(
         &self,
         width: usize,

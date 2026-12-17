@@ -299,7 +299,9 @@ impl<'a> Plan<'a> {
     /// Returns a per-tile flag that is set for `tiles`.
     fn mask(&self, tiles: &[usize]) -> Vec<bool> {
         let mut mask = vec![false; self.graph.tiles.len()];
-        tiles.iter().for_each(|&t| mask[t] = true);
+        for &t in tiles {
+            mask[t] = true;
+        }
 
         mask
     }

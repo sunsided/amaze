@@ -45,9 +45,9 @@ fn rooms_stay_connected_with_every_exit_set() {
 
 #[test]
 fn the_exit_is_reachable_and_every_floor_too() {
-    for seed in 0..40 {
+    for (index, seed) in (0..40).enumerate() {
         let dungeon = TemplateLevel::new(seed)
-            .with_rooms(1 + (seed as usize) % 5, 1 + (seed as usize / 5) % 5)
+            .with_rooms(1 + index % 5, 1 + (index / 5) % 5)
             .generate();
         let exit = dungeon.exit().unwrap();
 

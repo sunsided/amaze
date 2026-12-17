@@ -1,3 +1,10 @@
+//! Random-walk dungeon generators and the shared generator interface.
+//!
+//! [`DungeonGenerator`] is the trait that every dungeon generator in this
+//! module implements. [`DungeonWalkGenerator`] ports the random walk of the
+//! Unity dungeon tutorial. Generators report their progress as
+//! [`DungeonGenerationStep`] values to a [`DungeonGenerationVisitor`].
+
 use crate::dungeon::{DungeonGrid, DungeonType, DynDungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 use crate::grid_rect::GridRect;
@@ -11,26 +18,49 @@ use rand::{RngExt, SeedableRng};
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum DungeonGenerationStep {
     /// A floor tile was placed
-    PlaceFloor { coord: GridCoord2D },
+    PlaceFloor {
+        /// Cell of the new floor tile.
+        coord: GridCoord2D,
+    },
     /// A room was stamped
     StampRoom {
+        /// Center cell of the room.
         center: GridCoord2D,
+        /// Tiles from the center to the left and right edge. The room is `2 * half_width + 1` wide.
         half_width: usize,
+        /// Tiles from the center to the top and bottom edge. The room is `2 * half_height + 1` high.
         half_height: usize,
     },
     /// A non-overlapping room was placed (Chambers generation)
-    PlaceRoom { rect: GridRect },
+    PlaceRoom {
+        /// Floor area of the room.
+        rect: GridRect,
+    },
     /// A corridor connecting two rooms was placed (Chambers generation)
-    PlaceCorridor { rect: GridRect },
+    PlaceCorridor {
+        /// Floor area of the corridor.
+        rect: GridRect,
+    },
     /// A wall was placed
-    PlaceWall { coord: GridCoord2D },
+    PlaceWall {
+        /// Cell of the new wall tile.
+        coord: GridCoord2D,
+    },
     /// A floor tile was flooded with water (a lake)
-    PlaceWater { coord: GridCoord2D },
+    PlaceWater {
+        /// Cell of the flooded tile.
+        coord: GridCoord2D,
+    },
     /// Exit position was set
-    SetExit { coord: GridCoord2D },
+    SetExit {
+        /// Cell of the exit.
+        coord: GridCoord2D,
+    },
     /// An entity was placed by a furnishing pass
     PlaceEntity {
+        /// Cell that holds the entity.
         coord: GridCoord2D,
+        /// Kind of the placed entity.
         entity: crate::dungeon::Entity,
     },
     /// Generation complete
@@ -39,6 +69,7 @@ pub enum DungeonGenerationStep {
 
 /// Visitor for dungeon generation steps (for animation).
 pub trait DungeonGenerationVisitor {
+    /// Receives one generation step, in the order the generator produces them.
     fn on_step(&mut self, step: &DungeonGenerationStep);
 }
 
@@ -58,10 +89,13 @@ impl DungeonGenerationVisitor for Vec<DungeonGenerationStep> {
 /// Default visitor that collects steps into a vector.
 #[derive(Default)]
 pub struct VecDungeonGenerationVisitor {
+    /// Received steps, oldest first.
     steps: Vec<DungeonGenerationStep>,
 }
 
 impl VecDungeonGenerationVisitor {
+    /// Returns the received steps, oldest first.
+    #[must_use]
     pub fn into_steps(self) -> Vec<DungeonGenerationStep> {
         self.steps
     }
@@ -85,10 +119,13 @@ impl DungeonGenerationVisitor for NoOpVisitor {
 
 /// Iterator over dungeon generation steps.
 pub struct DungeonGenerationSteps {
+    /// Remaining steps, next step first.
     inner: alloc::vec::IntoIter<DungeonGenerationStep>,
 }
 
 impl DungeonGenerationSteps {
+    /// Creates an iterator that yields `steps` in order.
+    #[must_use]
     pub fn new(steps: Vec<DungeonGenerationStep>) -> Self {
         Self {
             inner: steps.into_iter(),
@@ -108,6 +145,7 @@ impl Iterator for DungeonGenerationSteps {
 pub trait DungeonGenerator {
     /// Create a new generator with a random seed.
     #[cfg(feature = "std")]
+    #[must_use]
     fn new_random() -> Self
     where
         Self: Sized,
@@ -155,10 +193,12 @@ pub trait DungeonGenerator {
 /// - Rooms: Long corridors with stamped rectangular rooms
 /// - Winding: Like Rooms, but with probabilistic room suppression
 pub struct DungeonWalkGenerator {
+    /// Seed of the random number generator. The same seed gives the same dungeon.
     rng_seed: u64,
+    /// Walk mode: caverns, rooms or winding.
     dungeon_type: DungeonType,
     /// Winding hall probability (0-99). Only used for Winding type.
-    /// Probability of creating a room is (99 - winding_hall_probability) / 100.
+    /// Probability of creating a room is (99 - `winding_hall_probability`) / 100.
     winding_hall_probability: u8,
     /// Minimum long walk distance (inclusive). Only used for Rooms/Winding types.
     /// Unity default: 9
@@ -176,26 +216,38 @@ pub struct DungeonWalkGenerator {
 
 /// Helper struct to reduce parameter count in internal methods
 struct WalkContext<'a, V> {
+    /// Random source of the whole generation run.
     rng: &'a mut StdRng,
+    /// Grid that receives the floor tiles.
     grid: &'a mut DungeonGrid,
+    /// Receiver of the generation steps.
     visitor: &'a mut V,
+    /// Grid width in tiles. At least 1.
     width: usize,
+    /// Grid height in tiles. At least 1.
     height: usize,
+    /// Most recent cell that changed to floor. Becomes the exit.
     last_floor: GridCoord2D,
 }
 
 /// Helper struct for dynamic grid generation
 struct DynWalkContext<'a, V> {
+    /// Random source of the whole generation run.
     rng: &'a mut StdRng,
+    /// Growing grid that receives the floor tiles.
     dyn_grid: &'a mut DynDungeonGrid,
+    /// Receiver of the generation steps.
     visitor: &'a mut V,
+    /// World position of the most recent new floor tile. Becomes the exit.
     last_floor_world: (isize, isize),
+    /// Side length of the initial grid. Steps report its center as a placeholder cell.
     initial_size: usize,
 }
 
 impl DungeonWalkGenerator {
     #[cfg(feature = "std")]
     /// Create a new generator of the specified type with a random seed.
+    #[must_use]
     pub fn new_random(dungeon_type: DungeonType) -> Self {
         Self {
             rng_seed: rand::random(),
@@ -211,6 +263,7 @@ impl DungeonWalkGenerator {
 
     /// Create a new generator with a specific seed; the same seed, including `0`, gives the
     /// same dungeon.
+    #[must_use]
     pub fn new_from_seed(dungeon_type: DungeonType, seed: u64) -> Self {
         Self {
             rng_seed: seed,
@@ -225,19 +278,21 @@ impl DungeonWalkGenerator {
     }
 
     /// Set the winding hall probability (0-99). Only affects Winding type.
+    #[must_use]
     pub fn with_winding_probability(mut self, probability: u8) -> Self {
         self.winding_hall_probability = probability.min(99);
         self
     }
 
-    /// Set the long walk range (min, max_exclusive). Only affects Rooms/Winding types.
-    /// The walk length will be randomly chosen from [min, max_exclusive).
+    /// Set the long walk range (`min`, `max_exclusive`). Only affects Rooms/Winding types.
+    /// The walk length will be randomly chosen from `[min, max_exclusive)`.
     ///
     /// # Arguments
     /// * `min` - Minimum walk length (inclusive), clamped to at least 1
     /// * `max_exclusive` - Maximum walk length (exclusive), clamped to at least min+1
     ///
     /// Values are clamped to valid ranges instead of panicking for robustness.
+    #[must_use]
     pub fn with_long_walk_range(mut self, min: usize, max_exclusive: usize) -> Self {
         let min = min.max(1); // At least 1 step
         let max_exclusive = max_exclusive.max(min + 1); // At least min+1 to ensure valid range
@@ -249,6 +304,7 @@ impl DungeonWalkGenerator {
     /// Enable or disable dynamic grid resizing during generation.
     /// When enabled, the grid starts small and expands as the walker approaches boundaries.
     /// The final grid is trimmed to the tight bounding box of content.
+    #[must_use]
     pub fn with_dynamic_resize(mut self, enabled: bool) -> Self {
         self.dynamic_resize = enabled;
         self
@@ -256,6 +312,7 @@ impl DungeonWalkGenerator {
 
     /// Set the initial grid size when dynamic resize is enabled.
     /// The grid starts as a square of this size and expands as needed.
+    #[must_use]
     pub fn with_initial_grid_size(mut self, size: usize) -> Self {
         self.initial_grid_size = size.max(8); // Minimum 8x8
         self
@@ -263,6 +320,7 @@ impl DungeonWalkGenerator {
 
     /// Set the padding around the final trimmed dungeon.
     /// This adds empty tiles around the content bounding box.
+    #[must_use]
     pub fn with_trim_padding(mut self, padding: usize) -> Self {
         self.trim_padding = padding;
         self
@@ -274,6 +332,7 @@ impl DungeonWalkGenerator {
     }
 
     /// Generate with animation steps.
+    #[must_use]
     pub fn generate_steps(
         &self,
         width: usize,
@@ -285,6 +344,9 @@ impl DungeonWalkGenerator {
         DungeonGenerationSteps::new(visitor.into_steps())
     }
 
+    /// Runs the generation in the configured mode after the empty-input check.
+    ///
+    /// `emit_wall_steps` reports every wall of the output as a step.
     fn generate_internal<V: DungeonGenerationVisitor>(
         &self,
         width: usize,
@@ -315,6 +377,9 @@ impl DungeonWalkGenerator {
         }
     }
 
+    /// Walks on a grid of fixed size, then trims the grid to its content.
+    ///
+    /// The walk starts at the grid center. The last new floor tile becomes the exit.
     fn generate_fixed<V: DungeonGenerationVisitor>(
         &self,
         width: usize,
@@ -329,71 +394,24 @@ impl DungeonWalkGenerator {
         // Cap floor_count to max possible tiles (leaving some margin for walls)
         let max_possible_floor = width.saturating_mul(height).saturating_mul(9) / 10; // 90% max
         let target_floor_count = floor_count.min(max_possible_floor);
-
-        // Start at center
-        let mut walker_pos = GridCoord2D::new(width / 2, height / 2);
-        let mut last_floor_pos = walker_pos;
-
-        // Place initial floor
-        grid.set(walker_pos, TileType::Floor);
-        visitor.on_step(&DungeonGenerationStep::PlaceFloor { coord: walker_pos });
-
-        // Track iterations to prevent infinite loops
-        let mut iterations_since_progress = 0;
         let max_stalled_iterations = target_floor_count
             .max(width.saturating_mul(height) / 10)
             .max(1000);
 
-        // Generate floor tiles
-        while grid.floor_count() < target_floor_count {
-            let floor_count_before = grid.floor_count();
-            iterations_since_progress += 1;
+        let start = GridCoord2D::new(width / 2, height / 2);
+        grid.set(start, TileType::Floor);
+        visitor.on_step(&DungeonGenerationStep::PlaceFloor { coord: start });
 
-            if iterations_since_progress > max_stalled_iterations {
-                break;
-            }
-            match self.dungeon_type {
-                DungeonType::Caverns => {
-                    walker_pos = self.take_step(rng, walker_pos, width, height);
-                    if !grid.is_floor(walker_pos) {
-                        grid.set(walker_pos, TileType::Floor);
-                        visitor.on_step(&DungeonGenerationStep::PlaceFloor { coord: walker_pos });
-                        last_floor_pos = walker_pos;
-                    }
-                }
-                // Chambers is produced by RoomCorridorGenerator; if it ever
-                // reaches the walk generator, fall back to Rooms-style stamping.
-                DungeonType::Rooms | DungeonType::Winding | DungeonType::Chambers => {
-                    let mut ctx = WalkContext {
-                        rng,
-                        grid: &mut grid,
-                        visitor,
-                        width,
-                        height,
-                        last_floor: last_floor_pos,
-                    };
-
-                    walker_pos = self.take_long_walk(&mut ctx, walker_pos, target_floor_count);
-
-                    let should_stamp_room = if self.dungeon_type == DungeonType::Winding {
-                        let roll = ctx.rng.random_range(0..100);
-                        roll > self.winding_hall_probability
-                    } else {
-                        true
-                    };
-
-                    if should_stamp_room && ctx.grid.floor_count() < target_floor_count {
-                        self.stamp_room(&mut ctx, walker_pos, target_floor_count);
-                    }
-
-                    last_floor_pos = ctx.last_floor;
-                }
-            }
-
-            if grid.floor_count() > floor_count_before {
-                iterations_since_progress = 0;
-            }
-        }
+        let mut ctx = WalkContext {
+            rng,
+            grid: &mut grid,
+            visitor,
+            width,
+            height,
+            last_floor: start,
+        };
+        self.walk_fixed(&mut ctx, start, target_floor_count, max_stalled_iterations);
+        let last_floor_pos = ctx.last_floor;
 
         // Set exit before trimming
         grid.set_exit(last_floor_pos);
@@ -401,16 +419,8 @@ impl DungeonWalkGenerator {
         // Trim to content bounds (also calls place_walls and compute_edge_masks)
         grid = grid.trim(self.trim_padding);
 
-        // Emit wall steps from trimmed grid
         if emit_wall_steps {
-            for y in 0..grid.height() {
-                for x in 0..grid.width() {
-                    let coord = GridCoord2D::new(x, y);
-                    if grid.get(coord).unwrap().is_wall() {
-                        visitor.on_step(&DungeonGenerationStep::PlaceWall { coord });
-                    }
-                }
-            }
+            emit_walls(&grid, visitor);
         }
 
         let trimmed_exit = grid.exit().unwrap_or(last_floor_pos);
@@ -422,6 +432,95 @@ impl DungeonWalkGenerator {
         grid
     }
 
+    /// Walks on a fixed grid until it holds `target_floor_count` floor tiles.
+    ///
+    /// The walk also stops after `max_stalled_iterations` iterations in a row
+    /// that add no floor tile.
+    fn walk_fixed<V: DungeonGenerationVisitor>(
+        &self,
+        ctx: &mut WalkContext<V>,
+        start: GridCoord2D,
+        target_floor_count: usize,
+        max_stalled_iterations: usize,
+    ) {
+        let mut walker_pos = start;
+        let mut iterations_since_progress = 0;
+
+        while ctx.grid.floor_count() < target_floor_count {
+            let floor_count_before = ctx.grid.floor_count();
+            iterations_since_progress += 1;
+
+            if iterations_since_progress > max_stalled_iterations {
+                break;
+            }
+
+            walker_pos = match self.dungeon_type {
+                DungeonType::Caverns => Self::caverns_step(ctx, walker_pos),
+                // Chambers is produced by RoomCorridorGenerator; if it ever
+                // reaches the walk generator, fall back to Rooms-style stamping.
+                DungeonType::Rooms | DungeonType::Winding | DungeonType::Chambers => {
+                    self.rooms_step(ctx, walker_pos, target_floor_count)
+                }
+            };
+
+            if ctx.grid.floor_count() > floor_count_before {
+                iterations_since_progress = 0;
+            }
+        }
+    }
+
+    /// Takes one Caverns step on a fixed grid and returns the new walker position.
+    fn caverns_step<V: DungeonGenerationVisitor>(
+        ctx: &mut WalkContext<V>,
+        pos: GridCoord2D,
+    ) -> GridCoord2D {
+        let next = Self::take_step(ctx.rng, pos, ctx.width, ctx.height);
+        if !ctx.grid.is_floor(next) {
+            ctx.grid.set(next, TileType::Floor);
+            ctx.visitor
+                .on_step(&DungeonGenerationStep::PlaceFloor { coord: next });
+            ctx.last_floor = next;
+        }
+
+        next
+    }
+
+    /// Takes one long walk on a fixed grid, maybe followed by a room.
+    ///
+    /// Returns the new walker position: the end of the long walk.
+    fn rooms_step<V: DungeonGenerationVisitor>(
+        &self,
+        ctx: &mut WalkContext<V>,
+        pos: GridCoord2D,
+        target_floor_count: usize,
+    ) -> GridCoord2D {
+        let walker_pos = self.take_long_walk(ctx, pos, target_floor_count);
+
+        if self.should_stamp_room(ctx.rng) && ctx.grid.floor_count() < target_floor_count {
+            Self::stamp_room(ctx, walker_pos, target_floor_count);
+        }
+
+        walker_pos
+    }
+
+    /// Decides if a room follows a long walk.
+    ///
+    /// Only the Winding type rolls, and it draws one number from `rng`. The
+    /// other types always return `true` and draw nothing.
+    fn should_stamp_room(&self, rng: &mut StdRng) -> bool {
+        if self.dungeon_type == DungeonType::Winding {
+            let roll = rng.random_range(0..100);
+            roll > self.winding_hall_probability
+        } else {
+            true
+        }
+    }
+
+    /// Walks on a grid that grows on demand, then trims it to its content.
+    ///
+    /// The walk starts at world `(0, 0)`. Steps report the center of the
+    /// initial grid as a placeholder cell, because world positions can be
+    /// negative. The last new floor tile becomes the exit.
     fn generate_dynamic<V: DungeonGenerationVisitor>(
         &self,
         floor_count: usize,
@@ -435,148 +534,131 @@ impl DungeonWalkGenerator {
         // Cap floor_count based on a reasonable maximum
         let max_possible_floor = initial_size.saturating_mul(initial_size).saturating_mul(9) / 10;
         let target_floor_count = floor_count.min(max_possible_floor.max(10000));
+        let placeholder = GridCoord2D::new(initial_size / 2, initial_size / 2);
 
-        // Start at world position (0, 0)
-        let mut walker_world = (0isize, 0isize);
-        let mut last_floor_world = (0isize, 0isize);
-
-        // Place initial floor
         dyn_grid.ensure_bounds(0, 0, 0, 0);
         dyn_grid.set_world(0, 0, TileType::Floor);
         dyn_grid.update_floor_bounds(0, 0);
-        visitor.on_step(&DungeonGenerationStep::PlaceFloor {
-            coord: GridCoord2D::new(initial_size / 2, initial_size / 2),
-        });
+        visitor.on_step(&DungeonGenerationStep::PlaceFloor { coord: placeholder });
 
-        // Stall limit - use a larger default for dynamic mode
-        let mut iterations_since_progress = 0;
-        let max_stalled_iterations = target_floor_count.max(5000);
+        let mut ctx = DynWalkContext {
+            rng,
+            dyn_grid: &mut dyn_grid,
+            visitor,
+            last_floor_world: (0, 0),
+            initial_size,
+        };
+        self.walk_dynamic(&mut ctx, target_floor_count);
+        let last_floor_world = ctx.last_floor_world;
 
-        // Track floor count directly from dyn_grid
-        while dyn_grid.inner().floor_count() < target_floor_count {
-            let floor_count_before = dyn_grid.inner().floor_count();
-            iterations_since_progress += 1;
-
-            if iterations_since_progress > max_stalled_iterations {
-                break;
-            }
-
-            match self.dungeon_type {
-                DungeonType::Caverns => {
-                    walker_world = self.take_step_world(rng, walker_world);
-                    // Ensure bounds before setting
-                    dyn_grid.ensure_bounds(
-                        walker_world.0,
-                        walker_world.1,
-                        walker_world.0,
-                        walker_world.1,
-                    );
-                    if !dyn_grid.is_floor_world(walker_world.0, walker_world.1) {
-                        dyn_grid.set_world(walker_world.0, walker_world.1, TileType::Floor);
-                        dyn_grid.update_floor_bounds(walker_world.0, walker_world.1);
-                        // Emit event with a synthetic grid coord (center-based)
-                        visitor.on_step(&DungeonGenerationStep::PlaceFloor {
-                            coord: GridCoord2D::new(initial_size / 2, initial_size / 2),
-                        });
-                        last_floor_world = walker_world;
-                    }
-                }
-                // Chambers is produced by RoomCorridorGenerator; if it ever
-                // reaches the walk generator, fall back to Rooms-style stamping.
-                DungeonType::Rooms | DungeonType::Winding | DungeonType::Chambers => {
-                    let mut ctx = DynWalkContext {
-                        rng,
-                        dyn_grid: &mut dyn_grid,
-                        visitor,
-                        last_floor_world,
-                        initial_size,
-                    };
-
-                    walker_world =
-                        self.take_long_walk_world(&mut ctx, walker_world, target_floor_count);
-
-                    let should_stamp_room = if self.dungeon_type == DungeonType::Winding {
-                        let roll = ctx.rng.random_range(0..100);
-                        roll > self.winding_hall_probability
-                    } else {
-                        true
-                    };
-
-                    if should_stamp_room && ctx.dyn_grid.inner().floor_count() < target_floor_count
-                    {
-                        self.stamp_room_world(&mut ctx, walker_world, target_floor_count);
-                    }
-
-                    last_floor_world = ctx.last_floor_world;
-                }
-            }
-
-            if dyn_grid.inner().floor_count() > floor_count_before {
-                iterations_since_progress = 0;
-            }
-        }
-
-        // Set exit world position
         dyn_grid.set_exit_world(last_floor_world.0, last_floor_world.1);
-        visitor.on_step(&DungeonGenerationStep::SetExit {
-            coord: GridCoord2D::new(initial_size / 2, initial_size / 2),
-        });
+        visitor.on_step(&DungeonGenerationStep::SetExit { coord: placeholder });
 
         // Finalize: trim to content bounds with padding
         let final_grid = dyn_grid.finalize(self.trim_padding);
 
-        // Emit wall steps if needed (from final grid)
         if emit_wall_steps {
-            for y in 0..final_grid.height() {
-                for x in 0..final_grid.width() {
-                    let coord = GridCoord2D::new(x, y);
-                    if final_grid.get(coord).unwrap().is_wall() {
-                        visitor.on_step(&DungeonGenerationStep::PlaceWall { coord });
-                    }
-                }
-            }
+            emit_walls(&final_grid, visitor);
         }
 
         visitor.on_step(&DungeonGenerationStep::Complete);
         final_grid
     }
 
-    /// Take a single random step in world coordinates (no clamping).
-    fn take_step_world(&self, rng: &mut StdRng, pos: (isize, isize)) -> (isize, isize) {
-        let directions: [(isize, isize); 4] = [
-            (0, -1), // up
-            (1, 0),  // right
-            (0, 1),  // down
-            (-1, 0), // left
-        ];
+    /// Walks on a growing grid until it holds `target_floor_count` floor tiles.
+    ///
+    /// The walk starts at world `(0, 0)`. It also stops after
+    /// `max(target_floor_count, 5000)` iterations in a row that add no floor tile.
+    fn walk_dynamic<V: DungeonGenerationVisitor>(
+        &self,
+        ctx: &mut DynWalkContext<V>,
+        target_floor_count: usize,
+    ) {
+        let mut walker_world = (0isize, 0isize);
+        let mut iterations_since_progress = 0;
+        let max_stalled_iterations = target_floor_count.max(5000);
 
-        let &(dx, dy) = directions.choose(rng).unwrap();
+        while ctx.dyn_grid.inner().floor_count() < target_floor_count {
+            let floor_count_before = ctx.dyn_grid.inner().floor_count();
+            iterations_since_progress += 1;
+
+            if iterations_since_progress > max_stalled_iterations {
+                break;
+            }
+
+            walker_world = match self.dungeon_type {
+                DungeonType::Caverns => Self::caverns_step_world(ctx, walker_world),
+                // Chambers is produced by RoomCorridorGenerator; if it ever
+                // reaches the walk generator, fall back to Rooms-style stamping.
+                DungeonType::Rooms | DungeonType::Winding | DungeonType::Chambers => {
+                    self.rooms_step_world(ctx, walker_world, target_floor_count)
+                }
+            };
+
+            if ctx.dyn_grid.inner().floor_count() > floor_count_before {
+                iterations_since_progress = 0;
+            }
+        }
+    }
+
+    /// Takes one Caverns step on a growing grid and returns the new walker position.
+    fn caverns_step_world<V: DungeonGenerationVisitor>(
+        ctx: &mut DynWalkContext<V>,
+        pos: (isize, isize),
+    ) -> (isize, isize) {
+        let (x, y) = Self::take_step_world(ctx.rng, pos);
+        ctx.dyn_grid.ensure_bounds(x, y, x, y);
+
+        if !ctx.dyn_grid.is_floor_world(x, y) {
+            ctx.dyn_grid.set_world(x, y, TileType::Floor);
+            ctx.dyn_grid.update_floor_bounds(x, y);
+            ctx.visitor.on_step(&DungeonGenerationStep::PlaceFloor {
+                coord: GridCoord2D::new(ctx.initial_size / 2, ctx.initial_size / 2),
+            });
+            ctx.last_floor_world = (x, y);
+        }
+
+        (x, y)
+    }
+
+    /// Takes one long walk on a growing grid, maybe followed by a room.
+    ///
+    /// Returns the new walker position: the end of the long walk.
+    fn rooms_step_world<V: DungeonGenerationVisitor>(
+        &self,
+        ctx: &mut DynWalkContext<V>,
+        pos: (isize, isize),
+        target_floor_count: usize,
+    ) -> (isize, isize) {
+        let walker_world = self.take_long_walk_world(ctx, pos, target_floor_count);
+
+        if self.should_stamp_room(ctx.rng)
+            && ctx.dyn_grid.inner().floor_count() < target_floor_count
+        {
+            Self::stamp_room_world(ctx, walker_world, target_floor_count);
+        }
+
+        walker_world
+    }
+
+    /// Take a single random step in world coordinates (no clamping).
+    fn take_step_world(rng: &mut StdRng, pos: (isize, isize)) -> (isize, isize) {
+        let &(dx, dy) = DIRECTIONS.choose(rng).unwrap();
         (pos.0 + dx, pos.1 + dy)
     }
 
     /// Take a single random step in one of 4 directions, staying in bounds.
-    fn take_step(
-        &self,
-        rng: &mut StdRng,
-        pos: GridCoord2D,
-        width: usize,
-        height: usize,
-    ) -> GridCoord2D {
-        let directions: [(isize, isize); 4] = [
-            (0, -1), // up
-            (1, 0),  // right
-            (0, 1),  // down
-            (-1, 0), // left
-        ];
-
-        let &(dx, dy) = directions.choose(rng).unwrap();
-        let new_x = (pos.x as isize + dx).max(0).min(width as isize - 1) as usize;
-        let new_y = (pos.y as isize + dy).max(0).min(height as isize - 1) as usize;
+    ///
+    /// `width` and `height` must be at least 1.
+    fn take_step(rng: &mut StdRng, pos: GridCoord2D, width: usize, height: usize) -> GridCoord2D {
+        let &(dx, dy) = DIRECTIONS.choose(rng).unwrap();
+        let new_x = step_clamped(pos.x, dx, width);
+        let new_y = step_clamped(pos.y, dy, height);
 
         GridCoord2D::new(new_x, new_y)
     }
 
-    /// Take a long walk (Unity: Random.Range(9, 18) => 9..=17 steps).
+    /// Take a long walk (Unity: `Random.Range(9, 18)` => 9..=17 steps).
     /// Unity picks one direction and walks straight in that direction.
     /// Stops early if target floor count is reached.
     fn take_long_walk<V: DungeonGenerationVisitor>(
@@ -588,13 +670,7 @@ impl DungeonWalkGenerator {
         let walk_length = ctx.rng.random_range(self.long_walk_min..self.long_walk_max);
 
         // Pick ONE direction for this entire long walk (Unity behavior)
-        let directions: [(isize, isize); 4] = [
-            (0, -1), // up
-            (1, 0),  // right
-            (0, 1),  // down
-            (-1, 0), // left
-        ];
-        let &(dx, dy) = directions.choose(ctx.rng).unwrap();
+        let &(dx, dy) = DIRECTIONS.choose(ctx.rng).unwrap();
 
         let mut pos = start;
 
@@ -605,8 +681,8 @@ impl DungeonWalkGenerator {
                 break;
             }
 
-            let new_x = (pos.x as isize + dx).max(0).min(ctx.width as isize - 1) as usize;
-            let new_y = (pos.y as isize + dy).max(0).min(ctx.height as isize - 1) as usize;
+            let new_x = step_clamped(pos.x, dx, ctx.width);
+            let new_y = step_clamped(pos.y, dy, ctx.height);
             pos = GridCoord2D::new(new_x, new_y);
 
             if !ctx.grid.is_floor(pos) {
@@ -621,10 +697,9 @@ impl DungeonWalkGenerator {
     }
 
     /// Stamp a rectangular room centered at pos.
-    /// Unity: half-sizes are Random.Range(1, 5) => 1..=4, so room size is (2*hw+1) x (2*hh+1).
+    /// Unity: half-sizes are `Random.Range(1, 5)` => 1..=4, so room size is (2*hw+1) x (2*hh+1).
     /// Stops stamping if floor count reaches target to respect cap.
     fn stamp_room<V: DungeonGenerationVisitor>(
-        &self,
         ctx: &mut WalkContext<V>,
         center: GridCoord2D,
         target_floor_count: usize,
@@ -670,13 +745,7 @@ impl DungeonWalkGenerator {
     ) -> (isize, isize) {
         let walk_length = ctx.rng.random_range(self.long_walk_min..self.long_walk_max);
 
-        let directions: [(isize, isize); 4] = [
-            (0, -1), // up
-            (1, 0),  // right
-            (0, 1),  // down
-            (-1, 0), // left
-        ];
-        let &(dx, dy) = directions.choose(ctx.rng).unwrap();
+        let &(dx, dy) = DIRECTIONS.choose(ctx.rng).unwrap();
 
         let mut pos = start;
 
@@ -705,7 +774,6 @@ impl DungeonWalkGenerator {
 
     /// Stamp a rectangular room in world coordinates.
     fn stamp_room_world<V: DungeonGenerationVisitor>(
-        &self,
         ctx: &mut DynWalkContext<V>,
         center: (isize, isize),
         target_floor_count: usize,
@@ -719,10 +787,12 @@ impl DungeonWalkGenerator {
             half_height,
         });
 
-        let min_x = center.0 - half_width as isize;
-        let max_x = center.0 + half_width as isize;
-        let min_y = center.1 - half_height as isize;
-        let max_y = center.1 + half_height as isize;
+        let half_w = isize::try_from(half_width).expect("half width is below 5");
+        let half_h = isize::try_from(half_height).expect("half height is below 5");
+        let min_x = center.0 - half_w;
+        let max_x = center.0 + half_w;
+        let min_y = center.1 - half_h;
+        let max_y = center.1 + half_h;
 
         // Ensure bounds for the entire room
         ctx.dyn_grid.ensure_bounds(min_x, min_y, max_x, max_y);
@@ -741,6 +811,35 @@ impl DungeonWalkGenerator {
                     });
                     ctx.last_floor_world = (x, y);
                 }
+            }
+        }
+    }
+}
+
+/// The four walk directions as `(dx, dy)`: up, right, down, left.
+///
+/// The order is part of the seeded output: a random index picks from it.
+const DIRECTIONS: [(isize, isize); 4] = [
+    (0, -1), // up
+    (1, 0),  // right
+    (0, 1),  // down
+    (-1, 0), // left
+];
+
+/// Moves `coord` by `delta` and clamps the result into `0..len`.
+///
+/// `len` must be at least 1.
+fn step_clamped(coord: usize, delta: isize, len: usize) -> usize {
+    coord.saturating_add_signed(delta).min(len - 1)
+}
+
+/// Reports a [`DungeonGenerationStep::PlaceWall`] for every wall of `grid`, row by row.
+fn emit_walls<V: DungeonGenerationVisitor>(grid: &DungeonGrid, visitor: &mut V) {
+    for y in 0..grid.height() {
+        for x in 0..grid.width() {
+            let coord = GridCoord2D::new(x, y);
+            if grid.get(coord).unwrap().is_wall() {
+                visitor.on_step(&DungeonGenerationStep::PlaceWall { coord });
             }
         }
     }

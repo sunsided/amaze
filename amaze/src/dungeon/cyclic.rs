@@ -227,7 +227,7 @@ impl CyclicDungeon {
 
         segments
             .iter()
-            .flat_map(|rect| rect.coords())
+            .flat_map(GridRect::coords)
             .find(|&coord| macro_cell(coord) == b && faces_a(coord))
             .expect("a corridor between neighbouring cells crosses their boundary")
     }

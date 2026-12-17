@@ -18,7 +18,7 @@ pub enum CaveRepair {
     KeepLargest,
 }
 
-/// Cellular-automaton caves (RogueBasin, and Wolverson's tutorial): fill the map at random,
+/// Cellular-automaton caves (`RogueBasin`, and Wolverson's tutorial): fill the map at random,
 /// smooth it with a cave rule over the eight neighbours ([`Rule::FOUR_FIVE`] by default: a
 /// wall stays with four or more wall neighbours, an open tile walls up with five or more), then
 /// make the open regions one by tunnelling or by keeping the largest. The ring of tiles just
@@ -147,8 +147,9 @@ impl CaveDungeon {
             })
             .collect();
         let seal = |automaton: &mut CellularAutomaton<Square8Topology>| {
-            ring.iter()
-                .for_each(|&cell| automaton.set_alive(cell, true))
+            for &cell in &ring {
+                automaton.set_alive(cell, true);
+            }
         };
 
         seal(&mut automaton);

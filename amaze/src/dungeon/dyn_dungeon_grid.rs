@@ -1,23 +1,69 @@
+//! A dungeon grid that grows on demand in signed world coordinates.
+//!
+//! [`DynDungeonGrid`] lets a walker move without bounds. It maps signed world
+//! coordinates to the cells of an inner [`DungeonGrid`] and grows the inner
+//! grid in chunks when a write falls outside it. [`DynDungeonGrid::finalize`]
+//! trims the result to the floor content.
+
 use crate::dungeon::{DungeonGrid, TileType};
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 
+/// Growth step in tiles when the grid expands on one side.
+///
+/// The grid grows by a multiple of this value, so that a walker that moves
+/// one tile past the edge does not cause a reallocation on every step.
 const EXPAND_CHUNK: isize = 16;
 
+/// Inclusive rectangle in world coordinates.
+#[derive(Debug, Clone, Copy)]
+struct WorldRect {
+    /// Smallest world x inside the rectangle.
+    min_x: isize,
+    /// Smallest world y inside the rectangle.
+    min_y: isize,
+    /// Largest world x inside the rectangle.
+    max_x: isize,
+    /// Largest world y inside the rectangle.
+    max_y: isize,
+}
+
+impl WorldRect {
+    /// Returns `true` if the world position is inside the rectangle.
+    fn contains(&self, wx: isize, wy: isize) -> bool {
+        wx >= self.min_x && wx <= self.max_x && wy >= self.min_y && wy <= self.max_y
+    }
+}
+
+/// A dungeon grid in signed world coordinates that grows when needed.
+///
+/// World position `(0, 0)` starts at the center of the initial grid. The grid
+/// keeps a bounding box of all floor tiles, which [`Self::finalize`] uses to
+/// trim the output.
 pub struct DynDungeonGrid {
+    /// Tile storage. Its cell `(0, 0)` is at world position `origin`.
     inner: DungeonGrid,
+    /// World x of inner cell `(0, 0)`. Gets smaller when the grid grows left.
     origin_x: isize,
+    /// World y of inner cell `(0, 0)`. Gets smaller when the grid grows up.
     origin_y: isize,
+    /// Smallest world x of a floor tile, or `isize::MAX` before the first floor.
     min_floor_x: isize,
+    /// Smallest world y of a floor tile, or `isize::MAX` before the first floor.
     min_floor_y: isize,
+    /// Largest world x of a floor tile, or `isize::MIN` before the first floor.
     max_floor_x: isize,
+    /// Largest world y of a floor tile, or `isize::MIN` before the first floor.
     max_floor_y: isize,
+    /// Exit in world coordinates. `None` until [`Self::set_exit_world`] is called.
     exit_world: Option<(isize, isize)>,
 }
 
 impl DynDungeonGrid {
+    /// Creates an empty grid of the given initial size, centered on world `(0, 0)`.
+    #[must_use]
     pub fn new(initial_width: usize, initial_height: usize) -> Self {
-        let half_w = (initial_width as isize) / 2;
-        let half_h = (initial_height as isize) / 2;
+        let half_w = signed(initial_width) / 2;
+        let half_h = signed(initial_height) / 2;
 
         Self {
             inner: DungeonGrid::new(initial_width, initial_height),
@@ -31,102 +77,87 @@ impl DynDungeonGrid {
         }
     }
 
+    /// Maps a world position to a cell of the inner grid.
+    ///
+    /// Returns `None` if the position is outside the current grid.
+    #[must_use]
     pub fn world_to_grid(&self, wx: isize, wy: isize) -> Option<GridCoord2D> {
         let gx = wx.checked_sub(self.origin_x)?;
         let gy = wy.checked_sub(self.origin_y)?;
-        if gx >= 0
-            && gx < self.inner.width() as isize
-            && gy >= 0
-            && gy < self.inner.height() as isize
+        if gx >= 0 && gx < signed(self.inner.width()) && gy >= 0 && gy < signed(self.inner.height())
         {
-            Some(GridCoord2D::new(gx as usize, gy as usize))
+            Some(GridCoord2D::new(unsigned(gx), unsigned(gy)))
         } else {
             None
         }
     }
 
+    /// Maps a cell of the inner grid to its world position.
+    #[must_use]
     pub fn grid_to_world(&self, coord: GridCoord2D) -> (isize, isize) {
         (
-            coord.x as isize + self.origin_x,
-            coord.y as isize + self.origin_y,
+            signed(coord.x) + self.origin_x,
+            signed(coord.y) + self.origin_y,
         )
     }
 
+    /// Grows the floor bounding box so that it contains the world position.
+    ///
+    /// [`Self::set_world`] calls this for new floor tiles. Call it directly
+    /// only for floor written through [`Self::inner_mut`].
     pub fn update_floor_bounds(&mut self, wx: isize, wy: isize) {
         if wx < self.min_floor_x {
             self.min_floor_x = wx;
         }
+
         if wx > self.max_floor_x {
             self.max_floor_x = wx;
         }
+
         if wy < self.min_floor_y {
             self.min_floor_y = wy;
         }
+
         if wy > self.max_floor_y {
             self.max_floor_y = wy;
         }
     }
 
+    /// Grows the grid so that the inclusive world rectangle fits inside it.
+    ///
+    /// Each side that is too small grows by a multiple of 16 tiles.
+    /// Tiles and the exit keep their world positions. The call does nothing
+    /// if the rectangle already fits.
     pub fn ensure_bounds(&mut self, min_x: isize, min_y: isize, max_x: isize, max_y: isize) {
-        let needs_left = min_x < self.origin_x;
-        let needs_right = max_x >= self.origin_x + self.inner.width() as isize;
-        let needs_top = min_y < self.origin_y;
-        let needs_bottom = max_y >= self.origin_y + self.inner.height() as isize;
+        let current_width = signed(self.inner.width());
+        let current_height = signed(self.inner.height());
+        let expand_left = grow_low(self.origin_x, min_x);
+        let expand_right = grow_high(self.origin_x + current_width, max_x);
+        let expand_top = grow_low(self.origin_y, min_y);
+        let expand_bottom = grow_high(self.origin_y + current_height, max_y);
 
-        if !needs_left && !needs_right && !needs_top && !needs_bottom {
+        if expand_left == 0 && expand_right == 0 && expand_top == 0 && expand_bottom == 0 {
             return;
         }
 
-        let current_width = self.inner.width() as isize;
-        let current_height = self.inner.height() as isize;
-
-        let expand_left = if needs_left {
-            ((self.origin_x - min_x + EXPAND_CHUNK - 1) / EXPAND_CHUNK) * EXPAND_CHUNK
-        } else {
-            0
-        };
-
-        let expand_right = if needs_right {
-            ((max_x - (self.origin_x + current_width) + EXPAND_CHUNK) / EXPAND_CHUNK) * EXPAND_CHUNK
-        } else {
-            0
-        };
-
-        let expand_top = if needs_top {
-            ((self.origin_y - min_y + EXPAND_CHUNK - 1) / EXPAND_CHUNK) * EXPAND_CHUNK
-        } else {
-            0
-        };
-
-        let expand_bottom = if needs_bottom {
-            ((max_y - (self.origin_y + current_height) + EXPAND_CHUNK) / EXPAND_CHUNK)
-                * EXPAND_CHUNK
-        } else {
-            0
-        };
-
-        let new_width = (current_width + expand_left + expand_right) as usize;
-        let new_height = (current_height + expand_top + expand_bottom) as usize;
-
+        let new_width = unsigned(current_width + expand_left + expand_right);
+        let new_height = unsigned(current_height + expand_top + expand_bottom);
         let mut new_grid = DungeonGrid::new(new_width, new_height);
 
-        // Copy existing tiles
         for old_y in 0..current_height {
             for old_x in 0..current_width {
-                let old_coord = GridCoord2D::new(old_x as usize, old_y as usize);
+                let old_coord = GridCoord2D::new(unsigned(old_x), unsigned(old_y));
                 if let Some(tile) = self.inner.get(old_coord) {
-                    let new_x = (old_x + expand_left) as usize;
-                    let new_y = (old_y + expand_top) as usize;
-                    let new_coord = GridCoord2D::new(new_x, new_y);
-                    new_grid.set(new_coord, tile);
+                    let new_x = unsigned(old_x + expand_left);
+                    let new_y = unsigned(old_y + expand_top);
+                    new_grid.set(GridCoord2D::new(new_x, new_y), tile);
                 }
             }
         }
 
-        // Update exit position in grid coordinates
         if let Some(exit_coord) = self.inner.exit() {
-            let new_exit_x = (exit_coord.x as isize + expand_left) as usize;
-            let new_exit_y = (exit_coord.y as isize + expand_top) as usize;
+            let new_exit_x = unsigned(signed(exit_coord.x) + expand_left);
+            let new_exit_y = unsigned(signed(exit_coord.y) + expand_top);
             new_grid.set_exit(GridCoord2D::new(new_exit_x, new_exit_y));
         }
 
@@ -135,6 +166,11 @@ impl DynDungeonGrid {
         self.inner = new_grid;
     }
 
+    /// Writes a tile at a world position.
+    ///
+    /// The call does nothing if the position is outside the grid; call
+    /// [`Self::ensure_bounds`] first. A passable tile on a cell that was not
+    /// floor grows the floor bounding box.
     pub fn set_world(&mut self, wx: isize, wy: isize, tile: TileType) {
         if let Some(coord) = self.world_to_grid(wx, wy) {
             let was_floor = self.inner.is_floor(coord);
@@ -146,16 +182,24 @@ impl DynDungeonGrid {
         }
     }
 
+    /// Reads the tile at a world position, or `None` outside the grid.
+    #[must_use]
     pub fn get_world(&self, wx: isize, wy: isize) -> Option<TileType> {
         self.world_to_grid(wx, wy)
             .and_then(|coord| self.inner.get(coord))
     }
 
+    /// Returns `true` if the world position is inside the grid and is floor.
+    #[must_use]
     pub fn is_floor_world(&self, wx: isize, wy: isize) -> bool {
         self.world_to_grid(wx, wy)
             .is_some_and(|coord| self.inner.is_floor(coord))
     }
 
+    /// Sets the exit to a world position.
+    ///
+    /// The exit is kept in world coordinates, so it also survives a later
+    /// [`Self::finalize`] when the position is outside the grid now.
     pub fn set_exit_world(&mut self, wx: isize, wy: isize) {
         self.exit_world = Some((wx, wy));
         if let Some(coord) = self.world_to_grid(wx, wy) {
@@ -163,9 +207,40 @@ impl DynDungeonGrid {
         }
     }
 
+    /// Trims the grid to the floor bounding box and returns a plain [`DungeonGrid`].
+    ///
+    /// `padding` adds that many tiles on each side of the floor bounding box,
+    /// as far as the current grid reaches. The output is at least 1x1. The
+    /// exit is clamped into the output. Walls and edge masks are recomputed.
+    #[must_use]
     pub fn finalize(self, padding: usize) -> DungeonGrid {
-        let padding = padding as isize;
+        let bounds = self.trimmed_bounds(signed(padding));
+        let final_width = unsigned((bounds.max_x - bounds.min_x + 1).max(1));
+        let final_height = unsigned((bounds.max_y - bounds.min_y + 1).max(1));
+        let mut final_grid = DungeonGrid::new(final_width, final_height);
 
+        self.copy_into(&mut final_grid, bounds);
+
+        let exit_world = self
+            .exit_world
+            .or_else(|| self.inner.exit().map(|coord| self.grid_to_world(coord)));
+
+        if let Some((exit_wx, exit_wy)) = exit_world {
+            let exit_x = clamp_to_len(exit_wx - bounds.min_x, final_width);
+            let exit_y = clamp_to_len(exit_wy - bounds.min_y, final_height);
+            final_grid.set_exit(GridCoord2D::new(exit_x, exit_y));
+        }
+
+        final_grid.place_walls();
+        final_grid.compute_edge_masks();
+
+        final_grid
+    }
+
+    /// Computes the padded floor bounding box, clamped to the current grid.
+    ///
+    /// Without any floor, the box starts at world `(0, 0)` before clamping.
+    fn trimmed_bounds(&self, padding: isize) -> WorldRect {
         let content_min_x = if self.min_floor_x == isize::MAX {
             0
         } else {
@@ -187,77 +262,100 @@ impl DynDungeonGrid {
             self.max_floor_y + padding
         };
 
-        let clamped_min_x = content_min_x.max(self.origin_x);
-        let clamped_min_y = content_min_y.max(self.origin_y);
-        let clamped_max_x = content_max_x.min(self.origin_x + self.inner.width() as isize - 1);
-        let clamped_max_y = content_max_y.min(self.origin_y + self.inner.height() as isize - 1);
+        WorldRect {
+            min_x: content_min_x.max(self.origin_x),
+            min_y: content_min_y.max(self.origin_y),
+            max_x: content_max_x.min(self.origin_x + signed(self.inner.width()) - 1),
+            max_y: content_max_y.min(self.origin_y + signed(self.inner.height()) - 1),
+        }
+    }
 
-        let final_width = (clamped_max_x - clamped_min_x + 1).max(1) as usize;
-        let final_height = (clamped_max_y - clamped_min_y + 1).max(1) as usize;
-
-        let mut final_grid = DungeonGrid::new(final_width, final_height);
-
-        for old_y in 0..self.inner.height() as isize {
-            for old_x in 0..self.inner.width() as isize {
+    /// Copies every tile inside `bounds` to `target`, with `bounds.min` at `target` cell `(0, 0)`.
+    fn copy_into(&self, target: &mut DungeonGrid, bounds: WorldRect) {
+        for old_y in 0..signed(self.inner.height()) {
+            for old_x in 0..signed(self.inner.width()) {
                 let world_x = old_x + self.origin_x;
                 let world_y = old_y + self.origin_y;
 
-                if world_x < clamped_min_x
-                    || world_x > clamped_max_x
-                    || world_y < clamped_min_y
-                    || world_y > clamped_max_y
-                {
+                if !bounds.contains(world_x, world_y) {
                     continue;
                 }
 
-                let old_coord = GridCoord2D::new(old_x as usize, old_y as usize);
-                let new_x = (world_x - clamped_min_x) as usize;
-                let new_y = (world_y - clamped_min_y) as usize;
-                let new_coord = GridCoord2D::new(new_x, new_y);
+                let old_coord = GridCoord2D::new(unsigned(old_x), unsigned(old_y));
+                let new_x = unsigned(world_x - bounds.min_x);
+                let new_y = unsigned(world_y - bounds.min_y);
 
                 if let Some(tile) = self.inner.get(old_coord) {
-                    final_grid.set(new_coord, tile);
+                    target.set(GridCoord2D::new(new_x, new_y), tile);
                 }
             }
         }
-
-        // Adjust exit position
-        if let Some((exit_wx, exit_wy)) = self.exit_world {
-            let exit_x = (exit_wx - clamped_min_x)
-                .max(0)
-                .min(final_width as isize - 1) as usize;
-            let exit_y = (exit_wy - clamped_min_y)
-                .max(0)
-                .min(final_height as isize - 1) as usize;
-            final_grid.set_exit(GridCoord2D::new(exit_x, exit_y));
-        } else if let Some(exit_coord) = self.inner.exit() {
-            let exit_wx = exit_coord.x as isize + self.origin_x;
-            let exit_wy = exit_coord.y as isize + self.origin_y;
-            let exit_x = (exit_wx - clamped_min_x)
-                .max(0)
-                .min(final_width as isize - 1) as usize;
-            let exit_y = (exit_wy - clamped_min_y)
-                .max(0)
-                .min(final_height as isize - 1) as usize;
-            final_grid.set_exit(GridCoord2D::new(exit_x, exit_y));
-        }
-
-        // Place walls around any newly exposed edges
-        final_grid.place_walls();
-
-        // Recompute edge masks
-        final_grid.compute_edge_masks();
-
-        final_grid
     }
 
+    /// Borrows the inner grid.
+    #[must_use]
     pub fn inner(&self) -> &DungeonGrid {
         &self.inner
     }
 
+    /// Borrows the inner grid mutably.
+    ///
+    /// Writes through this reference do not update the floor bounding box;
+    /// call [`Self::update_floor_bounds`] for new floor tiles.
     pub fn inner_mut(&mut self) -> &mut DungeonGrid {
         &mut self.inner
     }
+}
+
+/// Returns how many tiles the low side (left or top) must grow.
+///
+/// `origin` is the current low edge and `wanted` the smallest world
+/// coordinate that must fit. The result is `0` or a multiple of [`EXPAND_CHUNK`].
+fn grow_low(origin: isize, wanted: isize) -> isize {
+    if wanted < origin {
+        ((origin - wanted + EXPAND_CHUNK - 1) / EXPAND_CHUNK) * EXPAND_CHUNK
+    } else {
+        0
+    }
+}
+
+/// Returns how many tiles the high side (right or bottom) must grow.
+///
+/// `end` is the first world coordinate past the current high edge and
+/// `wanted` the largest world coordinate that must fit. The result is `0` or a
+/// multiple of [`EXPAND_CHUNK`].
+fn grow_high(end: isize, wanted: isize) -> isize {
+    if wanted >= end {
+        ((wanted - end + EXPAND_CHUNK) / EXPAND_CHUNK) * EXPAND_CHUNK
+    } else {
+        0
+    }
+}
+
+/// Clamps a signed offset into `0..len` and returns it as an index.
+///
+/// `len` must be at least 1.
+fn clamp_to_len(offset: isize, len: usize) -> usize {
+    unsigned(offset.max(0).min(signed(len) - 1))
+}
+
+/// Converts a grid size or index to a signed world offset.
+///
+/// # Panics
+///
+/// Panics if the value exceeds `isize::MAX`. A grid that large cannot be
+/// allocated, so this does not occur.
+fn signed(value: usize) -> isize {
+    isize::try_from(value).expect("grid sizes fit in isize")
+}
+
+/// Converts a signed offset that is known to be non-negative to an index.
+///
+/// # Panics
+///
+/// Panics if the value is negative. Callers check the bounds first.
+fn unsigned(value: isize) -> usize {
+    usize::try_from(value).expect("offset is inside the grid")
 }
 
 #[cfg(test)]
@@ -321,7 +419,7 @@ mod tests {
     fn test_expand_right() {
         let mut grid = DynDungeonGrid::new(32, 32);
         // Initial right boundary is at world x = 15
-        assert_eq!(grid.origin_x + grid.inner.width() as isize, 16);
+        assert_eq!(grid.origin_x + signed(grid.inner.width()), 16);
 
         // Request a tile beyond the right boundary
         grid.ensure_bounds(0, 0, 20, 0);
