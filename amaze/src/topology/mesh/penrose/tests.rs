@@ -4,6 +4,10 @@ use crate::generators::{MazeGenerator, Wilson};
 use crate::topology::{MeshTopology, Topology, component_labels};
 
 #[test]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the angle is rounded and lies in 0..=90 degrees"
+)]
 fn rhombi_have_unit_sides_and_two_shapes() {
     let tiling = MeshTopology::penrose(5);
     let mut angles = Vec::new();
@@ -44,6 +48,10 @@ fn the_patch_is_connected_and_mazes_span_it() {
 }
 
 #[test]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "the cell counts are far below 2^52"
+)]
 fn cells_grow_by_phi_squared() {
     let counts: Vec<usize> = (3..=6)
         .map(|n| MeshTopology::penrose(n).cell_count())

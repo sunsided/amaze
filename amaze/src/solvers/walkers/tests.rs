@@ -87,9 +87,13 @@ fn tremaux_finds_shortest_paths_in_trees_and_any_path_in_braids() {
 fn tremaux_walks_each_passage_at_most_twice_in_braided_mazes() {
     for seed in 0..60 {
         let mut braided = RecursiveBacktracker::new(seed).generate(SquareTopology::new(12, 12));
-        braid(&mut braided, [0.3, 0.7, 1.0][seed as usize % 3], seed);
+        braid(
+            &mut braided,
+            [0.3, 0.7, 1.0][usize::try_from(seed % 3).unwrap()],
+            seed,
+        );
         let walk = Tremaux::new(seed).solve(&braided, 0, 143).unwrap();
-        let mut walked: crate::collections::HashMap<(usize, usize), u32> = Default::default();
+        let mut walked = crate::collections::HashMap::<(usize, usize), u32>::default();
         for pair in walk.steps.windows(2) {
             *walked
                 .entry((pair[0].min(pair[1]), pair[0].max(pair[1])))
@@ -136,6 +140,7 @@ fn three_door_maze() -> (PassageGrid<SquareTopology>, Vec<usize>) {
 }
 
 #[test]
+#[expect(clippy::cast_precision_loss, reason = "4000 runs fit an f64 exactly")]
 fn random_depth_first_finds_either_of_two_exits_half_the_time() {
     // Gladkov and Pak: in a planar maze whose rooms have at most three doors, entered and
     // left through dead ends on the border, either exit comes first half the time, near

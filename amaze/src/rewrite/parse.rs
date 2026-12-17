@@ -1,4 +1,4 @@
-//! A reader for the subset of MarkovJunior's XML that the engine runs.
+//! A reader for the subset of `MarkovJunior`'s XML that the engine runs.
 
 use super::rule::Rule;
 use super::{Node, NodeKind, ParseError, Program};

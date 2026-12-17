@@ -402,13 +402,9 @@ pub(super) static ALL: &[Generator] = &[
         ],
         build: |s, _| {
             let world = InfiniteMaze::new(s.seed).with_chunk_cells(uint(s, 0));
-            let side = world.chunk_tiles() as i64;
-            let mut window = world.window(
-                uint(s, 1) as i64 * side,
-                uint(s, 2) as i64 * side,
-                s.width,
-                s.height,
-            );
+            let side = i64::try_from(world.chunk_tiles()).expect("chunk sides are small");
+            let chunks = |slot| i64::try_from(uint(s, slot)).expect("chunk offsets are bounded");
+            let mut window = world.window(chunks(1) * side, chunks(2) * side, s.width, s.height);
             window.place_walls();
 
             Map::Dungeon(window)

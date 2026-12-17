@@ -5,7 +5,10 @@ use eframe::{App, Frame, egui};
 use amaze::preamble::GetCoordinateBounds2D;
 
 use crate::state::{Mode, Sheet};
-use crate::*;
+use crate::{
+    MyApp, hex_extent, icons, minimap, overlays, progress, regenerate_when_due, render_city,
+    render_dungeon, render_hex_maze, render_maze,
+};
 
 impl App for MyApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut Frame) {
@@ -185,6 +188,7 @@ fn extent(app: &MyApp) -> egui::Vec2 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::generate::generate_maze;
     use crate::state::AlgorithmChoice;
     use std::time::Instant;
 

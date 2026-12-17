@@ -44,12 +44,16 @@ fn traffic_stays_on_roads() {
     for path in crowd.paths() {
         assert!(
             path.iter()
-                .all(|&c| city.get(c).and_then(|t| t.road()).is_some())
+                .all(|&c| city.get(c).and_then(crate::city::CityTile::road).is_some())
         );
     }
 }
 
 #[test]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "test map coordinates are below 2^23"
+)]
 fn interpolation_moves_halfway() {
     let dungeon = BspDungeon::new(1).generate(40, 30);
     let crowd = Crowd::on_dungeon(&dungeon, 5, 2, Planner::Pibt).unwrap();

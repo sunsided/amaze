@@ -27,6 +27,11 @@ fn diagonals_cost_root_two_and_never_cut_corners() {
 }
 
 #[test]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "optimal lengths are positive and small; the cast floors like the bucket rule"
+)]
 fn scenarios_join_reachable_tiles() {
     let split = map(&["..@..", "..@..", "..@.."]);
     let scenarios = split.scenarios("split.map", 50, 3);
@@ -42,7 +47,7 @@ fn scenarios_join_reachable_tiles() {
 
 #[test]
 fn closed_maps_give_no_scenarios() {
-    assert!(map(&["@@", "@."]).scenarios("closed.map", 5, 1).is_empty());
+    assert_eq!(map(&["@@", "@."]).scenarios("closed.map", 5, 1), Vec::new());
 }
 
 #[test]

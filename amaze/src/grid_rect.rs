@@ -1,3 +1,5 @@
+//! Axis-aligned rectangles of grid cells.
+
 use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D};
 
 /// An axis-aligned rectangle on a 2D grid, addressed by its top-left origin.
@@ -28,6 +30,7 @@ impl GridRect {
     /// valid `right`/`bottom` edge and would underflow the inclusive-bounds
     /// arithmetic the rest of the type relies on.
     #[inline]
+    #[must_use]
     pub fn new(origin: GridCoord2D, width: usize, height: usize) -> Self {
         assert!(
             width > 0 && height > 0,
@@ -42,36 +45,42 @@ impl GridRect {
 
     /// The smallest x coordinate covered by this rectangle.
     #[inline]
+    #[must_use]
     pub fn left(&self) -> usize {
         self.origin.x
     }
 
     /// The smallest y coordinate covered by this rectangle.
     #[inline]
+    #[must_use]
     pub fn top(&self) -> usize {
         self.origin.y
     }
 
     /// The largest x coordinate covered by this rectangle (inclusive).
     #[inline]
+    #[must_use]
     pub fn right(&self) -> usize {
         self.origin.x + self.width - 1
     }
 
     /// The largest y coordinate covered by this rectangle (inclusive).
     #[inline]
+    #[must_use]
     pub fn bottom(&self) -> usize {
         self.origin.y + self.height - 1
     }
 
     /// The top-left corner.
     #[inline]
+    #[must_use]
     pub fn top_left(&self) -> GridCoord2D {
         self.origin
     }
 
     /// The bottom-right corner (inclusive).
     #[inline]
+    #[must_use]
     pub fn bottom_right(&self) -> GridCoord2D {
         GridCoord2D::new(self.right(), self.bottom())
     }
@@ -79,15 +88,17 @@ impl GridRect {
     /// The center cell of the rectangle, rounding down for even dimensions
     /// (i.e. the floor of the midpoint between the left/right and top/bottom edges).
     #[inline]
+    #[must_use]
     pub fn center(&self) -> GridCoord2D {
         GridCoord2D::new(
-            (self.left() + self.right()) / 2,
-            (self.top() + self.bottom()) / 2,
+            usize::midpoint(self.left(), self.right()),
+            usize::midpoint(self.top(), self.bottom()),
         )
     }
 
     /// Returns true if the coordinate lies inside this rectangle.
     #[inline]
+    #[must_use]
     pub fn contains(&self, coord: GridCoord2D) -> bool {
         coord.x >= self.left()
             && coord.x <= self.right()
@@ -108,6 +119,7 @@ impl GridRect {
     /// Touching edges or corners do **not** count as intersecting — use
     /// [`GridRect::collides`] for the stricter test that also rejects adjacency.
     #[inline]
+    #[must_use]
     pub fn intersects(&self, other: &GridRect) -> bool {
         self.left() <= other.right()
             && other.left() <= self.right()
@@ -122,6 +134,7 @@ impl GridRect {
     /// between unrelated rooms guarantees a wall can be carved between them, so
     /// they never visually merge.
     #[inline]
+    #[must_use]
     pub fn collides(&self, other: &GridRect) -> bool {
         // Separated by a gap of >= 1 cell in any direction => no collision.
         let gap = self.right() + 1 < other.left()

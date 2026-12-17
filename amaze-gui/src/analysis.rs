@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 
 use amaze::chokepoints::Chokepoints;
 use amaze::dungeon::DungeonGrid;
-use amaze::preamble::*;
+use amaze::preamble::{GetCoordinateBounds2D, GridCoord2D, Wall4Grid, Wall6Grid};
 use amaze::stats::Texture;
 use amaze::topology::{PassageGrid, SquareTopology, Topology};
 
@@ -328,7 +328,8 @@ mod tests {
     /// default to one end of it.
     #[test]
     fn a_perfect_maze_measures_from_its_longest_path() {
-        let maze = crate::generate_maze(crate::state::AlgorithmChoice::GrowingTree, 3, 12, 9);
+        let maze =
+            crate::generate::generate_maze(crate::state::AlgorithmChoice::GrowingTree, 3, 12, 9);
         let analysis = Analysis::of_maze(&maze, None);
         let (start, end) = (analysis.solution[0], *analysis.solution.last().unwrap());
 

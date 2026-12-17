@@ -221,9 +221,9 @@ impl<'f> Tracer<'f> {
 
                 (at, heading) = (next.0, Some(next.1));
                 if backwards {
-                    line.push_front(at)
+                    line.push_front(at);
                 } else {
-                    line.push_back(at)
+                    line.push_back(at);
                 }
             }
         }

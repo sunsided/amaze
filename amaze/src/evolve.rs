@@ -265,7 +265,7 @@ impl OpenTiles {
                 Self::from_fn(dungeon.width(), dungeon.height(), |c| dungeon.is_floor(c))
             }
             Map::City(city) => Self::from_fn(city.width(), city.height(), |c| {
-                city.get(c).is_some_and(|t| t.is_walkable())
+                city.get(c).is_some_and(crate::city::CityTile::is_walkable)
             }),
         }
     }
@@ -363,7 +363,7 @@ impl OpenTiles {
         if total == 0 {
             1.0
         } else {
-            1.0 - largest as f64 / total as f64
+            1.0 - f64::from(largest) / total as f64
         }
     }
 }

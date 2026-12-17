@@ -1,4 +1,4 @@
-//! A rewrite-rule engine after MarkovJunior: programs of pattern rules rewrite a grid of
+//! A rewrite-rule engine after `MarkovJunior`: programs of pattern rules rewrite a grid of
 //! characters until no rule applies.
 //!
 //! ```mermaid
@@ -107,12 +107,12 @@ impl State {
     }
 }
 
-/// A rewrite program after MarkovJunior (Gumin), read from a subset of its XML: `one`,
+/// A rewrite program after `MarkovJunior` (Gumin), read from a subset of its XML: `one`,
 /// `all` and `prl` rule nodes (rules as `in`/`out` attributes or `<rule>` children, rows
 /// split by `/`, `*` as wildcard), inside `sequence` and `markov` nodes. The root names the
 /// `values`; the grid starts filled with the first, and with `origin="True"` the centre
 /// holds the second. Rules apply in every rotation and reflection unless
-/// `symmetry="()"`; `steps` limits the steps of a rule node (as in MarkovJunior, it has no
+/// `symmetry="()"`; `steps` limits the steps of a rule node (as in `MarkovJunior`, it has no
 /// effect on `sequence` and `markov`) and `p` is the chance of a `prl` rewrite. Several
 /// `<rule>` children of one rule node form one rule set: each step picks among the
 /// matches of all of them.
@@ -139,7 +139,7 @@ pub struct Program {
 }
 
 impl Program {
-    /// Reads a program from MarkovJunior-style XML.
+    /// Reads a program from `MarkovJunior`-style XML.
     ///
     /// # Errors
     ///

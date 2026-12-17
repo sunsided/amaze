@@ -1,7 +1,7 @@
-//! Integration tests for maze generators and Wall4Grid behavior
+//! Integration tests for maze generators and `Wall4Grid` behavior
 //!
 //! Tests that maze generators produce valid spanning trees and that
-//! Wall4Grid provides correct statistics and conversions.
+//! `Wall4Grid` provides correct statistics and conversions.
 
 #![cfg(all(feature = "representations", feature = "generators"))]
 
@@ -61,9 +61,7 @@ fn assert_connected_tree(grid: &Wall4Grid) {
                     let path = BfsSolver.solve(grid, start, end);
                     assert!(
                         path.is_some(),
-                        "Cell ({}, {}) should be reachable from (0, 0)",
-                        x,
-                        y
+                        "Cell ({x}, {y}) should be reachable from (0, 0)"
                     );
                 }
             }
@@ -92,7 +90,7 @@ fn all_generators_produce_spanning_trees() {
     }
 }
 
-/// Test that Wall4Grid converts to room list correctly
+/// Test that `Wall4Grid` converts to room list correctly
 #[test]
 fn wall4grid_converts_to_room_list() {
     let maze = RecursiveBacktracker4::new_from_seed(7).generate(8, 8);
@@ -100,7 +98,7 @@ fn wall4grid_converts_to_room_list() {
     assert_eq!(rooms.len(), 64);
 }
 
-/// Test that Wall4Grid stats include non-zero longest path
+/// Test that `Wall4Grid` stats include non-zero longest path
 #[test]
 fn wall4grid_stats_has_longest_path() {
     let maze = RecursiveBacktracker4::new_from_seed(7).generate(8, 8);
@@ -108,7 +106,7 @@ fn wall4grid_stats_has_longest_path() {
     assert!(stats.longest_path > 0);
 }
 
-/// Test that RecursiveBacktracker produces spanning trees of various sizes
+/// Test that `RecursiveBacktracker` produces spanning trees of various sizes
 #[test]
 fn recursive_backtracker_produces_valid_trees() {
     for size in [5, 10, 15, 20] {
@@ -117,7 +115,7 @@ fn recursive_backtracker_produces_valid_trees() {
     }
 }
 
-/// Test that GrowingTree produces spanning trees
+/// Test that `GrowingTree` produces spanning trees
 #[test]
 fn growing_tree_produces_valid_trees() {
     let maze = <GrowingTree4 as MazeGenerator2D>::new_from_seed(456).generate(10, 10);
@@ -156,7 +154,7 @@ fn wilson_produces_valid_trees() {
     assert_connected_tree(&maze);
 }
 
-/// Test that HuntAndKill produces spanning trees
+/// Test that `HuntAndKill` produces spanning trees
 #[test]
 fn hunt_and_kill_produces_valid_trees() {
     let maze = <HuntAndKill4 as MazeGenerator2D>::new_from_seed(987).generate(10, 10);
@@ -170,7 +168,7 @@ fn sidewinder_produces_valid_trees() {
     assert_connected_tree(&maze);
 }
 
-/// Test that BinaryTree produces spanning trees
+/// Test that `BinaryTree` produces spanning trees
 #[test]
 fn binary_tree_produces_valid_trees() {
     let maze = <BinaryTree4 as MazeGenerator2D>::new_from_seed(258).generate(10, 10);
@@ -219,7 +217,8 @@ fn assert_connected_tree_hex(grid: &Wall6Grid) {
     while let Some(cell) = queue.pop_front() {
         count += 1;
         for n in grid.open_neighbors(cell) {
-            let idx = (n.r as usize) * grid.width() + n.q as usize;
+            let (q, r) = (usize::try_from(n.q).unwrap(), usize::try_from(n.r).unwrap());
+            let idx = r * grid.width() + q;
             if !visited[idx] {
                 visited[idx] = true;
                 queue.push_back(n);
@@ -229,8 +228,7 @@ fn assert_connected_tree_hex(grid: &Wall6Grid) {
 
     assert_eq!(
         count, total_cells,
-        "All {} cells should be reachable from (0,0), but only {} were",
-        total_cells, count
+        "All {total_cells} cells should be reachable from (0,0), but only {count} were"
     );
 }
 

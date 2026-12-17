@@ -186,11 +186,10 @@ impl Topology for PolarTopology {
 
         match slot.checked_sub(outward) {
             None if ring + 1 < self.rings() => Some(self.cell(ring + 1, index * outward + slot)),
-            None => None,
             Some(0) => Some(self.cell(ring, index + 1)),
             Some(1) => Some(self.cell(ring - 1, index / inward)),
             Some(2) => Some(self.cell(ring, index + count - 1)),
-            Some(_) => None,
+            None | Some(_) => None,
         }
     }
 

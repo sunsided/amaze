@@ -1,8 +1,13 @@
+//! Sets of the four grid directions of a square cell.
+
+/// A set of 4-connected (Von Neumann) neighborhood directions.
+///
+/// Each bit stands for one direction. A value can hold zero, one or several
+/// directions. Only the lower four bits are used.
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Direction4(u8);
 
-/// A 4-connected (Von Neumann) neighborhood direction.
 impl Direction4 {
     /// The north/up direction.
     pub const NORTH: Self = Self(0b0001);
@@ -28,11 +33,17 @@ impl Direction4 {
     /// assert!(!Direction4::ALL.is_trivial());
     /// assert!(!Direction4::NONE.is_trivial());
     /// ```
+    #[must_use]
     pub fn is_trivial(&self) -> bool {
         matches!(*self, Self::NORTH | Self::SOUTH | Self::EAST | Self::WEST)
     }
 
+    /// Returns the direction that points the other way.
+    ///
+    /// Only a single direction has an opposite. For [`Self::NONE`] and for a
+    /// combination of directions this returns [`Self::NONE`].
     #[inline]
+    #[must_use]
     pub fn opposite(self) -> Self {
         match self {
             Self::NORTH => Self::SOUTH,
@@ -43,7 +54,12 @@ impl Direction4 {
         }
     }
 
+    /// Converts a unit step on the grid to its direction.
+    ///
+    /// The y axis points down, so `dy = -1` is north. Returns `None` if the
+    /// step is not exactly one cell along one axis.
     #[inline]
+    #[must_use]
     pub fn from_delta(dx: isize, dy: isize) -> Option<Self> {
         match (dx, dy) {
             (0, -1) => Some(Self::NORTH),
@@ -54,6 +70,7 @@ impl Direction4 {
         }
     }
 
+    /// The four single directions in clockwise order, from north.
     pub const CARDINALS: [Self; 4] = [Self::NORTH, Self::EAST, Self::SOUTH, Self::WEST];
 }
 

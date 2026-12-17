@@ -16,7 +16,7 @@
 //!   triangle, polar, Cairo, hyperbolic, Penrose and other grids, plus the classic
 //!   4- and 6-connected types such as Eller, sidewinder and binary tree.
 //! - **Procedural dungeons and caves**: rooms and mazes, BSP, room accretion,
-//!   TinyKeep, cyclic lock-and-key dungeons, cellular caves and more, plus the classic
+//!   `TinyKeep`, cyclic lock-and-key dungeons, cellular caves and more, plus the classic
 //!   caverns, rooms, winding and chambers layouts.
 //! - **Cities**: block subdivision, light-cycle grids, grown road networks and walled
 //!   towns on a [`city::CityGrid`].
@@ -137,10 +137,8 @@ pub(crate) mod collections {
 /// What the standard prelude gives a `std` build and a `no_std` build lacks: the
 /// `alloc` types and, through `libm`, the float methods.
 #[cfg(feature = "alloc")]
-#[allow(unused_imports)]
 pub(crate) mod prelude_alloc {
     pub use alloc::borrow::ToOwned;
-    pub use alloc::boxed::Box;
     pub use alloc::string::{String, ToString};
     pub use alloc::vec::Vec;
     #[cfg(not(feature = "std"))]
@@ -236,6 +234,7 @@ pub mod wfc;
 #[cfg(feature = "alloc")]
 pub mod zones;
 
+/// Re-exports of the most common types, for a single glob import.
 pub mod preamble {
     pub use crate::direction4::{Direction4, Direction4Iterator};
     pub use crate::direction6::{Direction6, Direction6Iterator};

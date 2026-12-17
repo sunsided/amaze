@@ -17,6 +17,10 @@ use crate::theme::Palette;
 
 /// Which overlays are on, and how strongly the heatmap shows.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each flag is an independent checkbox; any combination is valid"
+)]
 pub(crate) struct Overlays {
     /// Colour each cell by its distance from the start, or from one end of the longest
     /// path when no start is picked.

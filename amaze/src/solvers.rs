@@ -26,7 +26,11 @@ pub use dead_end::DeadEndFillingSolver;
 pub use dfs::DfsSolver;
 pub use walkers::{Hand, RandomDepthFirst, Tremaux, Walk, WallFollower};
 
+/// Finds a path between two cells of a [`Wall4Grid`].
 pub trait MazeSolver {
+    /// Returns a path from `start` to `end`, both included, along open passages.
+    ///
+    /// Returns `None` if no passage connects them.
     fn solve(&self, maze: &Wall4Grid, start: GridCoord2D, end: GridCoord2D) -> Option<Path>;
 }
 
@@ -36,6 +40,9 @@ pub trait MazeSolver {
     feature = "solver-dead-end",
     feature = "solver-dfs"
 ))]
+/// Walks the `parent` links back from `end` to `start` and returns the path in walk order.
+///
+/// Returns `None` if a link is missing, so `end` was not reached from `start`.
 fn rebuild_path(
     parent: &[Option<GridCoord2D>],
     maze: &Wall4Grid,

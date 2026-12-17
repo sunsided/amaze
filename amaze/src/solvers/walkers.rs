@@ -158,21 +158,20 @@ impl Tremaux {
             let known = !seen.insert(at);
             // A known cell reached through a passage walked for the first time: turn back.
             let back = from.filter(|&b| known && mark(&marks, at, b) == 1);
-            let next = match back {
-                Some(back) => back,
-                None => {
-                    let exits: Vec<CellId> = grid.open_neighbours(at).collect();
-                    let least = exits.iter().map(|&n| mark(&marks, at, n)).min()?;
-                    let choices: Vec<CellId> = exits
-                        .into_iter()
-                        .filter(|&n| least < 2 && mark(&marks, at, n) == least)
-                        .collect();
-                    if choices.is_empty() {
-                        return None;
-                    }
-
-                    choices[rng.random_range(0..choices.len())]
+            let next = if let Some(back) = back {
+                back
+            } else {
+                let exits: Vec<CellId> = grid.open_neighbours(at).collect();
+                let least = exits.iter().map(|&n| mark(&marks, at, n)).min()?;
+                let choices: Vec<CellId> = exits
+                    .into_iter()
+                    .filter(|&n| least < 2 && mark(&marks, at, n) == least)
+                    .collect();
+                if choices.is_empty() {
+                    return None;
                 }
+
+                choices[rng.random_range(0..choices.len())]
             };
 
             *marks.entry((at.min(next), at.max(next))).or_default() += 1;
@@ -253,17 +252,14 @@ impl RandomDepthFirst {
                 .filter(|n| !visited.contains(n))
                 .collect();
             fresh.shuffle(&mut rng);
-            match fresh.first() {
-                Some(&next) => {
-                    visited.insert(next);
-                    stack.push(next);
-                    steps.push(next);
-                }
-                None => {
-                    stack.pop();
-                    if let Some(&back) = stack.last() {
-                        steps.push(back);
-                    }
+            if let Some(&next) = fresh.first() {
+                visited.insert(next);
+                stack.push(next);
+                steps.push(next);
+            } else {
+                stack.pop();
+                if let Some(&back) = stack.last() {
+                    steps.push(back);
                 }
             }
         }

@@ -45,6 +45,10 @@ pub const CITY: &str = "\
 /// Returns the 16 road pieces of a square grid, one per mask of the four sides: socket 1
 /// where a road leaves the tile, north, east, south and west by bits 0 to 3, so tile `m`
 /// has the roads of mask `m`. The empty tile weighs 4, the others 1.
+///
+/// # Panics
+///
+/// Does not panic in practice: the 16 tiles always form a valid tileset.
 #[must_use]
 pub fn roads() -> Tileset {
     let tiles = (0..16_u32).map(|mask| {

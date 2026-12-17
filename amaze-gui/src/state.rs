@@ -3,7 +3,7 @@
 
 use amaze::city::CityGrid;
 use amaze::dungeon::{DungeonGrid, DungeonType};
-use amaze::preamble::*;
+use amaze::preamble::{GridCoord2D, HexCoord, Wall4Grid, Wall6Grid};
 use amaze::registry::{self, Category, Generator, Param, Settings};
 use eframe::egui;
 use std::sync::Mutex;

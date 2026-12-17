@@ -96,7 +96,7 @@ proptest! {
         let mut dist = [0; 255];
         add_shortcuts(&mut maze, &mut xorshift(seed), loops, 2, &mut dist);
 
-        let from = (seed % u16::from(maze.cell_count())) as u8;
+        let from = u8::try_from(seed % u16::from(maze.cell_count())).expect("below the cell count");
         let farthest = distances(&maze, from, &mut dist);
         let reference = reference_distances(&maze, from);
         prop_assert_eq!(&dist[..reference.len()], reference.as_slice());
@@ -130,7 +130,7 @@ proptest! {
                 if from_a[usize::from(b)] == UNREACHED {
                     let side_a = from_a.iter().filter(|&&d| d != UNREACHED).count();
                     let side_b = reference_distances(&maze, b).iter().filter(|&&d| d != UNREACHED).count();
-                    expected.push((a, b, side_a.min(side_b) as u8));
+                    expected.push((a, b, u8::try_from(side_a.min(side_b)).expect("at most 255 cells")));
                 }
                 maze.open(a, b);
             }

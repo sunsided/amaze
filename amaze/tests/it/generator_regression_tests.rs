@@ -93,7 +93,7 @@ fn test_determinism_with_long_walk_fix() {
 
     // Verify all floor positions match
     for coord in floors1 {
-        assert!(d2.is_floor(coord), "Floor mismatch at {:?}", coord);
+        assert!(d2.is_floor(coord), "Floor mismatch at {coord:?}");
     }
 
     // Verify exits match
@@ -116,11 +116,15 @@ fn test_determinism_with_custom_walk_range() {
 
     assert_eq!(floors1.len(), floors2.len());
     for coord in floors1 {
-        assert!(d2.is_floor(coord), "Floor mismatch at {:?}", coord);
+        assert!(d2.is_floor(coord), "Floor mismatch at {coord:?}");
     }
 }
 
 #[test]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "test dungeons hold far fewer than 2^52 tiles"
+)]
 fn test_rooms_spread_with_directional_walk() {
     // Test that Rooms mode produces spread-out layout on larger maps
     // Using a large enough map to see spreading behavior
@@ -137,8 +141,7 @@ fn test_rooms_spread_with_directional_walk() {
     let floor_ratio = dungeon.floor_count() as f64 / (dungeon.width() * dungeon.height()) as f64;
     assert!(
         floor_ratio > 0.1,
-        "Floor ratio {} too low, indicates sparse layout",
-        floor_ratio
+        "Floor ratio {floor_ratio} too low, indicates sparse layout"
     );
 }
 

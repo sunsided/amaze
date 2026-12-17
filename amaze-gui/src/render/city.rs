@@ -3,7 +3,7 @@
 
 use amaze::city::CityGrid;
 use amaze::dungeon::solve_bfs;
-use amaze::preamble::*;
+use amaze::preamble::{GetCoordinateBounds2D, GridCoord2D, PassabilityGrid};
 use eframe::egui::{self, Color32, ColorImage, Painter, Pos2, Response};
 
 use super::{Thumbnail, cell_at, cell_rect};
@@ -17,7 +17,7 @@ pub(crate) fn render_city(painter: &Painter, response: &Response, app: &mut MyAp
     let palette = app.map_theme.palette();
     let city = &app.city;
     let (width, height) = (city.width(), city.height());
-    let walkable = |c: GridCoord2D| city.get(c).is_some_and(|tile| tile.is_walkable());
+    let walkable = |c: GridCoord2D| city.get(c).is_some_and(amaze::city::CityTile::is_walkable);
     let hovered = response
         .hover_pos()
         .and_then(|p| cell_at(&app.camera, p, width, height))

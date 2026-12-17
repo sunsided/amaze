@@ -60,6 +60,10 @@ impl Noise {
     /// Returns improved Perlin gradient noise at `(x, y)`, in about `-1..=1`; zero on
     /// lattice points.
     #[must_use]
+    #[expect(
+        clippy::many_single_char_names,
+        reason = "the names follow the published Perlin noise formulas"
+    )]
     pub fn perlin(&self, x: f64, y: f64) -> f64 {
         let (xf, yf) = (x.floor(), y.floor());
         let (i, j) = (lattice(xf), lattice(yf));
@@ -82,6 +86,10 @@ impl Noise {
 
     /// Returns simplex noise at `(x, y)`, in about `-1..=1` (Gustavson's formulation).
     #[must_use]
+    #[expect(
+        clippy::many_single_char_names,
+        reason = "the names follow Gustavson's simplex noise formulas"
+    )]
     pub fn simplex(&self, x: f64, y: f64) -> f64 {
         let sqrt3 = 3.0_f64.sqrt();
         let (skew, unskew) = (0.5 * (sqrt3 - 1.0), (3.0 - sqrt3) / 6.0);
@@ -115,6 +123,10 @@ impl Noise {
     /// Returns the distances from `(x, y)` to the nearest and second-nearest feature
     /// points of Worley (cellular) noise, one jittered point per unit cell.
     #[must_use]
+    #[expect(
+        clippy::many_single_char_names,
+        reason = "the names follow the usual Worley noise notation"
+    )]
     pub fn worley(&self, x: f64, y: f64) -> (f64, f64) {
         let (i, j) = (lattice(x.floor()), lattice(y.floor()));
         let (mut f1, mut f2) = (f64::MAX, f64::MAX);

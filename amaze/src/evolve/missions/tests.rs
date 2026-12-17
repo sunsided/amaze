@@ -25,6 +25,10 @@ fn completable(mission: &Mission) -> bool {
 }
 
 #[test]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "53 random bits fit the f64 mantissa exactly"
+)]
 fn every_decoded_mission_can_be_completed() {
     let count = Mission::gene_count(5, 4);
     let mut state = 1_u64;
@@ -55,6 +59,11 @@ fn every_decoded_mission_can_be_completed() {
 }
 
 #[test]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "measures lie in 0..=1, so the bin is 0..=7"
+)]
 fn the_archive_spreads_and_lays_out_dungeons() {
     let elites = MissionExplorer::new(5, 4, [MissionMeasure::Locks, MissionMeasure::Linearity])
         .with_target_rooms(10)

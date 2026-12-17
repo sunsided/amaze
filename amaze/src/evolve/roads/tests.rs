@@ -21,5 +21,5 @@ fn pruning_drops_dead_ends_and_runs_repeat() {
 
     assert_eq!(lattice.prune(&all), all, "a full grid has no dead ends");
     assert_eq!(explorer.run(30, 30, 4), explorer.run(30, 30, 4));
-    assert!(explorer.run(4, 30, 4).is_empty());
+    assert_eq!(explorer.run(4, 30, 4), Vec::new());
 }

@@ -134,6 +134,10 @@ impl Topology for SquareTopology {
 ///
 /// Indices beyond 2²⁴ lose precision in `f32`; layout coordinates only feed rendering, and
 /// grids never approach that size per axis.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "grid axes stay far below 2^24 cells, which f32 holds exactly"
+)]
 pub(super) fn index_as_f32(index: usize) -> f32 {
     index as f32
 }

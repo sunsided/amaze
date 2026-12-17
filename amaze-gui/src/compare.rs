@@ -456,7 +456,7 @@ mod tests {
 
         assert!(compare.on);
         assert_eq!(compare.panes.len(), 2);
-        assert!(compare.panes[1].choice != first);
+        assert_ne!(compare.panes[1].choice, first);
         assert_eq!(compare.panes[1].choice.category(), first.category());
     }
 

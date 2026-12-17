@@ -22,6 +22,11 @@ impl<T: Topology> CellularAutomaton<T> {
     /// shared sides) form one region, each time along the path that crosses the fewest walls
     /// from the part's largest region, grown by the regions joined so far, to another one.
     /// Records the carved cells in [`changed`](Self::changed).
+    ///
+    /// # Panics
+    ///
+    /// Does not panic in practice: a part with more than one region always has a largest
+    /// one.
     pub fn connect_open_regions(&mut self) {
         self.changed.clear();
         let (parts, part_count) = self.label(|_| true);

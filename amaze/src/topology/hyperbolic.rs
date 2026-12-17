@@ -209,17 +209,16 @@ impl Builder<'_> {
 
         let transform = self.transforms[cell].compose(&self.central.half_turns[side]);
         let key = key(transform.apply(Complex::ZERO));
-        let (other, created) = match self.index.get(&key) {
-            Some(&other) => (other, false),
-            None => {
-                let ring = ring?;
-                let other = self.transforms.len();
-                self.transforms.push(transform);
-                self.neighbours.push(vec![None; self.central.corners.len()]);
-                self.rings.push(ring);
-                self.index.insert(key, other);
-                (other, true)
-            }
+        let (other, created) = if let Some(&other) = self.index.get(&key) {
+            (other, false)
+        } else {
+            let ring = ring?;
+            let other = self.transforms.len();
+            self.transforms.push(transform);
+            self.neighbours.push(vec![None; self.central.corners.len()]);
+            self.rings.push(ring);
+            self.index.insert(key, other);
+            (other, true)
         };
 
         let back = self.matching_side(cell, side, other);

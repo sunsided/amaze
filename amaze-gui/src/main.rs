@@ -22,8 +22,14 @@ mod state;
 mod theme;
 mod timeline;
 
-pub(crate) use generate::*;
-pub(crate) use render::*;
+pub(crate) use generate::{
+    FlatMap, flat_map, flush, generate_hex_steps, generate_steps, regenerate, regenerate_when_due,
+    schedule, select,
+};
+pub(crate) use render::{
+    hex_extent, minimap, overlays, progress, render_city, render_dungeon, render_hex_maze,
+    render_maze,
+};
 pub(crate) use state::MyApp;
 
 /// Opens the app in a native window.

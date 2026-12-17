@@ -1,20 +1,33 @@
+//! Axial coordinates on a hexagonal grid.
+
 use crate::direction6::Direction6;
 use core::ops::{Add, Sub};
 
+/// A cell position on a hexagonal grid in axial coordinates.
+///
+/// A grid of `width` by `height` cells holds the coordinates with
+/// `0 <= q < width` and `0 <= r < height`. Values outside that range are valid
+/// as intermediate results.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Ord, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct HexCoord {
+    /// The column along the q axis; it grows to the east.
     pub q: isize,
+    /// The row along the r axis; it grows to the south-east.
     pub r: isize,
 }
 
 impl HexCoord {
+    /// Creates a coordinate from its axial components.
     #[inline]
+    #[must_use]
     pub fn new(q: isize, r: isize) -> Self {
         Self { q, r }
     }
 
+    /// Returns this coordinate moved by `dq` along q and `dr` along r.
     #[inline]
+    #[must_use]
     pub fn offset(&self, dq: isize, dr: isize) -> Self {
         Self {
             q: self.q + dq,
@@ -22,7 +35,12 @@ impl HexCoord {
         }
     }
 
+    /// Returns the adjacent cell in direction `dir`.
+    ///
+    /// If `dir` is not a single direction, this returns the coordinate itself.
+    /// The result can be outside the grid.
     #[inline]
+    #[must_use]
     pub fn neighbor(&self, dir: Direction6) -> Self {
         match dir {
             Direction6::EAST => self.offset(1, 0),
@@ -35,14 +53,15 @@ impl HexCoord {
         }
     }
 
+    /// Returns the adjacent cell in direction `dir` if it is inside a grid of
+    /// `width` by `height` cells, otherwise `None`.
     #[inline]
+    #[must_use]
     pub fn try_neighbor(&self, dir: Direction6, width: usize, height: usize) -> Option<Self> {
         let n = self.neighbor(dir);
-        if n.q >= 0 && n.q < width as isize && n.r >= 0 && n.r < height as isize {
-            Some(n)
-        } else {
-            None
-        }
+        let q_inside = usize::try_from(n.q).is_ok_and(|q| q < width);
+        let r_inside = usize::try_from(n.r).is_ok_and(|r| r < height);
+        if q_inside && r_inside { Some(n) } else { None }
     }
 }
 

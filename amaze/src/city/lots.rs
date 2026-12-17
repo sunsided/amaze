@@ -82,7 +82,7 @@ impl Lots {
             let courtyard = sizes[&lot] >= self.courtyard && is_inner(&lots, width, tile, lot);
             let building = CityTile::Building {
                 lot,
-                height: self.height(city, &noise, tile, lot),
+                height: Self::height(city, &noise, tile, lot),
             };
             city.set(tile, if courtyard { CityTile::Park } else { building });
         }
@@ -124,7 +124,7 @@ impl Lots {
 
     /// Returns the storeys of `lot` at `tile`: up to 6 near the centre, 1 at the edge, give
     /// or take one by noise, the same for the whole lot.
-    fn height(&self, city: &CityGrid, noise: &Noise, tile: GridCoord2D, lot: u32) -> u8 {
+    fn height(city: &CityGrid, noise: &Noise, tile: GridCoord2D, lot: u32) -> u8 {
         let centre = Point::new(
             coordinate(city.width()) / 2.0,
             coordinate(city.height()) / 2.0,
