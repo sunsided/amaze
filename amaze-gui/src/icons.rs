@@ -9,7 +9,7 @@ use eframe::egui;
 pub(crate) fn button(ui: &mut egui::Ui, icon: &str, label: &str) -> egui::Response {
     let response = ui.button(icon).on_hover_text(label);
     let enabled = ui.is_enabled();
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
 
     response
 }

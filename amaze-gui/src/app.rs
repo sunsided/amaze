@@ -132,7 +132,7 @@ fn canvas(app: &mut MyApp, ui: &mut egui::Ui) {
         ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
     response.widget_info(|| {
         egui::WidgetInfo::labeled(
-            egui::WidgetType::Other,
+            egui::Role::Unknown,
             true,
             "Map canvas: drag to pan, scroll or pinch to zoom, click to set start and goal",
         )
@@ -236,6 +236,7 @@ mod tests {
                     delta: egui::vec2(0.0, zoom / 30.0),
                     modifiers: egui::Modifiers::NONE,
                     phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Unknown,
                 }],
             );
         }
@@ -251,7 +252,7 @@ mod tests {
                 .iter()
                 .map(|clipped| match &clipped.primitive {
                     egui::epaint::Primitive::Mesh(mesh) => mesh.vertices.len(),
-                    egui::epaint::Primitive::Callback(_) => 0,
+                    egui::epaint::Primitive::Callback(_) | egui::epaint::Primitive::Clear(_) => 0,
                 })
                 .sum();
         }

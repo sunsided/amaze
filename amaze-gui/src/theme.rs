@@ -208,7 +208,7 @@ fn visuals(palette: Palette, theme: Theme) -> Visuals {
     visuals.faint_bg_color = palette.sheet;
     visuals.extreme_bg_color = palette.sheet;
     visuals.text_edit_bg_color = Some(palette.sheet);
-    visuals.code_bg_color = palette.sheet;
+    visuals.code.bg_color = palette.sheet;
     visuals.hyperlink_color = palette.frontier;
     visuals.warn_fg_color = palette.alert;
     visuals.error_fg_color = palette.alert;

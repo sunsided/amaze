@@ -238,7 +238,7 @@ fn draw_cells(painter: &egui::Painter, app: &mut MyApp, analysis: &Analysis, pal
         .texture
         .get(painter.ctx(), hasher.finish(), || {
             let mut image = ColorImage::filled([analysis.width, height], Color32::TRANSPARENT);
-            for (cell, pixel) in image.pixels.iter_mut().enumerate() {
+            for (cell, pixel) in image.pixels_mut().iter_mut().enumerate() {
                 *pixel = colour(on, analysis, cell);
             }
 
@@ -350,7 +350,7 @@ fn cell_tooltip(response: &Response, analysis: &Analysis, cell: usize) {
 
 /// Draws the metrics HUD in the upper-left corner of the canvas.
 fn hud(ui: &egui::Ui, canvas: egui::Rect, analysis: &Analysis) {
-    egui::Area::new(egui::Id::new("metrics-hud"))
+    egui::Area::new(egui::Id::unique("metrics-hud"))
         .fixed_pos(canvas.left_top() + egui::vec2(12.0, 12.0))
         .order(egui::Order::Foreground)
         .interactable(true)
