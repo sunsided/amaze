@@ -252,3 +252,24 @@ jobs:
       - run: >-
           cargo check -p amaze --no-default-features --target thumbv7em-none-eabihf
           --features alloc,renderers,generators,generators-hex,solvers,representations,hex-representations,dungeon-representations,serde,circuit,routing,moving-ai,heuristic-search,puzzles,crowds,evolve,rrt
+
+  fuzz:
+    name: fuzz targets build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly
+          components: rustfmt, clippy
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      - run: cargo +nightly fuzz build
+        working-directory: fuzz
+      - run: cargo fmt --all --check && cargo +nightly clippy --all-targets -- -D warnings
+        working-directory: fuzz

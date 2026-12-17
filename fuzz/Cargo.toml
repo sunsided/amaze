@@ -1,0 +1,46 @@
+[package]
+name = "amaze-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+# A separate workspace: cargo-fuzz needs nightly and its own lockfile.
+[workspace]
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.amaze]
+path = "../amaze"
+features = ["file-io", "moving-ai"]
+
+[[bin]]
+name = "storage_binary"
+path = "fuzz_targets/storage_binary.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "storage_json"
+path = "fuzz_targets/storage_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "moving_ai"
+path = "fuzz_targets/moving_ai.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_formats"
+path = "fuzz_targets/text_formats.rs"
+test = false
+doc = false
+bench = false
