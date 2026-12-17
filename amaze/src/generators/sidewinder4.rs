@@ -61,13 +61,6 @@ impl Sidewinder4 {
 }
 
 impl MazeGenerator2D for Sidewinder4 {
-    #[cfg(feature = "std")]
-    fn new_random() -> Self {
-        Self {
-            rng_seed: rand::random(),
-        }
-    }
-
     fn new_from_seed(rng_seed: u64) -> Self {
         Self { rng_seed }
     }

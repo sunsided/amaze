@@ -747,11 +747,6 @@ impl DungeonWalkGenerator {
 }
 
 impl DungeonGenerator for DungeonWalkGenerator {
-    #[cfg(feature = "std")]
-    fn new_random() -> Self {
-        Self::new_random(DungeonType::Caverns)
-    }
-
     fn new_from_seed(seed: u64) -> Self {
         Self::new_from_seed(DungeonType::Caverns, seed)
     }

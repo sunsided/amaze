@@ -54,11 +54,6 @@ impl<S: CellSelector + Clone> GrowingTree6<S> {
 }
 
 impl<S: CellSelector + Clone + Default> MazeGenerator6D for GrowingTree6<S> {
-    #[cfg(feature = "std")]
-    fn new_random() -> Self {
-        Self::with_selector(S::default())
-    }
-
     fn new_from_seed(rng_seed: u64) -> Self {
         Self::new_from_seed_with_selector(rng_seed, S::default())
     }

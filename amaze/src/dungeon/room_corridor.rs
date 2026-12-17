@@ -506,11 +506,6 @@ fn build_graph(layout: &Layout) -> Room4List<RoomTag> {
 }
 
 impl DungeonGenerator for RoomCorridorGenerator {
-    #[cfg(feature = "std")]
-    fn new_random() -> Self {
-        RoomCorridorGenerator::new_random()
-    }
-
     fn new_from_seed(seed: u64) -> Self {
         RoomCorridorGenerator::new_from_seed(seed)
     }

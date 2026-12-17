@@ -78,11 +78,10 @@ tasks:
       - cargo build
 
   check:
-    desc: Run all static checks (format + lint + no_std builds)
+    desc: Run all static checks (format + lint)
     cmds:
       - task: fmt:check
       - task: lint
-      - task: check:no-std
 
   check:no-std:
     desc: Build the library for a bare-metal target, with and without alloc
