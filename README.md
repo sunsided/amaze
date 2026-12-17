@@ -155,3 +155,17 @@ Legend:
 - `.` = Floor
 - `E` = Exit
 - ` ` = Empty space
+
+## License
+
+Licensed under any of
+
+- European Union Public Licence 1.2 ([LICENSE-EUPL](https://github.com/sunsided/amaze/blob/main/LICENSE-EUPL)),
+- MIT license ([LICENSE-MIT](https://github.com/sunsided/amaze/blob/main/LICENSE-MIT)), or
+- Apache License 2.0 ([LICENSE-APACHE](https://github.com/sunsided/amaze/blob/main/LICENSE-APACHE)),
+
+at your option (`EUPL-1.2 OR MIT OR Apache-2.0`). The examples in `amaze/examples/` are
+public domain (`CC0-1.0`), so you can copy them into anything.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion
+in this work by you shall be licensed as above, without any additional terms or conditions.
