@@ -112,6 +112,7 @@
 //! Licensed under EUPL-1.2 OR MIT OR Apache-2.0.
 
 #![cfg_attr(not(feature = "std"), no_std)]
+#![forbid(unsafe_code)]
 
 #[cfg(all(feature = "alloc", not(feature = "std")))]
 #[macro_use]

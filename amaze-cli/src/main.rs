@@ -1,6 +1,6 @@
 //! `amaze-cli`: generates mazes, dungeons and benchmark maps from the command line.
 
-#![warn(clippy::pedantic)]
+#![forbid(unsafe_code)]
 
 mod catalogue;
 mod dungeon;

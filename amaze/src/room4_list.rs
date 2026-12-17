@@ -54,7 +54,7 @@ impl<Tag> Room4List<Tag> {
         // SAFETY:
         // By increasing the current size of the index by 1,
         // the resulting value is always nonzero.
-        let index = RoomIndex(unsafe { NonZeroUsize::new_unchecked(self.rooms.len() + 1) });
+        let index = RoomIndex(NonZeroUsize::MIN.saturating_add(self.rooms.len()));
 
         let mut room = Room4::new_empty(index, tag);
         f(&mut room);
@@ -246,7 +246,7 @@ mod tests {
         let mut list = Room4List::default();
         let _ = list.push_default("a");
 
-        let invalid_idx = RoomIndex(unsafe { NonZeroUsize::new_unchecked(2) });
+        let invalid_idx = RoomIndex(NonZeroUsize::MIN.saturating_add(1));
         assert!(list.get(invalid_idx).is_none());
     }
 }

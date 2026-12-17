@@ -3,6 +3,8 @@
 //! Natively, the first argument may be a link fragment copied from the app, such as
 //! `'#g=bsp&seed=7&w=80&h=50'`, to open that map.
 
+#![forbid(unsafe_code)]
+
 mod analysis;
 mod app;
 mod camera;
