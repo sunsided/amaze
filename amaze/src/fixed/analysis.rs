@@ -14,7 +14,23 @@ use super::{FixedMaze, FixedRng, UNREACHED, below};
 ///
 /// Panics when `dist` is shorter than [`FixedMaze::cell_count`].
 pub fn distances(maze: &FixedMaze, from: u8, dist: &mut [u8]) -> u8 {
-    flood(maze, from, dist, UNREACHED - 1)
+    let cells = maze.cell_count();
+    assert!(
+        dist.len() >= usize::from(cells),
+        "dist is shorter than the cell count"
+    );
+    dist[..usize::from(cells)].fill(UNREACHED);
+    dist[usize::from(from)] = 0;
+
+    // At most 255 cells, so no distance exceeds 254 and `level + 1` never hits `UNREACHED`.
+    let mut farthest = from;
+    let mut level = 0;
+    while let Some(newest) = expand_level(maze, dist, level) {
+        farthest = newest;
+        level += 1;
+    }
+
+    farthest
 }
 
 /// Returns two cells far apart, the second at the end of a longest path from the first,
@@ -113,14 +129,10 @@ fn is_shortcut(maze: &FixedMaze, a: u8, b: u8, min_detour: u8, dist: &mut [u8]) 
         return false;
     }
 
-    flood(maze, a, dist, min_detour);
-    dist[usize::from(b)] == UNREACHED && reaches(maze, a, b, dist)
-}
-
-/// Returns whether `b` is reachable from `a` at all, reusing `dist` for the search.
-fn reaches(maze: &FixedMaze, a: u8, b: u8, dist: &mut [u8]) -> bool {
     distances(maze, a, dist);
-    dist[usize::from(b)] != UNREACHED
+    let detour = dist[usize::from(b)];
+
+    detour != UNREACHED && detour > min_detour
 }
 
 /// Closes the open passage `a`–`b` for a moment and returns the size of the smaller of
@@ -148,30 +160,6 @@ fn reached(maze: &FixedMaze, dist: &[u8]) -> u8 {
         .iter()
         .filter(|&&d| d != UNREACHED)
         .fold(0, |count, _| count + 1)
-}
-
-/// Floods from `from` up to `limit` passages deep, filling `dist` as [`distances`] does
-/// with cells beyond the limit left [`UNREACHED`], and returns a farthest cell reached.
-fn flood(maze: &FixedMaze, from: u8, dist: &mut [u8], limit: u8) -> u8 {
-    let cells = maze.cell_count();
-    assert!(
-        dist.len() >= usize::from(cells),
-        "dist is shorter than the cell count"
-    );
-    dist[..usize::from(cells)].fill(UNREACHED);
-    dist[usize::from(from)] = 0;
-
-    let mut farthest = from;
-    let mut level = 0;
-    while level < limit {
-        let Some(reached) = expand_level(maze, dist, level) else {
-            break;
-        };
-        farthest = reached;
-        level += 1;
-    }
-
-    farthest
 }
 
 /// Gives every unreached neighbour of the cells at distance `level` the distance

@@ -157,3 +157,33 @@ fn shortcuts_add_loops_that_are_not_bridges() {
         "each loop takes its cycle's passages off"
     );
 }
+
+#[test]
+fn shortcuts_join_only_connected_cells_beyond_the_detour() {
+    // A U through 0–1–3–2 in a 2 × 2 maze: the wall 0–2 is a detour of 3.
+    let mut bits = [0; 1];
+    let mut maze = FixedMaze::new(2, 2, &mut bits).expect("fits");
+    for (a, b) in [(0, 1), (1, 3), (3, 2)] {
+        maze.open(a, b);
+    }
+
+    let mut dist = [0; 4];
+    let mut rng = xorshift(3);
+    assert_eq!(add_shortcuts(&mut maze, &mut rng, 1, 3, &mut dist), 0);
+    assert_eq!(add_shortcuts(&mut maze, &mut rng, 1, 2, &mut dist), 1);
+    assert!(maze.is_open(0, 2));
+}
+
+#[test]
+fn shortcuts_never_join_separate_parts() {
+    // Two corridors, 0–1 and 2–3, with the wall 1–2 between them.
+    let mut bits = [0; 1];
+    let mut maze = FixedMaze::new(4, 1, &mut bits).expect("fits");
+    maze.open(0, 1);
+    maze.open(2, 3);
+
+    let mut dist = [0; 4];
+    let mut rng = xorshift(5);
+    assert_eq!(add_shortcuts(&mut maze, &mut rng, 1, 0, &mut dist), 0);
+    assert!(!maze.is_open(1, 2));
+}
