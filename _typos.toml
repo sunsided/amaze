@@ -12,4 +12,9 @@ extend-exclude = [
 [default.extend-words]
 # Project-specific words typos flags wrongly, e.g. `ser = "ser"`. Keep each entry justified.
 
+# The y counterpart of `ix`, a lattice index (generators/generic/weights.rs).
+iy = "iy"
+# An author's surname in docs/RESEARCH.md citations.
+Yiu = "Yiu"
+
 [default.extend-identifiers]
