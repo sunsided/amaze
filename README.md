@@ -1,5 +1,12 @@
 # A maze and dungeon generator
 
+[![crates.io](https://img.shields.io/crates/v/amaze.svg)](https://crates.io/crates/amaze)
+[![docs.rs](https://img.shields.io/docsrs/amaze)](https://docs.rs/amaze)
+[![CI](https://github.com/sunsided/amaze/actions/workflows/ci.yml/badge.svg)](https://github.com/sunsided/amaze/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/sunsided/amaze/graph/badge.svg)](https://codecov.io/gh/sunsided/amaze)
+[![MSRV](https://img.shields.io/crates/msrv/amaze)](https://crates.io/crates/amaze)
+[![License](https://img.shields.io/crates/l/amaze)](https://github.com/sunsided/amaze#license)
+[![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-success.svg)](https://github.com/rust-secure-code/safety-dance/)
 [![web demo](https://github.com/sunsided/amaze/actions/workflows/pages.yml/badge.svg)](https://sunsided.github.io/amaze/)
 
 A playground for maze and procedural dungeon generation.
@@ -8,15 +15,15 @@ or run it locally with `cargo run -p amaze-gui` (native) or `task web:serve` (we
 
 | Overlays on a maze | Four generators compared |
 | --- | --- |
-| ![A maze with its distance heatmap and longest path](docs/gui/overlays.png) | ![Four maze generators side by side in TRON neon](docs/gui/compare.png) |
+| ![A maze with its distance heatmap and longest path](https://raw.githubusercontent.com/sunsided/amaze/main/docs/gui/overlays.png) | ![Four maze generators side by side in TRON neon](https://raw.githubusercontent.com/sunsided/amaze/main/docs/gui/compare.png) |
 
 | Map themes | Command palette | On a phone |
 | --- | --- | --- |
-| ![The map theme switcher](docs/gui/map-themes.png) | ![The command palette finding a theme](docs/gui/command-palette.png) | ![The app on a narrow screen](docs/gui/narrow.png) |
+| ![The map theme switcher](https://raw.githubusercontent.com/sunsided/amaze/main/docs/gui/map-themes.png) | ![The command palette finding a theme](https://raw.githubusercontent.com/sunsided/amaze/main/docs/gui/command-palette.png) | ![The app on a narrow screen](https://raw.githubusercontent.com/sunsided/amaze/main/docs/gui/narrow.png) |
 
 ## Features
 
-- **Generator registry**: ready-to-run maze, dungeon, cave and city generators, each with a name, a one-line description and a parameter schema, driving the GUI, the CLI and the table in [ALGORITHMS.md](ALGORITHMS.md#generators-at-a-glance)
+- **Generator registry**: ready-to-run maze, dungeon, cave and city generators, each with a name, a one-line description and a parameter schema, driving the GUI, the CLI and the table in [ALGORITHMS.md](https://github.com/sunsided/amaze/blob/main/ALGORITHMS.md#generators-at-a-glance)
 - **Mazes on any topology**: recursive backtracker, growing tree, Kruskal, Prim, true Prim, hunt-and-kill, Wilson, Aldous-Broder and its reverse and fast-forward variants, Houston, recursive and blobby division, origin shift, Eller, sidewinder and binary tree, on square, 8-connected, hex, triangle, polar, Cairo, octagon-square, cube, hyperbolic, Penrose, Townscaper-style, wrapped, masked, layered and weave grids
 - **Dungeons and caves**: rooms and mazes, BSP, grid cells, room accretion, TinyKeep, tunnelers, cyclic lock-and-key dungeons, gauntlets of wide rooms, template-path levels, the cathedral, cellular caves, drunkard's walks, diffusion-limited aggregation, Voronoi hives, noise caves, islands, reaction-diffusion and more, plus the classic caverns, rooms, winding walkers and chambers
 - **Cities**: block subdivision with arterials, streets and alleys, TRON light cycles, agent-grown and tensor-field road networks, walled towns, circuit boards and land-use growth
