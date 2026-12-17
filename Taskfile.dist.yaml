@@ -78,10 +78,24 @@ tasks:
       - cargo build
 
   check:
-    desc: Run all static checks (format + lint)
+    desc: Run all static checks (format + lint + no_std builds)
     cmds:
       - task: fmt:check
       - task: lint
+      - task: check:no-std
+
+  check:no-std:
+    desc: Build the library for a bare-metal target, with and without alloc
+    preconditions:
+      - *cargo
+      - sh: rustup target list --installed | grep -q thumbv7em-none-eabihf
+        msg: "Install the target: rustup target add thumbv7em-none-eabihf"
+    cmds:
+      - cargo check -p amaze --no-default-features --target thumbv7em-none-eabihf
+      - cargo check -p amaze --no-default-features --features alloc --target thumbv7em-none-eabihf
+      - >-
+        cargo check -p amaze --no-default-features --target thumbv7em-none-eabihf
+        --features alloc,renderers,generators,generators-hex,solvers,representations,hex-representations,dungeon-representations,serde,circuit,routing,moving-ai,heuristic-search,puzzles,crowds,evolve,rrt
 
   ci:
     desc: Run the full CI sequence (checks, tests, build)

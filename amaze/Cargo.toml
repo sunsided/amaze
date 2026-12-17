@@ -19,8 +19,8 @@ default = ["std", "renderers", "generators", "solvers", "representations"]
 ## Without it the crate is `no_std`.
 std = [
     "alloc",
-    "rand/std",
-    "rand/thread_rng",
+    "rand?/std",
+    "rand?/thread_rng",
     "serde?/std",
     "serde_json?/std",
     "sampling-planning?/std",
@@ -28,7 +28,7 @@ std = [
 ]
 ## Heap allocation through `alloc`: needed by every grid, generator and renderer.
 ## Without `std`, float math falls back to `libm`.
-alloc = ["rand/alloc", "serde?/alloc", "serde_json?/alloc", "dep:hashbrown", "dep:num-traits"]
+alloc = ["dep:rand", "rand/alloc", "serde?/alloc", "serde_json?/alloc", "dep:hashbrown", "dep:num-traits"]
 
 ## Enables all 4-connected grid maze generation algorithms
 generators = [
@@ -42,21 +42,21 @@ generators = [
     "generator-prim",
 ]
 ## Growing tree algorithm for 4-connected grids
-generator-growing-tree = []
+generator-growing-tree = ["alloc"]
 ## Kruskal's algorithm for 4-connected grids
-generator-kruskal = []
+generator-kruskal = ["alloc"]
 ## Eller's algorithm for 4-connected grids
-generator-eller = []
+generator-eller = ["alloc"]
 ## Wilson's algorithm for 4-connected grids
-generator-wilson = []
+generator-wilson = ["alloc"]
 ## Hunt and kill algorithm for 4-connected grids
-generator-hunt-and-kill = []
+generator-hunt-and-kill = ["alloc"]
 ## Sidewinder algorithm for 4-connected grids
-generator-sidewinder = []
+generator-sidewinder = ["alloc"]
 ## Binary tree algorithm for 4-connected grids
-generator-binary-tree = []
+generator-binary-tree = ["alloc"]
 ## Prim's algorithm for 4-connected grids
-generator-prim = []
+generator-prim = ["alloc"]
 
 ## Enables all hexagonal (6-connected) grid maze generation algorithms
 generators-hex= [
@@ -65,33 +65,33 @@ generators-hex= [
     "generator-hex-aldous-broder",
 ]
 ## Recursive backtracker algorithm for hex grids
-generator-hex-recursive-backtracker = []
+generator-hex-recursive-backtracker = ["alloc"]
 ## Growing tree algorithm for hex grids
-generator-hex-growing-tree = []
+generator-hex-growing-tree = ["alloc"]
 ## Aldous-Broder algorithm for hex grids
-generator-hex-aldous-broder = []
+generator-hex-aldous-broder = ["alloc"]
 
 ## Enables all maze solving algorithms
 solvers = ["solver-bfs", "solver-dfs", "solver-astar", "solver-dead-end"]
 ## Breadth-first search solver
-solver-bfs = []
+solver-bfs = ["alloc"]
 ## Depth-first search solver
-solver-dfs = []
+solver-dfs = ["alloc"]
 ## A* pathfinding solver
-solver-astar = []
+solver-astar = ["alloc"]
 ## Dead-end filler solver
-solver-dead-end = []
+solver-dead-end = ["alloc"]
 
 ## Enables all maze rendering backends
 renderers = ["unicode-renderer", "pgm-renderer", "svg-renderer"]
 ## Unicode/terminal-based maze renderer
-unicode-renderer = []
+unicode-renderer = ["alloc"]
 ## PGM (Portable GrayMap) image maze renderer
-pgm-renderer = []
+pgm-renderer = ["alloc"]
 ## SVG drawings of mazes on any topology and of tile maps
-svg-renderer = []
+svg-renderer = ["alloc"]
 ## Enables standard maze representations (4-connected grids)
-representations = []
+representations = ["alloc"]
 ## Enables hexagonal maze representations
 hex-representations = ["representations"]
 ## Enables dungeon/cave representations
@@ -105,27 +105,27 @@ file-io = ["binary-format", "json-format"]
 ## Petgraph integration for graph-based maze operations
 petgraph = ["std", "dep:petgraph", "representations"]
 ## Serde serialization support
-serde = ["dep:serde"]
+serde = ["alloc", "dep:serde"]
 ## Circuit-board trace networks routed with `connector-routing`
-circuit = ["dep:connector-routing"]
+circuit = ["alloc", "dep:connector-routing"]
 ## Dungeon corridors routed together with `connector-routing`, so they keep apart
-routing = ["dep:connector-routing"]
+routing = ["alloc", "dep:connector-routing"]
 ## Moving AI `.map` and `.scen` benchmark export and import
-moving-ai = []
+moving-ai = ["alloc"]
 ## A*, bidirectional and real-time (LRTA*) search on any topology via `heuristic-search`
-heuristic-search = ["dep:heuristic-search"]
+heuristic-search = ["alloc", "dep:heuristic-search"]
 ## Number-path puzzles with unique solutions, proven with `constraint-search`
-puzzles = ["dep:constraint-search"]
+puzzles = ["alloc", "dep:constraint-search"]
 ## Collision-free crowds and traffic on dungeons and cities via `mapf-search`
-crowds = ["dep:mapf-search"]
+crowds = ["alloc", "dep:mapf-search"]
 ## MAP-Elites over generator settings via `evolutionary-planning`; with `crowds`, also
 ## by how hard maps are for multi-agent pathfinding
-evolve = ["dep:evolutionary-planning"]
+evolve = ["alloc", "dep:evolutionary-planning"]
 ## Cave and road networks grown as RRT trees via `sampling-planning`
-rrt = ["dep:sampling-planning"]
+rrt = ["alloc", "dep:sampling-planning"]
 
 [dependencies]
-rand = { workspace = true, features = ["std_rng"] }
+rand = { workspace = true, optional = true, features = ["std_rng"] }
 hashbrown = { version = "0.16", optional = true }
 num-traits = { version = "0.2.19", optional = true, default-features = false, features = ["libm"] }
 serde = { workspace = true, optional = true }

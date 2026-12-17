@@ -22,6 +22,7 @@ jobs:
         with:
           toolchain: ${{ matrix.toolchain }}
           components: rustfmt, clippy
+          targets: thumbv7em-none-eabihf
       - name: Format check
         run: cargo fmt --all --check
       - name: Clippy
@@ -32,6 +33,10 @@ jobs:
         run: cargo test --workspace --verbose
       - name: Generator table in ALGORITHMS.md
         run: cargo test -p amaze --all-features --lib algorithms_md
+      - name: Build without std (bare metal, with and without alloc)
+        run: |
+          cargo check -p amaze --no-default-features --target thumbv7em-none-eabihf
+          cargo check -p amaze --no-default-features --features alloc --target thumbv7em-none-eabihf
 
   dependencies:
     name: Dependency Submission

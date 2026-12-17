@@ -49,10 +49,12 @@
 //! # Feature Flags
 //!
 //! The crate ships with a rich set of optional features. The defaults are
-//! `renderers`, `generators`, `solvers`, and `representations`.
+//! `std`, `renderers`, `generators`, `solvers`, and `representations`.
 //!
 //! | Feature | Description |
 //! |---------|-------------|
+//! | `std` | The standard library: randomly seeded `new_random` and `Default`, file I/O, `petgraph` |
+//! | `alloc` | Heap allocation; every module but [`fixed`] and the coordinate types needs it |
 //! | `generators` | All 4-connected grid maze generation algorithms |
 //! | `generators-hex` | All hexagonal (6-connected) maze generation algorithms |
 //! | `solvers` | All maze solving algorithms (BFS, DFS, A\*, dead-end filling) |
@@ -84,6 +86,15 @@
 //! gates one maze solver (`solver-bfs` gates `BfsSolver`). Any `solver-*`
 //! flag on its own brings in the [`solvers`] module with [`preamble::MazeSolver`] and the
 //! maze walkers.
+//!
+//! # `no_std` and embedded targets
+//!
+//! The crate is `no_std` unless `std` is on. With `default-features = false` and
+//! `alloc`, everything but the OS-dependent parts above builds for bare-metal targets;
+//! float math then goes through `libm`, so seeded float-heavy generators can differ
+//! slightly from a `std` build. With neither, the [`fixed`] module carves and analyses
+//! square mazes of up to 255 cells on caller-provided byte buffers, integer only, for
+//! microcontrollers without an allocator.
 //!
 //! # Crate Layout
 //!
@@ -135,9 +146,13 @@ pub(crate) mod prelude_alloc {
     pub use num_traits::Float;
 }
 
+#[cfg(feature = "alloc")]
 pub mod automaton;
+#[cfg(feature = "alloc")]
 pub mod chisel;
+#[cfg(feature = "alloc")]
 pub mod chokepoints;
+#[cfg(feature = "alloc")]
 pub mod city;
 #[cfg(feature = "crowds")]
 pub mod crowds;
@@ -145,24 +160,33 @@ pub mod crowds;
 mod direction_set;
 pub mod direction4;
 pub mod direction6;
+#[cfg(feature = "alloc")]
 pub mod dungeon;
 #[cfg(feature = "evolve")]
 pub mod evolve;
+pub mod fixed;
+#[cfg(feature = "alloc")]
 pub mod generators;
 mod grid_coord_2d;
 pub mod grid_rect;
 mod hex_coord;
+#[cfg(feature = "alloc")]
 pub mod infinite;
+#[cfg(feature = "alloc")]
 pub mod labyrinth;
 #[cfg(feature = "moving-ai")]
 pub mod moving_ai;
+#[cfg(feature = "alloc")]
 pub mod noise;
+#[cfg(feature = "alloc")]
 pub mod path;
 #[cfg(feature = "heuristic-search")]
 pub mod planning;
+#[cfg(feature = "alloc")]
 pub mod postprocess;
 #[cfg(feature = "puzzles")]
 pub mod puzzle;
+#[cfg(feature = "alloc")]
 pub mod registry;
 #[cfg(feature = "representations")]
 pub mod representations;
@@ -173,8 +197,11 @@ pub mod representations;
     feature = "svg-renderer"
 ))]
 pub mod renderers;
+#[cfg(feature = "alloc")]
 pub mod rewrite;
+#[cfg(feature = "alloc")]
 pub mod room4;
+#[cfg(feature = "alloc")]
 pub mod room4_list;
 #[cfg(feature = "rrt")]
 pub mod rrt;
@@ -185,6 +212,7 @@ pub mod rrt;
     feature = "solver-dfs",
 ))]
 pub mod solvers;
+#[cfg(feature = "alloc")]
 pub mod stats;
 #[cfg(any(
     feature = "binary-format",
@@ -192,21 +220,30 @@ pub mod stats;
     feature = "file-io"
 ))]
 pub mod storage;
+#[cfg(feature = "alloc")]
 pub mod topology;
+#[cfg(feature = "alloc")]
 pub mod visibility;
+#[cfg(feature = "alloc")]
 mod wall4_grid;
+#[cfg(feature = "alloc")]
 mod wall6_grid;
+#[cfg(feature = "alloc")]
 mod wall_cell;
+#[cfg(feature = "alloc")]
 pub mod wfc;
+#[cfg(feature = "alloc")]
 pub mod zones;
 
 pub mod preamble {
     pub use crate::direction4::{Direction4, Direction4Iterator};
     pub use crate::direction6::{Direction6, Direction6Iterator};
+    #[cfg(feature = "alloc")]
     pub use crate::dungeon::{DungeonGrid, DungeonType, TileType};
     pub use crate::grid_coord_2d::{GetCoordinateBounds2D, GridCoord2D, LinearizeCoords2D};
     pub use crate::grid_rect::GridRect;
     pub use crate::hex_coord::HexCoord;
+    #[cfg(feature = "alloc")]
     pub use crate::path::Path;
     #[cfg(feature = "representations")]
     pub use crate::representations::{
@@ -214,7 +251,9 @@ pub mod preamble {
         PassabilityGrid, WeightedAdjacencyList, WeightedEdge, WeightedEdgeList,
         WeightedHexAdjacencyList, WeightedHexEdgeList,
     };
+    #[cfg(feature = "alloc")]
     pub use crate::room4::{Door4, Room4, Wall4};
+    #[cfg(feature = "alloc")]
     pub use crate::room4_list::{Room4List, RoomIndex};
     #[cfg(feature = "solver-astar")]
     pub use crate::solvers::AStarSolver;
@@ -231,8 +270,12 @@ pub mod preamble {
         feature = "solver-dfs",
     ))]
     pub use crate::solvers::MazeSolver;
+    #[cfg(feature = "alloc")]
     pub use crate::stats::MazeStats;
+    #[cfg(feature = "alloc")]
     pub use crate::topology::{CellId, HexTopology, PassageGrid, Point2, SquareTopology, Topology};
+    #[cfg(feature = "alloc")]
     pub use crate::wall4_grid::Wall4Grid;
+    #[cfg(feature = "alloc")]
     pub use crate::wall6_grid::{Wall6, Wall6Grid};
 }
