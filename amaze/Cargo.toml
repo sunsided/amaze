@@ -12,6 +12,10 @@ version = "0.6.0"
 edition.workspace = true
 rust-version = "1.86.0"
 
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--html-in-header", "docs/mermaid.html"]
 [features]
 ## Enables all default features: renderers, generators, solvers, and representations
 default = ["std", "renderers", "generators", "solvers", "representations"]
